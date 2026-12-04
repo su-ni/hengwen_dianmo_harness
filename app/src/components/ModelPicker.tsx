@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { callTool } from '../lib/api'
 import { Icon } from './Icon'
+import { goPage } from '../lib/go'
 
 type M = { id: string; name?: string; ctx?: number; function?: string }
 type Prov = {
@@ -102,7 +103,6 @@ export function ModelPicker() {
     setOpen(false)
     setQ('')
     loadProv()
-    try { window.dispatchEvent(new Event('sd:model')) } catch {}
   }
 
   const total = (gs || []).reduce((n, g) => n + (g.models || []).length, 0)
@@ -145,7 +145,7 @@ export function ModelPicker() {
                 {/* 以前这里只有一行字让人「去设置」，却没有按钮 —— 没配过的人
                     在模型面板里根本走不到设置。 */}
                 <button className="mp-go"
-                  onClick={() => { setOpen(false); location.hash = 'agent' }}>
+                  onClick={() => { setOpen(false); goPage('agent') }}>
                   去设置里填 API / 登录
                 </button>
               </div>

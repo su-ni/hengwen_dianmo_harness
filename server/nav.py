@@ -26,22 +26,32 @@ except Exception:                                   # pragma: no cover
     platform_ai = None
 
 # ---------------------------------------------------------------------------
-# 候选页目录：key / 默认名 / 数据探针 / 是否常驻
+# 候选页目录：key / 默认名 / 数据探针 / 是否能进左栏
 # 模型只能从这个白名单里挑 key，label 由它自己编。
+#
+# ★ 与前端 app/src/routes.ts 的 ROUTES 保持一致（同一组 key、同序、同 label）：
+#   前端的 catalog=True 项 = 这里的 key；rail='main'/'tail' = 这里 rail 不是 False；
+#   tab=True = 下面的 TAB_KEYS。漂了由 scripts/gate.mjs 3e 段报红。
+#   不引跨语言构建（前端不能让后端依赖 ts 编译产物），靠校验脚本守住。
 # ---------------------------------------------------------------------------
 CATALOG: dict[str, dict[str, Any]] = {
-    "home":      {"label": "课程主页", "probe": "subjects"},
     "today":     {"label": "今日",     "probe": "subjects"},
+    "home":      {"label": "课程主页", "probe": "subjects"},
     "classroom": {"label": "课堂",     "probe": "subjects"},
     "schedule":  {"label": "课表",     "probe": "subjects"},
     "practice":  {"label": "练习",     "probe": "questions"},
+    # 这节课的笔记：跟课程走，只出现在顶栏胶囊（tab），不进左栏 ——
+    # 左栏那个「笔记（全部课）」才是翻旧账的，两个一样的笔图标会分不清。
+    "notes":     {"label": "笔记",     "probe": "subjects", "rail": False},
+    "notesAll":  {"label": "笔记（全部课）", "probe": "notes"},
     "vocab":     {"label": "背单词",   "probe": "vocab"},
     "exam":      {"label": "考场",     "probe": "exam"},
     "stats":     {"label": "统计",     "probe": "subjects"},
     "courses":   {"label": "课程库",   "probe": "subjects"},
-    "shots":     {"label": "截图库",   "probe": "shots"},
-    "notesAll":  {"label": "笔记",     "probe": "notes"},
     "canvas":    {"label": "画布",     "probe": "canvas"},
+    "shots":     {"label": "截图库",   "probe": "shots"},
+    # 作文：全局工具页。以前没有任何入口，只能手改 hash —— 现在进左栏下半。
+    "writing":   {"label": "作文",     "probe": None},
     "skills":    {"label": "技能中心", "probe": "skills"},
     "haloflux":  {"label": "haloflux", "probe": None},
     "agent":     {"label": "设置",     "probe": None},
@@ -53,7 +63,11 @@ TIMEOUT = 25
 KV_PREFIX = "nav."
 
 # 顶栏胶囊允许的 key（都是「某一门课的视图」）。只列 CATALOG 里真有的。
-TAB_KEYS = {"home", "classroom", "schedule", "practice", "vocab"}
+# notes = 这一门课的笔记，跟 home/classroom/practice 同一排。
+TAB_KEYS = {"home", "classroom", "schedule", "practice", "notes", "vocab"}
+
+# 能进左栏的 key：CATALOG 里没标 rail=False 的（目前只有 notes 例外）。
+RAIL_KEYS = {k for k, v in CATALOG.items() if v.get("rail", True)}
 
 
 def _wid() -> str:
@@ -175,13 +189,15 @@ def _parse(raw: str) -> dict[str, list[dict[str, str]]]:
             except Exception:
                 obj = None
 
-    def clean_list(v: Any) -> list[dict[str, str]]:
+    def clean_list(v: Any, rail_only: bool = False) -> list[dict[str, str]]:
         if not isinstance(v, list): return []
         out = []
         for x in v:
             if not isinstance(x, dict): continue
             k = str(x.get("key") or "").strip()
             if k not in CATALOG:        # 白名单：陌生 key 直接丢
+                continue
+            if rail_only and k not in RAIL_KEYS:   # 只做胶囊的页不进左栏
                 continue
             why = re.sub(r"[`*_\[\]<>{}]", "", str(x.get("why") or "")).strip()[:40]
             out.append({"key": k,
@@ -190,7 +206,7 @@ def _parse(raw: str) -> dict[str, list[dict[str, str]]]:
         return out[:MAX_ITEMS]
 
     if obj is not None:
-        rail = clean_list(obj.get("rail"))
+        rail = clean_list(obj.get("rail"), rail_only=True)
         tabs = clean_list(obj.get("tabs"))
         if not rail: raise ValueError("模型没给有效的 rail 数组")
         # tabs 只能来自 TAB_KEYS（顶栏是「某一门课的视图」，不是全局入口）
@@ -204,7 +220,7 @@ def _parse(raw: str) -> dict[str, list[dict[str, str]]]:
     arr = json.loads(m_arr.group(0))
     if not isinstance(arr, list):
         raise ValueError("模型回的不是数组")
-    rail = clean_list(arr)
+    rail = clean_list(arr, rail_only=True)
     if not rail: raise ValueError("模型给的全是白名单外的 key")
     return {"rail": rail, "tabs": [x for x in rail if x["key"] in TAB_KEYS]}
 
@@ -243,9 +259,9 @@ def _default() -> dict[str, Any]:
     """
     p = probes()
     items = _filter([{"key": k, "label": v["label"], "why": ""}
-                     for k, v in CATALOG.items()], p)
+                     for k, v in CATALOG.items() if k in RAIL_KEYS], p)
     tabs = _filter_tabs([{"key": k, "label": CATALOG[k]["label"], "why": ""}
-                         for k in ("home", "classroom", "schedule", "practice")
+                         for k in ("home", "classroom", "schedule", "practice", "notes")
                          if k in CATALOG], p)
     return {
         "ok": True, "items": items, "tabs": tabs,
@@ -276,13 +292,14 @@ def _rules(text: str, p: dict[str, bool], reason: str) -> dict[str, Any]:
         (r"课|讲次|视频|上课", ["classroom", "home"]),
         (r"统计|进度|复习", ["stats"]),
         (r"笔记|导图", ["notesAll", "canvas"]),
+        (r"作文|写作|写一篇", ["writing"]),
     ]
     for re_, keys in rules:
         if re.search(re_, t):
             for k in keys:
                 if k not in picked: picked.append(k)
     items = _filter([{"key": k, "label": CATALOG[k]["label"], "why": ""}
-                     for k in picked] or
+                     for k in picked if k in RAIL_KEYS] or
                     [{"key": "home", "label": CATALOG["home"]["label"], "why": ""}], p)
     # 规则回落也单独给一组顶栏：按需求关键词挑，不从 items 里筛
     tab_pick: list[str] = []

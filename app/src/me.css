@@ -38,13 +38,13 @@
 }
 .me-row:hover, .me-row.on { background: var(--card2); color: var(--tx); }
 .me-k {
-  font-size: 12.5px; color: var(--tx2);
+  font-size: var(--fs-2); color: var(--tx2);
   flex: 0 0 62px; white-space: nowrap;   /* 两行标题宽度对齐，右值才成一条竖线 */
 }
 .me-row.on .me-k, .me-row:hover .me-k { color: var(--tx); }
 .me-val {
   flex: 1 1 auto; min-width: 0; text-align: right;
-  font-size: 12.5px; color: var(--tx);
+  font-size: var(--fs-2); color: var(--tx);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .me-val.accent { color: var(--act); font-weight: 600; }
@@ -70,13 +70,13 @@
   flex: none; display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 9px 11px; border-bottom: 1px solid var(--line);
 }
-.me-sub-h b { font-size: 12px; font-weight: 650; color: var(--tx); }
-.me-sub-h span { font-size: 11.5px; color: var(--act); font-weight: 600; }
+.me-sub-h b { font-size: var(--fs-2); font-weight: 650; color: var(--tx); }
+.me-sub-h span { font-size: var(--fs-2); color: var(--act); font-weight: 600; }
 
 .me-q {
   width: 100%; box-sizing: border-box;
   background: var(--bg); border: 1px solid var(--line2); border-radius: 7px;
-  padding: 6px 9px; color: var(--tx); font: inherit; font-size: 12px; outline: none;
+  padding: 6px 9px; color: var(--tx); font: inherit; font-size: var(--fs-2); outline: none;
 }
 .me-q:focus { border-color: var(--act); }
 .me-q::placeholder { color: var(--tx3); }
@@ -87,18 +87,18 @@
   width: 100%; display: flex; align-items: center; gap: 8px;
   padding: 9px 10px; border: 0; border-radius: 7px;
   background: transparent; color: var(--tx2);
-  font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+  font: inherit; font-size: var(--fs-2); text-align: left; cursor: pointer;
   transition: background .12s var(--ease), color .12s var(--ease);
 }
 .me-mi:hover, .me-li:hover { background: var(--card2); color: var(--tx); }
 .me-mi.on, .me-li.on { color: var(--act); font-weight: 600; background: rgba(255, 176, 32, .08); }
 .me-mi-n, .me-li-n { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me-mi-ck { flex: none; color: var(--act); font-size: 12px; }
+.me-mi-ck { flex: none; color: var(--act); font-size: var(--fs-2); }
 
-.me-empty { padding: 14px 10px; font-size: 12px; color: var(--tx3); text-align: center; }
+.me-empty { padding: 14px 10px; font-size: var(--fs-2); color: var(--tx3); text-align: center; }
 .me-foot {
   flex: none; padding: 9px 11px; border-top: 1px solid var(--line);
-  font-size: 11px; line-height: 1.6; color: var(--tx3);
+  font-size: var(--fs-1); line-height: 1.6; color: var(--tx3);
 }
 
 /* ---- 推理等级：滑杆区 ---- */
@@ -111,13 +111,13 @@
   display: flex; align-items: baseline; justify-content: space-between;
   margin-bottom: 10px;
 }
-.me-k2 { font-size: 12.5px; color: var(--tx2); }
-.me-lvhead .me-v { font-size: 12.5px; color: var(--act); font-weight: 650; }
+.me-k2 { font-size: var(--fs-2); color: var(--tx2); }
+.me-lvhead .me-v { font-size: var(--fs-2); color: var(--act); font-weight: 650; }
 .me-lvbox .cs-track { margin-top: 0; }
 .me-lvbox .eff-ticks { margin-top: 9px; }
 .me-why {
   margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line);
-  font-size: 11px; line-height: 1.6; color: var(--tx3);
+  font-size: var(--fs-1); line-height: 1.6; color: var(--tx3);
 }
 
 /* ===== 模型列表：按提供商分组 ===== */
@@ -134,18 +134,18 @@
 }
 .me-gh:hover:not(:disabled) { background: var(--card2); }
 .me-gh.on { background: rgba(255, 176, 32, .08); }
-.me-gh-n { font-size: 11px; font-weight: 700; letter-spacing: .4px; color: var(--tx); flex: none; }
+.me-gh-n { font-size: var(--fs-1); font-weight: 700; letter-spacing: .4px; color: var(--tx); flex: none; }
 .me-gh.on .me-gh-n { color: var(--act); }
 .me-gh-a {
   flex: 1 1 auto; min-width: 0; text-align: right;
-  font-size: 10.5px; color: var(--tx3);
+  font-size: var(--fs-1); color: var(--tx3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.me-gh-ck { color: var(--act); font-size: 11px; flex: none; }
+.me-gh-ck { color: var(--act); font-size: var(--fs-1); flex: none; }
 .me-gh-e {
-  padding: 0 9px 4px; font-size: 10px; color: var(--tx3);
+  padding: 0 9px 4px; font-size: var(--fs-1); color: var(--tx3);
 }
-.me-empty.sm { padding: 6px 10px; font-size: 11px; text-align: left; }
+.me-empty.sm { padding: 6px 10px; font-size: var(--fs-1); text-align: left; }
 
 /* 分组里的模型项缩进一点，看出层级 */
 .me-group .me-mi { padding-left: 18px; }

@@ -6,10 +6,11 @@
      防注入也防模型编出前端不认识的图标名。
    ============================================================================ */
 
-import type { PageKey } from '../components/Shell'
 import type { IconName } from '../components/Icon'
+/* 页名与图标的唯一真源是 routes.ts —— 这里不再各写一份。 */
+import { RAIL_MAIN, RAIL_TAIL, ROUTE_BY_KEY, ROUTES, isRouteKey, type RouteKey } from '../routes'
 
-export type NavEntry = { key: PageKey; label: string; why?: string }
+export type NavEntry = { key: RouteKey; label: string; why?: string }
 export type NavConfig = {
   ok: boolean
   items: NavEntry[]
@@ -20,26 +21,16 @@ export type NavConfig = {
   at: number
 }
 
-/** key → 图标。跟 backend CATALOG 一一对应。 */
-export const NAV_ICON: Record<string, IconName> = {
-  home: 'courses', today: 'today', classroom: 'classroom', schedule: 'schedule',
-  practice: 'practice', vocab: 'vocab', exam: 'exam', stats: 'stats',
-  courses: 'courses', shots: 'img', notesAll: 'writing', canvas: 'canvas',
-  skills: 'stack', haloflux: 'canvas', agent: 'agent', notes: 'writing',
-}
+/** key → 图标。模型只给 key，图标永远由前端的 routes.ts 决定（防注入/防乱套）。 */
+export const NAV_ICON: Record<string, IconName> = Object.fromEntries(
+  ROUTES.map((r) => [r.key, r.icon]),
+)
 
-/** 全量兜底：接口挂了也不能让左栏消失。 */
+/** 全量兜底：接口挂了也不能让左栏消失。
+    条目 = routes.ts 里 rail 非 false 的页，按表顺序；名字就是中文标题。 */
 export function defaultNav(): NavConfig {
-  const all: NavEntry[] = [
-    { key: 'today', label: '今日' }, { key: 'home', label: '课程主页' },
-    { key: 'classroom', label: '课堂' }, { key: 'schedule', label: '课表' },
-    { key: 'practice', label: '练习' }, { key: 'notesAll', label: '笔记' },
-    { key: 'vocab', label: '背单词' }, { key: 'exam', label: '考场' },
-    { key: 'stats', label: '统计' }, { key: 'courses', label: '课程库' },
-    { key: 'canvas', label: '画布' }, { key: 'shots', label: '截图库' },
-    { key: 'skills', label: '技能中心' }, { key: 'haloflux', label: 'haloflux' },
-    { key: 'agent', label: '设置' },
-  ]
+  const all: NavEntry[] = RAIL_MAIN.concat(RAIL_TAIL)
+    .map((k) => ({ key: k, label: ROUTE_BY_KEY[k].title }))
   return { ok: true, items: all, tabs: [], source: 'default', at: 0 }
 }
 
@@ -47,16 +38,16 @@ export function defaultNav(): NavConfig {
 function sanitize(d: any): NavConfig {
   if (!d || !Array.isArray(d.items) || !d.items.length) return defaultNav()
   const items: NavEntry[] = d.items
-    .filter((x: any) => x && typeof x.key === 'string' && x.key in NAV_ICON)
+    .filter((x: any) => x && typeof x.key === 'string' && isRouteKey(x.key))
     .map((x: any) => ({
-      key: x.key as PageKey,
+      key: x.key as RouteKey,
       label: String(x.label || NAV_ICON[x.key] || x.key).slice(0, 12),
       why: String(x.why || '').slice(0, 60),
     }))
   const tabs: NavEntry[] = (Array.isArray(d.tabs) ? d.tabs : [])
-    .filter((x: any) => x && typeof x.key === 'string' && x.key in NAV_ICON)
+    .filter((x: any) => x && typeof x.key === 'string' && isRouteKey(x.key))
     .map((x: any) => ({
-      key: x.key as PageKey,
+      key: x.key as RouteKey,
       label: String(x.label || x.key).slice(0, 12),
       why: String(x.why || '').slice(0, 60),
     }))

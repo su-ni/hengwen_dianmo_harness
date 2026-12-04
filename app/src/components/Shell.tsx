@@ -5,71 +5,39 @@ import { clsColor } from './V6'
 import { Sel } from './Sel'
 import { type Base } from '../lib/api'
 import { useTool } from '../lib/useTool'
-import { fetchNav, defaultNav, NAV_ICON, NAV_REFRESH, type NavConfig } from '../lib/nav'
+import { fetchNav, defaultNav, NAV_ICON, NAV_REFRESH, type NavConfig, type NavEntry } from '../lib/nav'
+/* 左栏两段、顶栏胶囊、标题、图标全部从 routes.ts 派生。
+   ★ 这里曾经各写一份 PageKey / ICON_NAV / ICON_NAV_TAIL / COURSE_TABS_FIXED，
+     App 里还有一份 PAGES —— 新增一页要同步 6–8 个文件（文档 1.2/B1）。 */
+import { RAIL_MAIN, RAIL_TAIL, ROUTES, ROUTE_BY_KEY, type RouteKey } from '../routes'
 
-export type PageKey =
-  | 'index' | 'home' | 'today' | 'classroom' | 'courses' | 'schedule' | 'vocab'
-  | 'practice' | 'notes' | 'notesAll' | 'exam' | 'stats' | 'writing' | 'agent' | 'canvas' | 'shots'
-  | 'search' | 'skills' | 'haloflux'
+export type NavItem = { k: RouteKey; t: string; n: IconName; cnt?: (b: Base) => number }
 
-export type NavItem = { k: PageKey; t: string; n: IconName; cnt?: (b: Base) => number }
+/* 全量左栏（默认序，也是 AI 不可用时的兜底）。顺序 = routes.ts 的表顺序。 */
+export const NAV: NavItem[] = RAIL_MAIN.concat(RAIL_TAIL).map((k) => ({
+  k, t: ROUTE_BY_KEY[k].title, n: ROUTE_BY_KEY[k].icon,
+}))
 
-/* 左栏定稿（docs/style-C-cover.html）：极窄图标条 56px。
-   横向空间全部让给内容 —— 236px 的文字导航在 1440 屏上要吃掉十六分之一，
-   而它每天只被点几次。图标 + hover 提示够用，选中项用左侧 2px 琥珀竖条标位。
-   科目不在这里：它属于「当前课程」，放顶栏那条上下文里。 */
-const ICON_NAV: { k: PageKey; t: string; n: IconName }[] = [
-  { k: 'today', t: '今日', n: 'today' },
-  { k: 'home', t: '课程主页', n: 'courses' },
-  { k: 'classroom', t: '课堂', n: 'classroom' },
-  { k: 'schedule', t: '课表', n: 'schedule' },
-  { k: 'practice', t: '练习', n: 'practice' },
-  /* 左栏这个「笔记」是全部课的笔记，不跟课程走 —— 顶栏那个「笔记」才是这一门课的。
-     两个入口同时存在是有意的：一个是学到这一讲顺手记（跟课），一个是翻旧账（全局）。 */
-  { k: 'notesAll', t: '笔记（全部课）', n: 'writing' },
-  { k: 'vocab', t: '背单词', n: 'vocab' },
-]
+/* 左栏分两段：上半是学习流，下半是工具/全局页。
+   哪些页在哪一段由 routes.ts 的 rail 字段决定，这里只做集合查表。 */
+const RAIL_MAIN_KEYS = new Set<string>(RAIL_MAIN)
+const RAIL_TAIL_KEYS = new Set<string>(RAIL_TAIL)
 
-const ICON_NAV_TAIL: { k: PageKey; t: string; n: IconName }[] = [
-  { k: 'exam', t: '考场', n: 'exam' },
-  { k: 'stats', t: '统计', n: 'stats' },
-  { k: 'courses', t: '课程库', n: 'courses' },
-  { k: 'canvas', t: '画布', n: 'canvas' },
-  /* 截图库：课堂上按 S 存下来的帧、画布导出的图、上传的图，全在这儿翻。
-     以前只有课堂右栏（本讲 24 张）和画布抽屉能看到 —— 截了 200 张没处找。 */
-  { k: 'shots', t: '截图库', n: 'img' },
-  { k: 'skills', t: '技能中心', n: 'stack' },
-  { k: 'haloflux', t: 'haloflux', n: 'canvas' },
-  { k: 'agent', t: '设置', n: 'agent' },
-]
+/* 新增页兜底（文档 1.2/B2）：侧栏配置是模型在「这两页还没有入口」的时候
+   生成的，里面当然不会有 notes / writing —— 只按配置渲染的话，这两页
+   依旧只能手改 hash 才到得了。配置里有的页一律以配置为准（位置、措辞都听它），
+   只在「完全没有」时补一条默认名：
+     writing → 左栏下半（全局工具）
+     notes   → 顶栏胶囊（这一门课的笔记）
+   下次重新生成侧栏，这两条就由模型自己排位置了。 */
+function ensureEntry(items: NavEntry[], key: RouteKey): NavEntry[] {
+  if (items.some((x) => x.key === key)) return items
+  return [...items, { key, label: ROUTE_BY_KEY[key].title }]
+}
 
-/* 顶栏那组「这门课的视图」胶囊（C 稿的 .vt）：
-   同属一门课的几个面，切换不离开这门课 —— 不用每次都回左栏找。
-
-   固定五项是每门课都有的；「背单词」不是 —— 英语要背 3790 个词，高数不用背单词，
-   所以它按科目出没（subject.has_vocab 由后端按词表归属算，不是前端写死名单）。 */
-const COURSE_TABS_FIXED: { k: PageKey; t: string }[] = [
-  { k: 'home', t: '课程主页' },
-  { k: 'classroom', t: '课堂' },
-  { k: 'schedule', t: '课表' },
-  { k: 'practice', t: '练习' },
-  { k: 'notes', t: '笔记' },
-]
-
-/* 这些页不属于「某一门课」，顶栏就不该出现那一排视图胶囊：
-   今日是五门课混排，课程库/考场/统计是全局，画布和设置是工具，笔记总览是全部课。 */
-const NO_COURSE_TABS: PageKey[] = ['today', 'courses', 'exam', 'stats', 'canvas', 'agent', 'notesAll', 'shots']
-
-export const NAV: NavItem[] = ICON_NAV.concat(ICON_NAV_TAIL).map((x) => ({ k: x.k, t: x.t, n: x.n }))
-
-/* ============================================================================
-   AI 自组织侧边栏
-   写死的 ICON_NAV / ICON_NAV_TAIL / COURSE_TABS_FIXED 只当「默认全量」兜底。
-   真正渲染的是后端生成的 conf：模型自己编名字与顺序，且只有「相关 + 有数据」
-   的入口才会出现在配置里。
-   ============================================================================ */
-const RAIL_TAIL_KEYS = new Set<string>(['exam', 'stats', 'courses', 'canvas', 'shots', 'skills', 'haloflux', 'agent'])
-
+/* AI 自组织侧边栏：真正渲染的是后端生成的 conf —— 模型自己编名字与顺序，
+   且只有「相关 + 有数据」的入口才会出现在配置里。defaultNav() 只是接口
+   挂掉时的全量兜底，不是默认展示。 */
 function useNavConfig(): NavConfig {
   const [conf, setConf] = useState<NavConfig>(defaultNav)
   useEffect(() => {
@@ -82,29 +50,13 @@ function useNavConfig(): NavConfig {
   return conf
 }
 
-export const TITLES: Record<PageKey, { kick: string; h1: string; sub: string }> = {
-  home: { kick: '课程', h1: '这门课', sub: '' },
-  today: { kick: '今日', h1: '今天怎么排', sub: '按「断点续学 > 到期复习 > 最大错因 > 未开科目」现场算' },
-  /* 课堂页只要一个名字。以前那句「一屏学完一讲 / 视频+讲义+词群+当堂测」是宣传语，
-     用户明确要删 —— 这一页干什么，用户比谁都清楚，不用自我介绍。 */
-  classroom: { kick: '课堂', h1: '课堂', sub: '' },
-  courses: { kick: '课程库', h1: '课程 + 本地资料', sub: '进度直接读本机数据' },
-  schedule: { kick: '课表', h1: '这七天怎么排', sub: '计划由规则生成，完成情况来自真实记录' },
-  vocab: { kick: '背单词', h1: '今天背这一组', sub: 'SM-2 记忆状态存在本机数据库，评分即落库' },
-  practice: { kick: '练习', h1: '按考点刷', sub: '所有题源共用一张表 · 判分在服务端，不提前泄答案' },
-  notes: { kick: '笔记', h1: '这门课的笔记', sub: '按讲次归位：哪一讲记的，就回到哪一讲' },
-  notesAll: { kick: '笔记', h1: '全部笔记', sub: '五门课都在这里，按时间倒序' },
-  exam: { kick: '考场', h1: '真题卷', sub: '答案来自 exam_papers.json' },
-  stats: { kick: '统计', h1: '家底与进度', sub: '只展示能核对到源头的数字' },
-  writing: { kick: '作文', h1: '写一篇', sub: '本机先数能数的（词数 / 要点 / 格式），语言与文采要模型判 —— 模型没接就写「没判」，不给分' },
-  agent: { kick: '设置', h1: '能力与数据', sub: '模型、题源、备份、同步 —— 所有能力都是可调用工具，点一行就真调一次' },
-  canvas: { kick: '画布', h1: '笔记画布', sub: '导图存在本机，可拉 XMind / Obsidian 等来源' },
-  shots: { kick: '截图库', h1: '截过的每一帧', sub: '课堂按 S 存的帧、画布导出的图、上传的图 —— 按科目和关键词找得到' },
-  search: { kick: '搜索', h1: '全局搜索', sub: '页面 / 能力 / 题考点词 / 语义 / 本机文件 / AI 会话 —— 一路并排' },
-  skills: { kick: '本机', h1: '技能', sub: '教模型怎么做的说明' },
-  haloflux: { kick: '本机', h1: 'haloflux', sub: '光环 · 记忆 · 运行时' },
-  index: { kick: '工作区', h1: '工作区', sub: '' },
-}
+/* 顶栏左段那句「你在哪」。页名与 kick 都来自 routes.ts：
+   kick 只在「顶栏要短一点」的页与 title 不同（例如课程主页 → 课程）。
+   h1 / sub 是老接口，壳里已经不画大标题了（每页内容自己会说话），
+   保留字段是为了不动既有导出。 */
+export const TITLES = Object.fromEntries(
+  ROUTES.map((r) => [r.key, { kick: r.kick || r.title, h1: r.title, sub: '' }]),
+) as Record<RouteKey, { kick: string; h1: string; sub: string }>
 
 function coverOf(s: any): string {
   const c = String(s?.cover || '')
@@ -121,7 +73,9 @@ function coverOf(s: any): string {
    摆一个写着「Ctrl+F」的全局搜索框在那儿，等于告诉用户按下去会搜全局，
    而实际不会。这道闸在 Shell 的 JSX 里（{page !== 'canvas'}），
    不在这里：本组件只管「框长什么样、回车往哪跳」，该不该出现由调用方决定。 */
-function TopSearch({ page, initial, big }: { page: PageKey; initial?: string; big?: boolean }) {
+function TopSearch({ page, initial, big, onSearch }: {
+  page: RouteKey; initial?: string; big?: boolean; onSearch: (q: string) => void
+}) {
   const [v, setV] = useState(initial || '')
   const [on, setOn] = useState(false)
   /* initial 变了要跟着变：搜索页的词是从弹窗/地址栏来的，
@@ -134,7 +88,9 @@ function TopSearch({ page, initial, big }: { page: PageKey; initial?: string; bi
       onSubmit={(e) => {
         e.preventDefault()
         const w = v.trim()
-        if (w) location.hash = 'search?q=' + encodeURIComponent(w)
+        /* 走 App 的 go()：它同时写 #search?q=… 与「这一次搜的词」，
+           不再由壳直接改地址栏（B4 的 9 个写入口之一就是这里）。 */
+        if (w) onSearch(w)
       }}
     >
       <Icon n="search" size={13} />
@@ -158,10 +114,11 @@ function TopSearch({ page, initial, big }: { page: PageKey; initial?: string; bi
 export function Shell({
   page, onGo, base, children, topRight, sid, onSid, searchQ, hideSearch, onHome, wsName,
 }: {
-  page: PageKey
+  page: RouteKey
   /* entry 说明「这一次是从哪条路进去的」：顶栏胶囊 = tab，左栏图标 = rail。
-     练习页靠这个决定默认范围（tab 跟着当前讲次，rail 是整门课）。 */
-  onGo: (p: PageKey, o?: { sid?: string; entry?: 'tab' | 'rail' }) => void
+     练习页靠这个决定默认范围（tab 跟着当前讲次，rail 是整门课）。
+     q 只有搜索框用：搜索词随跳转一起进地址栏。 */
+  onGo: (p: RouteKey, o?: { sid?: string; entry?: 'tab' | 'rail'; q?: string }) => void
   base: Base | null
   children: React.ReactNode
   topRight?: React.ReactNode
@@ -198,15 +155,23 @@ export function Shell({
      高数没有词表，就不出现这一项 —— 不是前端写死一份名单。 */
   const hasVocab = !!cur?.has_vocab
   /* AI 生成的配置：左栏按它渲染，顶栏胶囊也按它渲染。
-     配置里没有的入口一律不出现 —— 这就是「有对应内容才显示入口」。 */
+     配置里没有的入口一律不出现 —— 这就是「有对应内容才显示入口」。
+     唯一的例外是 B2 那两条死路由（notes / writing），见下面的 ensureEntry。 */
   const navConf = useNavConfig()
-  const railMain = navConf.items.filter(x => !RAIL_TAIL_KEYS.has(x.key))
-  const railTail = navConf.items.filter(x => RAIL_TAIL_KEYS.has(x.key))
-  /* 顶栏胶囊：配置里的 tabs；带 vocab 时还要本机真有词书（hasVocab） */
-  const tabs = navConf.tabs.filter(x => x.key !== 'vocab' || hasVocab)
-  /* 哪些页不显示这排胶囊：全局页与工具页（见 NO_COURSE_TABS），
+  /* 左栏两段由 routes.ts 的 rail 字段定：main 在上、tail 在下。
+     配置里出现的 key 已在 lib/nav 的 sanitize 收口过，这里只判段位。 */
+  const railMain = navConf.items.filter(x => RAIL_MAIN_KEYS.has(x.key))
+  const railTail = ensureEntry(
+    navConf.items.filter(x => RAIL_TAIL_KEYS.has(x.key)), 'writing')
+  /* 顶栏胶囊：配置里的 tabs；带 vocab 时还要本机真有词书（hasVocab）。
+     配置里一条胶囊都没有（模型判断这门课没有可切的面）就保持空着；
+     有胶囊但没登记「笔记」时补上 —— 这一页以前只能从全局搜索进。 */
+  const tabs = navConf.tabs.length
+    ? ensureEntry(navConf.tabs.filter(x => x.key !== 'vocab' || hasVocab), 'notes')
+    : []
+  /* 哪些页不显示这排胶囊：全局页与工具页（routes.ts 的 courseChrome=false），
      以及一门课都没有的时候（空库）—— 那排 tab 点了也没有内容可切。 */
-  const showTabs = subs.length > 0 && NO_COURSE_TABS.indexOf(page) < 0
+  const showTabs = subs.length > 0 && ROUTE_BY_KEY[page].courseChrome
     && (page !== 'vocab' || hasVocab) && tabs.length > 0
 
   return (
@@ -303,14 +268,15 @@ export function Shell({
               靠 placement 决定放哪儿。 */}
           {page !== 'canvas' && page === 'search' && !hideSearch ? (
             <div className="tmid">
-              <TopSearch page={page} initial={searchQ} big />
+              <TopSearch page={page} initial={searchQ} big
+                onSearch={(q) => onGo('search', { q })} />
             </div>
           ) : null}
 
           <div className="trt">
             {/* 普通页面的搜索框就在这儿 —— 回到它本来的位置，不居中。 */}
             {page !== 'canvas' && page !== 'search' && !hideSearch
-              ? <TopSearch page={page} /> : null}
+              ? <TopSearch page={page} onSearch={(q) => onGo('search', { q })} /> : null}
             {showTabs ? <span className="pill"><b>{done}</b>/{total} 讲</span> : null}
             <span className="pill" title={wk.data?.exam_date ? '考试日期 ' + wk.data.exam_date : '还没设考试日期'}>
               {daysLeft != null ? <>距考 <b>{daysLeft}</b> 天</> : '未设考试日期'}

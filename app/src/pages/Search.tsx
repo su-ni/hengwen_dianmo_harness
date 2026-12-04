@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { callTool } from '../lib/api'
 import { Icon } from '../components/Icon'
+import type { RouteKey } from '../routes'
+import type { GoOpts } from '../lib/go'
 
 /* 全局搜索页。
    它自己不搜 —— 输入在顶栏那个框里，回车才进来（跳转发生在 App/Shell，
@@ -10,7 +12,7 @@ import { Icon } from '../components/Icon'
    在任何页面，刷新、前进后退都要能回到同一个结果集。放进 hash 里，
    地址栏就是唯一真源。
 
-   画布页例外：那一页按 Ctrl+F 只搜节点（App 派发 cv:find 给画布自己的框），
+   画布页例外：那一页按 Ctrl+F 只搜节点（App 用 findReq 通知画布自己的框），
    本页的全局结果不该在那时候出现。所以 run() 里有一道闸 —— 地址栏停在
    #canvas 时空出结果区，也不自动跳；只有用户主动点某条结果的「前往」才跳。 */
 
@@ -68,7 +70,9 @@ function place(h: Hit): { label: string; page?: string } {
   return { label: '暂不可点' }
 }
 
-export function Search({ base, go, initial }: { base: any; go: (p: any, o?: any) => void; initial?: string }) {
+export function Search({ base, go, initial }: {
+  base: any; go: (p: RouteKey, o?: GoOpts) => void; initial?: string
+}) {
   /* initial 是 Ctrl+F 弹窗带过来的「刚才那一句」，优先于地址栏。
      为什么不全读 hash：从顶栏输入框回车来的路径已经把 q 写进了 hash，
      而弹窗路径没有（它不该改地址，否则等于换页）—— 两个来源得兼顾。 */
@@ -239,7 +243,7 @@ export function Search({ base, go, initial }: { base: any; go: (p: any, o?: any)
               <div className="d">题库、考点卡、真题原文、讲次、笔记、画布、本机文件、AI 会话，一次全搜。</div>
               <div className="tips">
                 {['虚拟语气', '绝对引用', '矛盾的普遍性', '第一台计算机'].map((x) => (
-                  <button key={x} className="sp-tip" onClick={() => { location.hash = 'search?q=' + encodeURIComponent(x) }}>{x}</button>
+                  <button key={x} className="sp-tip" onClick={() => go('search', { q: x })}>{x}</button>
                 ))}
               </div>
             </div>
@@ -292,7 +296,7 @@ export function Search({ base, go, initial }: { base: any; go: (p: any, o?: any)
           <div className="sp-sideHd">最近搜过</div>
           {recent.length ? recent.map((x) => (
             <button key={x} className={'sp-recent' + (x === q ? ' on' : '')}
-              onClick={() => { location.hash = 'search?q=' + encodeURIComponent(x) }}>
+              onClick={() => go('search', { q: x })}>
               <Icon n="clock" size={12} /><span>{x}</span>
             </button>
           )) : <div className="sp-sideEmpty">还没有搜索记录</div>}

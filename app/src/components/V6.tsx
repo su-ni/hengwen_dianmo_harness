@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode, ReactElement } from 'react'
 import { Icon, type IconName } from './Icon'
+import { isRouteKey } from '../routes'
+import { goPage } from '../lib/go'
 
 /* =========================================================================
    v6 构件（依据 docs/design-v6.html）
@@ -186,10 +188,12 @@ const PAGE_CN: Record<string, string> = {
 }
 
 export function Kpi({ to, children }: { to?: string; children: ReactNode }) {
-  if (!to || !PAGE_CN[to]) return <div>{children}</div>
+  /* 页面 id 来自各页的调用点：先过白名单（routes.ts），陌生 id 不给箭头也不可点。
+     跳转走 App 的 go()，不再直接写 location.hash —— 那样会丢掉当前科目。 */
+  if (!to || !PAGE_CN[to] || !isRouteKey(to)) return <div>{children}</div>
   return (
     <button className="kjump-mn" title={'去看「' + PAGE_CN[to] + '」'}
-      onClick={() => { location.hash = to }}>
+      onClick={() => goPage(to)}>
       {children}
       <span className="karr" aria-hidden="true">›</span>
     </button>

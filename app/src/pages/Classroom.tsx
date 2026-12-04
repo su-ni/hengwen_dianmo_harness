@@ -11,6 +11,7 @@ import { BiliLogin } from '../components/BiliLogin'
 import type { Base, Lesson } from '../lib/api'
 import { shotBus } from '../lib/shotBus'
 import { useHotkey } from '../lib/useHotkey'
+import { goPage } from '../lib/go'
 
 /* 课堂页 v6：左目录 + 右讲台，这个布局本来就对，不动结构，只换语言。
    v6 的规矩在这页怎么落：
@@ -1081,7 +1082,8 @@ function TestTab({ cont, sid, lid, pct }: {
           })}
           <div className="izsum">
             做完 {doneN}/{qs.length} · 对 {rightN} 道
-            <a className="genmsg-go" href="#practice">去练习页看汇总 →</a>
+            <a className="genmsg-go" href="#practice"
+              onClick={(e) => { e.preventDefault(); goPage('practice') }}>去练习页看汇总 →</a>
           </div>
         </div>
       ) : null}

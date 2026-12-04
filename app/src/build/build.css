@@ -1,0 +1,220 @@
+/* ============================================================================
+   build/build.css —— 造物层样式
+
+   核心约束：只改 visibility / clip-path / transform。
+   不改 textContent、不改 display、不改 width —— 那些是 React 的地盘。
+   ============================================================================ */
+
+/* 还没被造出来的元素：隐身但保留占位，版式一像素都不跳 */
+.build-pending {
+  visibility: hidden !important;
+}
+/* 光标按下那一刻：元素存在，但还没"套样式" */
+.build-pending.build-vis[data-k]:not(.build-st),
+[data-k].build-vis:not(.build-st) {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.13) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+/* 造完：恢复正常（class 撤掉也行，留在 DOM 上无害） */
+.build-vis.build-st { visibility: visible !important; }
+
+/* 落定的一下（原版 settle） */
+.build-settle { animation: build-settle 0.34s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes build-settle {
+  0% { opacity: 0.5; transform: scale(0.985); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 双击全选态（原版 selAll） */
+.build-selall { background: rgba(13, 153, 255, 0.35) !important; border-radius: 2px; }
+
+/* 光标 / 覆盖层：盖整屏，不挡交互 */
+.build-canvas {
+  position: fixed; inset: 0; z-index: 60; pointer-events: none;
+}
+.build-canvas-o { z-index: 59; }
+.build-badges {
+  position: fixed; inset: 0; z-index: 61; pointer-events: none;
+}
+.build-badge {
+  position: absolute; transform: translateX(-50%); pointer-events: none;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: var(--fs-1); color: #fff; padding: 1px 5px; border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* 标尺 */
+.build-ruler {
+  position: fixed; z-index: 58; pointer-events: none; overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.build-ruler-t { left: 0; right: 0; top: 0; height: 20px; transform: translateY(-100%); }
+.build-ruler-l { top: 0; bottom: 0; left: 0; width: 20px; transform: translateX(-100%); }
+body.build-rulers-on .build-ruler { transform: none; }
+
+/* 顶部施工条：贴在顶栏下沿，不新占一行 */
+.build-hud {
+  position: fixed; left: 76px; right: 20px; top: 54px; z-index: 62;
+  display: flex; align-items: center; gap: 9px;
+  font-size: var(--fs-1); color: var(--tx2, #A3A3A3);
+  background: rgba(10, 10, 10, 0.94);
+  border: 1px solid var(--line2, #333);
+  border-radius: 999px; padding: 4px 13px;
+  width: fit-content; max-width: calc(100vw - 110px);
+  pointer-events: none;
+}
+.build-hud-dot {
+  width: 5px; height: 5px; border-radius: 50%; flex: none;
+  background: var(--act, #FFB020);
+  box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.14);
+}
+.build-hud-n {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--fs-1); color: var(--act, #FFB020); flex: none;
+}
+.build-hud-tour {
+  font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-1);
+  color: var(--tx3, #6B6B6B); flex: none;
+  border: 1px solid var(--line2, #333); border-radius: 4px; padding: 0 4px;
+}
+.build-hud-say { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-hud-tool {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--fs-1); color: var(--tx3, #6B6B6B); flex: none;
+}
+.build-hud-sp { flex: 1 1 auto; min-width: 12px; }
+.build-hud-skip {
+  pointer-events: auto; flex: none; cursor: pointer;
+  background: none; border: 0; padding: 0 2px;
+  color: var(--tx3, #6B6B6B); font: inherit; font-size: var(--fs-1);
+}
+.build-hud-skip:hover { color: var(--tx, #fff); }
+.build-hud-tool.live { color: var(--act, #FFB020); }
+
+/* 造物期间在非聊天页额外挂的对话小窗容器 */
+.build-mini-host {
+  position: fixed; right: 18px; bottom: 18px;
+  width: 360px; height: 232px;
+  z-index: 70;
+  border: 1px solid var(--line2, #333);
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.66);
+  background: var(--bg, #000);
+}
+
+/* 批准方案后：对话缩成右下角小窗，主区域让给工作区造物。
+   ★ 用元素自身的 class（.chat.build-mini），不用 body 后代选择器：
+     后者与 .chat{height:100%} 抢优先级时，浏览器实测 computed 仍是 1017px。
+     给元素自己挂 class 最稳，且不用重挂载（重挂载会丢输入、断 SSE 流）。 */
+.chat.build-mini {
+  position: fixed !important;
+  right: 18px !important; bottom: 18px !important;
+  width: 360px !important; height: 232px !important;
+  min-height: 0 !important; max-height: 232px !important;
+  flex: none !important;
+  z-index: 70 !important;
+  border: 1px solid var(--line2, #333);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.66);
+  background: var(--bg, #000);
+  transition: width 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
+              height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* ============================================================================
+   小窗瘦身 —— 只留「一行标题 + 对话流 + 一行输入」
+   ────────────────────────────────────────────────────────────────────────────
+   旧版把完整聊天页硬塞进 340×252：标题 46 + 对话区 52 + 输入区 153，
+   里面还套 .cbox 卡片、权限/模型选择器、token 状态条、黄色建议胶囊。
+   层级塌了（主内容看不见），且卡片嵌套、信息过载。
+
+   内容分级：
+     主   = 对话流（给它尽可能多的高度）
+     次   = 一行输入框
+     去掉 = 建议胶囊 / 权限 / 模型 / 推理档 / 麦克风 / 附件 / 提问卡 /
+            token 统计 / 轮次轨（全是三级信息，小窗里没有位置）
+   令牌沿用 theme.css 的 --bg/--card/--line/--tx 系列，不引入新色。
+   ============================================================================ */
+:is(.build-mini-host .chat, .chat.build-mini) {
+  --mini-pad: 12px;
+}
+/* 小窗不再自带边框（外壳已有），避免两层卡片 */
+:is(.build-mini-host .chat, .chat.build-mini) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* 顶栏：压到一行 32px，去掉右侧「会话 / 换一种看法」 */
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head {
+  height: 32px; padding: 0 var(--mini-pad);
+  border-bottom: 1px solid var(--line, #242424);
+}
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head .sess-wrap,
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head > .btn,
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head .sp { display: none; }
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head .chat-who { font-size: var(--fs-2); font-weight: 600; }
+:is(.build-mini-host .chat, .chat.build-mini) .chat-head .chat-who em { display: none; }
+
+/* 对话区：完整会话照常显示、可上下滚，不藏消息、不截断。
+   ★ 以前用 nth-last-child 只留 2 条 + 3 行截断，结果浮窗显示的
+     和当前会话对不上。内容一致性优先于「塞得下」，滚动交给浏览器。 */
+:is(.build-mini-host .chat, .chat.build-mini) .chat-body {
+  overscroll-behavior: contain;
+  scroll-behavior: auto;   /* 关掉平滑滚动：程序化 scrollTop 要立刻生效 */
+  padding: 8px var(--mini-pad) 0; font-size: var(--fs-2);
+}
+:is(.build-mini-host .chat, .chat.build-mini) .cflow { max-width: none; }
+:is(.build-mini-host .chat, .chat.build-mini) .cbub { font-size: var(--fs-2); padding: 5px 9px; border-radius: 9px; }
+:is(.build-mini-host .chat, .chat.build-mini) .cmsg { margin-bottom: 5px; }
+:is(.build-mini-host .chat, .chat.build-mini) .cln { font-size: var(--fs-1); }
+/* 空态封面（logo + 标语）在小窗里没地方，去掉 */
+:is(.build-mini-host .chat, .chat.build-mini) .cgreet { display: none; }
+
+/* 输入区：去掉渐变、去掉 .cbox 卡片壳，只留一条输入行 */
+:is(.build-mini-host .chat, .chat.build-mini) .chat-dock {
+  flex: none;
+  padding: 0; background: var(--bg, #000);
+  border-top: 1px solid var(--line, #242424);
+}
+:is(.build-mini-host .chat, .chat.build-mini) .dock-in { max-width: none; padding: 0; }
+:is(.build-mini-host .chat, .chat.build-mini) .cask-dock,
+:is(.build-mini-host .chat, .chat.build-mini) .csug,
+:is(.build-mini-host .chat, .chat.build-mini) .mic-err,
+:is(.build-mini-host .chat, .chat.build-mini) .atts,
+:is(.build-mini-host .chat, .chat.build-mini) .drop-hint,
+:is(.build-mini-host .chat, .chat.build-mini) .cp-pop { display: none !important; }
+:is(.build-mini-host .chat, .chat.build-mini) .cbox {
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: transparent !important;
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px var(--mini-pad);
+}
+:is(.build-mini-host .chat, .chat.build-mini) .cbox textarea {
+  flex: 1 1 auto; min-width: 0;
+  min-height: 0 !important; max-height: 40px !important; height: 36px !important;
+  padding: 9px 0 !important; font-size: var(--fs-2); line-height: 1.45;
+  overflow-y: auto;
+}
+/* 工具条：只留发送键，其余图标全部收掉 */
+:is(.build-mini-host .chat, .chat.build-mini) .cbar { padding: 0; gap: 0; }
+:is(.build-mini-host .chat, .chat.build-mini) .cbar > * { display: none !important; }
+:is(.build-mini-host .chat, .chat.build-mini) .cbar .send {
+  display: flex !important; align-items: center; justify-content: center;
+  width: 28px; height: 28px; flex: none; border-radius: 7px;
+}
+/* 「停一下」保持红色描边语义，别被小窗主题染成主色 */
+:is(.build-mini-host .chat, .chat.build-mini) .cbar .send.stop {
+  background: transparent; border: 1.5px solid var(--bad, #FF6B4A);
+  color: var(--bad, #FF6B4A);
+}
+/* token / 轮次状态条 */
+:is(.build-mini-host .chat, .chat.build-mini) .cstat-wrap,
+:is(.build-mini-host .chat, .chat.build-mini) .cmeta { display: none !important; }
+/* 缩窗时不要让主内容区跟着塌 */
+body.build-stage-on .content { min-height: 60vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  .build-settle { animation: none; }
+  .build-ruler { transition: none; }
+  .chat.build-mini { transition: none; }
+}

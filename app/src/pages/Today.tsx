@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { Base } from '../lib/api'
-import type { PageKey } from '../components/Shell'
+import type { RouteKey } from '../routes'
 import { useTool } from '../lib/useTool'
 import { Icon } from '../components/Icon'
-import { Chat } from '../components/Chat'
+import { Chat, type SessionReq } from '../components/Chat'
 import { Sect, Card, Empty, PBtn, clsColor, Skel, Kpi } from '../components/V6'
 
 /* 今日页 v6：设计稿没画这一页，但规矩照用 ——
@@ -18,7 +18,7 @@ type PlanRow = {
 
 const MODE_KEY = 'sd.react.today.mode'
 
-type Go = (p: PageKey, o?: { sid?: string }) => void
+type Go = (p: RouteKey, o?: { sid?: string }) => void
 
 function Cards({ go }: { go: Go }) {
   // mastery_rows：工作区没挂科目时，服务端用这个不被工作区过滤的字段
@@ -88,7 +88,7 @@ function Cards({ go }: { go: Go }) {
               </div>
               <div className="note-mn bare">{first.meta}</div>
               <div style={{ marginTop: 13 }}>
-                <PBtn onClick={() => go((first.page as PageKey) || 'classroom', first.subject ? { sid: String(first.subject) } : undefined)}>
+                <PBtn onClick={() => go((first.page as RouteKey) || 'classroom', first.subject ? { sid: String(first.subject) } : undefined)}>
                   <Icon n="play" size={13} />　{first.action}
                 </PBtn>
               </div>
@@ -115,7 +115,7 @@ function Cards({ go }: { go: Go }) {
                 {/* 这一行的 subject / lesson_id 必须带过去。
                     以前只 go(r.page)，「开新坑 · 高等数学」点下去落在计算机 —— 五张卡点四张都是同一门课。 */}
                 <button className={'pbtn-mn' + (i === 0 ? '' : ' ghost')}
-                  onClick={() => go((r.page as PageKey) || 'today', r.subject ? { sid: String(r.subject) } : undefined)}>{r.action}</button>
+                  onClick={() => go((r.page as RouteKey) || 'today', r.subject ? { sid: String(r.subject) } : undefined)}>{r.action}</button>
               </div>
             </div>
           )) : (
@@ -135,7 +135,14 @@ function Cards({ go }: { go: Go }) {
 }
 
 /* ================= 今日页：聊天是主界面，卡片是辅助视图 ================= */
-export function Today({ go }: { base: Base; go: Go }) {
+type ChatBridge = {
+  onSearchOpen?: () => void
+  onNavRequest?: (text: string) => void
+  sessionReq?: SessionReq | null
+  onSessionReqDone?: () => void
+}
+
+export function Today({ go, ...chatProps }: { base: Base; go: Go } & ChatBridge) {
   /* 默认就是聊天。卡片看板还在，靠聊天框右上角那个键切过来 ——
      它不再是「AI 主导 / 卡片主导」两个并列模式，而是一个主界面和一个辅助视图。 */
   /* 默认（也是每次进来）都是对话。不再从 sessionStorage 记着「上次切到了卡片」——
@@ -151,7 +158,7 @@ export function Today({ go }: { base: Base; go: Go }) {
      这就是「整页多出一条滚动条、输入框像浮在半空」的成因。
      聊天态把切换键交给 Chat 自己绝对定位，卡片态才用这行。 */
   if (!cards) {
-    return <Chat page="today" onToggle={toggle} toggleLabel="看今天的安排" />
+    return <Chat page="today" onToggle={toggle} toggleLabel="看今天的安排" {...chatProps} />
   }
   return (
     <>

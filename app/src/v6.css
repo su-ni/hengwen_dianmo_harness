@@ -39,7 +39,7 @@
   min-height: 32px;
   flex: none;
   border-radius: 9px;
-  font-size: 14px;
+  font-size: var(--fs-3);
   margin: 0 auto;
 }
 /* 只收名字那层 —— 字标 .lg 本身也是个 div，用 .brand > div 会把它一起埋掉。
@@ -147,7 +147,7 @@
   overflow: hidden;
 }
 .cvtopbar .cvhost-t {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   letter-spacing: .16em;
   font-weight: 800;
   color: var(--tx3);
@@ -170,7 +170,7 @@
   background: transparent;
   color: var(--tx);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 700;
   letter-spacing: -.01em;
 }
@@ -178,7 +178,7 @@
 .cvtopbar .cvt:focus { outline: 0; border-color: var(--act); background: var(--card); }
 .cvtopbar .cvst {
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   padding: 1px 6px;
   border-radius: 5px;
 }
@@ -186,7 +186,7 @@
 .cvtopbar .cvst.wait { color: var(--warn); background: rgba(255,192,66,.1); }
 .cvtopbar .cvnum {
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }
@@ -196,7 +196,7 @@
   border-radius: 7px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   font-weight: 600;
   color: var(--tx2);
   gap: 4px;
@@ -217,7 +217,7 @@
 .cvtopbar .cvbtn .ic { width: 14px; height: 14px; flex: none; }
 .cvtopbar .cvbtn em { font-style: normal; }
 .cvtopbar .cvbtn .cvcnt {
-  font-size: 9.5px;
+  font-size: var(--fs-1);
   padding: 0 4px;
   border-radius: 4px;
   background: var(--card3);
@@ -258,20 +258,20 @@
   background: linear-gradient(150deg, #FFC55C, #E8880B);
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: var(--fs-4);
   font-weight: 800;
   color: #2A1600;
   box-shadow: 0 6px 18px -8px #FFB020;
 }
 .app-mn .brand b {
   display: block;
-  font-size: 14.5px;
+  font-size: var(--fs-3);
   font-weight: 750;
   letter-spacing: -.01em;
 }
 .app-mn .brand span {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   letter-spacing: .06em;
   margin-top: 2px;
@@ -284,7 +284,7 @@
   margin-bottom: 15px;
 }
 .app-mn .navgrp > .gh {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .2em;
   font-weight: 800;
   color: var(--tx3);
@@ -299,7 +299,7 @@
   height: 34px;
   padding: 0 11px;
   border-radius: 9px;
-  font-size: 13.5px;
+  font-size: var(--fs-3);
   color: var(--tx2);
   text-align: left;
   position: relative;
@@ -318,7 +318,7 @@
 }
 .app-mn .nv .cn {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.01em;
@@ -354,14 +354,14 @@
   padding: 12px 13px 13px;
 }
 .app-mn .railbt .t {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .14em;
   font-weight: 800;
   color: var(--tx3);
 }
 .app-mn .railbt b {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 650;
   margin-top: 6px;
   line-height: 1.5;
@@ -389,7 +389,7 @@
   border-radius: 9px;
   background: var(--act);
   color: var(--onact);
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   font-weight: 750;
   display: flex;
   align-items: center;
@@ -426,13 +426,13 @@
   border-bottom: 1px solid var(--line);
 }
 .app-mn .top h2 {
-  font-size: 15.5px;
+  font-size: var(--fs-4);
   font-weight: 750;
   letter-spacing: -.015em;
   white-space: nowrap;
 }
 .app-mn .top .nt {
-  font-size: 12px;
+  font-size: var(--fs-2);
   color: var(--tx3);
   padding-left: 14px;
   border-left: 1px solid var(--line2);
@@ -485,7 +485,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -510,7 +510,7 @@
   background: var(--card3);
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 700;
   color: var(--tx2);
 }
@@ -557,7 +557,7 @@
   position: absolute;
   right: 14px;
   bottom: 12px;
-  font-size: 17px;
+  font-size: var(--fs-4);
   line-height: 1;
   color: var(--tx3);
   opacity: .35;
@@ -567,21 +567,21 @@
 .kpi-mn > .kjump-mn:hover .karr,
 .kpi-mn > .kjump-mn:focus-visible .karr { opacity: 1; transform: translateX(0); color: var(--act); }
 .kpi-mn .k {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   letter-spacing: .15em;
   font-weight: 800;
   color: var(--tx3);
 }
 .kpi-mn .v {
   margin-top: 9px;
-  font-size: 38px;
+  font-size: var(--fs-8);
   font-weight: 800;
   letter-spacing: -.035em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .kpi-mn .v small {
-  font-size: 14px;
+  font-size: var(--fs-3);
   font-weight: 600;
   color: var(--tx3);
   letter-spacing: 0;
@@ -592,7 +592,7 @@
 }
 .kpi-mn .s {
   margin-top: 9px;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--tx3);
   line-height: 1.55;
 }
@@ -618,7 +618,7 @@
   border: 0;
   border-bottom: 1px solid var(--line2);
   color: var(--tx);
-  font-size: 30px;
+  font-size: var(--fs-7);
   font-weight: 800;
   letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
@@ -637,7 +637,7 @@
   gap: 10px;
 }
 .sect-mn h3 {
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 750;
   letter-spacing: .01em;
   white-space: nowrap;
@@ -655,7 +655,7 @@
   max-width: 180px;
 }
 .sect-mn .rt {
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   white-space: nowrap;
 }
@@ -673,18 +673,18 @@
   border-left-color: var(--ok);
 }
 .verdict-mn b {
-  font-size: 13.5px;
+  font-size: var(--fs-3);
   font-weight: 700;
 }
 .verdict-mn p {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   line-height: 1.8;
   color: var(--tx3);
 }
 .verdict-mn .tag {
   float: right;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   letter-spacing: .12em;
   font-weight: 800;
   color: var(--warn);
@@ -719,12 +719,12 @@
   margin-bottom: 12px;
 }
 .blkcard-mn .hd b {
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 750;
 }
 .blkcard-mn .hd span {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   text-align: right;
 }
@@ -738,7 +738,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   flex-wrap: nowrap;
 }
@@ -753,7 +753,7 @@
   min-width: 78px;
   flex: 0 0 auto;
   color: var(--tx3);
-  font-size: 11px;
+  font-size: var(--fs-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -777,7 +777,7 @@
   min-width: 64px;
   flex: none;
   text-align: right;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   font-variant-numeric: tabular-nums;
 }
@@ -795,20 +795,20 @@
   min-width: 0;
 }
 .mini-mn .m .k {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .1em;
   font-weight: 800;
   color: var(--tx3);
 }
 .mini-mn .m .v {
   margin-top: 6px;
-  font-size: 22px;
+  font-size: var(--fs-6);
   font-weight: 800;
   letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
 }
 .mini-mn .m .v small {
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 600;
   color: var(--tx3);
   margin-left: 2px;
@@ -816,7 +816,7 @@
 }
 .note-mn {
   margin-top: 12px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   line-height: 1.8;
   color: var(--tx3);
 }
@@ -860,13 +860,13 @@
 .empty-mn {
   padding: 26px 18px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--fs-2);
   line-height: 1.8;
   color: var(--tx3);
 }
 .empty-mn b {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-3);
   color: var(--tx2);
   margin-bottom: 6px;
 }
@@ -891,7 +891,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   transition: background .16s var(--ease), border-color .16s var(--ease);
 }
@@ -911,7 +911,7 @@
 }
 .schip-mn i {
   font-style: normal;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }
@@ -962,7 +962,7 @@
   border-bottom: 1px solid var(--paperline);
 }
 .paper-mn .kick {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .2em;
   font-weight: 800;
   color: var(--ptx3);
@@ -981,14 +981,14 @@
   border: 1px solid var(--paperline);
   display: flex;
   align-items: center;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 650;
   color: var(--ptx2);
   white-space: nowrap;
 }
 .stem-mn {
   margin-top: 13px;
-  font-size: 16.5px;
+  font-size: var(--fs-4);
   line-height: 1.85;
   font-weight: 520;
   letter-spacing: .002em;
@@ -1012,7 +1012,7 @@
   border-radius: 11px;
   background: var(--paper2);
   border: 1px solid transparent;
-  font-size: 14px;
+  font-size: var(--fs-3);
   line-height: 1.6;
   color: var(--ptx2);
   text-align: left;
@@ -1023,7 +1023,7 @@
   height: 19px;
   border-radius: 6px;
   background: #E2D7BF;
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -1083,7 +1083,7 @@
   flex-wrap: wrap;
 }
 .vd-mn {
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   font-weight: 800;
   padding: 4px 10px;
   border-radius: var(--rp);
@@ -1100,13 +1100,13 @@
   color: #A6371A;
 }
 .conf-mn {
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   font-variant-numeric: tabular-nums;
 }
 .who-mn {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   letter-spacing: .04em;
 }
@@ -1118,7 +1118,7 @@
 .expart-mn .ix {
   width: 46px;
   flex: none;
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .14em;
   font-weight: 800;
   color: var(--ptx3);
@@ -1127,7 +1127,7 @@
 .expart-mn .tx {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--fs-3);
   line-height: 1.85;
   color: var(--ptx2);
 }
@@ -1137,7 +1137,7 @@
   border-left: 2px solid var(--act);
   border-radius: 0 8px 8px 0;
   padding: 8px 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   line-height: 1.85;
   color: var(--ptx2);
 }
@@ -1147,7 +1147,7 @@
 }
 .quote-mn .from {
   margin-top: 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
 }
 .optjudge-mn {
@@ -1159,7 +1159,7 @@
 .oj-mn {
   display: flex;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--fs-2);
   line-height: 1.6;
   color: var(--ptx3);
   min-width: 0;
@@ -1189,14 +1189,14 @@
 }
 .fx-mn b {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .12em;
   font-weight: 800;
   color: var(--ptx3);
 }
 .fx-mn span {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-2);
   line-height: 1.6;
   color: var(--ptx2);
   margin-top: 4px;
@@ -1204,7 +1204,7 @@
 .fx-mn em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   margin-top: 4px;
 }
@@ -1215,7 +1215,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--ptx3);
   flex-wrap: wrap;
 }
@@ -1227,7 +1227,7 @@
   border: 1px solid var(--paperline);
   display: flex;
   align-items: center;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--ptx2);
   font-weight: 650;
 }
@@ -1246,7 +1246,7 @@
   border-radius: 9px;
   background: var(--act);
   color: var(--onact);
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 750;
   display: inline-flex;
   align-items: center;
@@ -1275,7 +1275,7 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--ptx3);
 }
 .paperfoot-mn .rt {
@@ -1301,7 +1301,7 @@
   padding: 14px 15px 15px;
 }
 .sc-mn .h {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .15em;
   font-weight: 800;
   color: var(--tx3);
@@ -1312,7 +1312,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-2);
   line-height: 1.5;
   padding: 6px 0;
   color: var(--tx3);
@@ -1345,7 +1345,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   margin-bottom: 5px;
 }
@@ -1403,18 +1403,18 @@
   padding: 1px 3px 5px;
 }
 .wcol-mn .dh b {
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 750;
 }
 .wcol-mn .dh span {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }
 .wcol-mn .dh em {
   margin-left: auto;
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-1);
   color: var(--tx3);
 }
 .wcol-mn.today .dh b,
@@ -1435,7 +1435,7 @@
 }
 .blk-mn b {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-1);
   font-weight: 750;
   letter-spacing: .02em;
   opacity: .9;
@@ -1447,7 +1447,7 @@
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
-  font-size: 11px;
+  font-size: var(--fs-1);
   line-height: 1.4;
   color: var(--tx2);
   margin-top: 2px;
@@ -1456,7 +1456,7 @@
 .blk-mn em {
   display: block;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
@@ -1479,7 +1479,7 @@
 }
 .blk-mn.void span {
   color: var(--tx3);
-  font-size: 11px;
+  font-size: var(--fs-1);
 }
 .wksum-mn {
   margin-top: 12px;
@@ -1496,12 +1496,12 @@
 }
 .wksum-mn .ws-l b {
   display: block;
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 750;
 }
 .wksum-mn .ws-l span {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
@@ -1527,7 +1527,7 @@
 .wksum-mn .ws-r {
   flex: none;
   max-width: 300px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   line-height: 1.6;
   color: var(--tx3);
   text-align: right;
@@ -1548,13 +1548,13 @@
 }
 .cut-mn .sub {
   display: block;
-  font-size: 10px;
+  font-size: var(--fs-1);
   font-weight: 800;
   letter-spacing: .12em;
 }
 .cut-mn b {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 650;
   line-height: 1.5;
   margin-top: 6px;
@@ -1566,7 +1566,7 @@
 }
 .cut-mn .why {
   display: block;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   line-height: 1.6;
   color: var(--tx3);
   margin-top: 7px;
@@ -1574,7 +1574,7 @@
 .cut-mn em {
   display: block;
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
@@ -1651,7 +1651,7 @@
 .cc-mn .cv .bd {
   position: relative;
   z-index: 2;
-  font-size: 10px;
+  font-size: var(--fs-1);
   font-weight: 800;
   letter-spacing: .13em;
   color: #fff;
@@ -1661,7 +1661,7 @@
   padding: 12px 14px 14px;
 }
 .cc-mn .in b {
-  font-size: 13.5px;
+  font-size: var(--fs-3);
   font-weight: 700;
   line-height: 1.4;
   display: block;
@@ -1674,7 +1674,7 @@
   display: flex;
   gap: 8px;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
   flex-wrap: wrap;
@@ -1688,7 +1688,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
 }
 .cc-mn .in .ft .go {
@@ -1706,17 +1706,17 @@
   color: var(--tx3);
 }
 .cc-mn.dash .plus {
-  font-size: 26px;
+  font-size: var(--fs-6);
   color: var(--line2);
   line-height: 1;
 }
 .cc-mn.dash .t1 {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-2);
 }
 .cc-mn.dash .t2 {
   margin-top: 4px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   line-height: 1.6;
 }
 .srcs-mn {
@@ -1738,7 +1738,7 @@
   gap: 8px;
 }
 .src-mn .sh b {
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 700;
   flex: 1;
   min-width: 0;
@@ -1748,7 +1748,7 @@
 }
 .tg-mn {
   flex: none;
-  font-size: 9.5px;
+  font-size: var(--fs-1);
   font-weight: 800;
   letter-spacing: .06em;
   padding: 2px 6px;
@@ -1762,7 +1762,7 @@
   display: flex;
   gap: 9px;
   margin-top: 7px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
   flex-wrap: wrap;
@@ -1805,7 +1805,7 @@
   gap: 9px;
 }
 .pc-mn .yr {
-  font-size: 16px;
+  font-size: var(--fs-4);
   font-weight: 800;
   letter-spacing: -.03em;
   color: var(--tx2);
@@ -1815,7 +1815,7 @@
   color: var(--act);
 }
 .pc-mn .nm {
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 650;
   line-height: 1.4;
   min-width: 0;
@@ -1830,7 +1830,7 @@
 .pc-mn .pw-tag {
   flex: none;
   margin-left: auto;
-  font-size: 9.5px;
+  font-size: var(--fs-1);
   font-weight: 750;
   letter-spacing: .04em;
   color: var(--act);
@@ -1841,7 +1841,7 @@
 }
 .pc-mn .mt {
   margin-top: 7px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
 }
 .pc-mn .f {
@@ -1855,14 +1855,14 @@
   height: 3px;
 }
 .pc-mn .f span {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .pc-mn .go {
   margin-top: 10px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 700;
   color: var(--tx3);
   display: flex;
@@ -1876,7 +1876,7 @@
   padding: 10px 12px 11px;
 }
 .pc-mn.compact .yr {
-  font-size: 13px;
+  font-size: var(--fs-3);
 }
 
 /* --------------------------------------------------------- 旧页过渡兜底 */
@@ -1908,7 +1908,7 @@
   background: var(--paper2);
   color: var(--ptx);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-3);
   line-height: 1.85;
   resize: vertical;
 }
@@ -1974,7 +1974,7 @@ textarea:-webkit-autofill {
   border: 1px solid var(--line);
   color: var(--tx);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-2);
 }
 .inp-mn {
   color-scheme:dark;
@@ -2030,7 +2030,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 8px;
   color: var(--tx);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
   text-align: left;
@@ -2069,14 +2069,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: none;
   color: var(--tx2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 500;
   cursor: pointer;
   text-align: left;
 }
 .csel-opt .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .csel-opt .ck { width: 12px; flex: none; display: inline-flex; color: var(--act); }
-.csel-opt .nt { flex: none; font-size: 10.5px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.csel-opt .nt { flex: none; font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; }
 .csel-opt:hover:not(.dis) { background: var(--card3); color: var(--tx); }
 .csel-opt.on { color: var(--tx); font-weight: 650; }
 .csel-opt.dis { opacity: .35; cursor: default; }
@@ -2098,7 +2098,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   align-self: stretch;
 }
 .setnav-h {
-  font-size: 11px; color: var(--tx3);
+  font-size: var(--fs-1); color: var(--tx3);
   padding: 6px 10px 8px; letter-spacing: .04em;
 }
 .setnav-i {
@@ -2106,7 +2106,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   padding: 8px 10px; border: 0; border-radius: 8px;
   border-left: 2px solid transparent;
   background: transparent; color: var(--tx2);
-  font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  font: inherit; font-size: var(--fs-3); text-align: left; cursor: pointer;
 }
 .setnav-i svg { opacity: .75; }
 .setnav-i:hover { background: var(--card); color: var(--tx); }
@@ -2117,17 +2117,17 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .setnav-i.on svg { opacity: 1; color: var(--act); }
 
 .setmain { min-width: 0; max-width: 780px; }
-.set-h { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
-.set-sub { font-size: 12.5px; color: var(--tx2); line-height: 1.7; margin-top: 6px; }
+.set-h { font-size: var(--fs-5); font-weight: 650; letter-spacing: -.01em; }
+.set-sub { font-size: var(--fs-2); color: var(--tx2); line-height: 1.7; margin-top: 6px; }
 .set-note {
-  font-size: 12px; color: var(--tx2); line-height: 1.65;
+  font-size: var(--fs-2); color: var(--tx2); line-height: 1.65;
   margin-top: 12px; padding: 8px 12px;
   background: var(--bg2);
   border-left: 2px solid var(--line2);
   border-radius: 0 6px 6px 0;
 }
 .set-group {
-  font-size: 11.5px; color: var(--tx3);
+  font-size: var(--fs-2); color: var(--tx3);
   margin: 26px 0 4px; padding-bottom: 7px;
   border-bottom: 1px solid var(--line);
 }
@@ -2138,13 +2138,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .setrow-mn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .setrow-mn b {
-  font-size: 13.5px; font-weight: 650; color: var(--tx);
+  font-size: var(--fs-3); font-weight: 650; color: var(--tx);
   display: flex; align-items: center; gap: 8px;
 }
-.setrow-mn span { font-size: 12px; color: var(--tx2); line-height: 1.6; }
+.setrow-mn span { font-size: var(--fs-2); color: var(--tx2); line-height: 1.6; }
 .setrow-ac { flex: none; display: flex; align-items: center; gap: 8px; }
 .set-cur {
-  font-size: 10.5px; font-weight: 500; color: var(--act);
+  font-size: var(--fs-1); font-weight: 500; color: var(--act);
   border: 1px solid rgba(255, 176, 32, .38);
   border-radius: 4px; padding: 1px 5px;
 }
@@ -2152,13 +2152,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    缩成标题右边一枚小字，鼠标停住才给全文。它是注解，不是这一行的主角。 */
 .set-modelcode {
   margin-left: 9px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 500;
   color: var(--tx3);
   letter-spacing: 0;
   cursor: help;
 }
-.set-foot { margin-top: 28px; font-size: 11.5px; color: var(--tx3); line-height: 1.8; }
+.set-foot { margin-top: 28px; font-size: var(--fs-2); color: var(--tx3); line-height: 1.8; }
 .set-foot b { color: var(--tx2); font-weight: 650; }
 
 /* 最近调用：时刻 / 工具名 / 耗时与权限 / 结果，四列对齐，不做卡片 */
@@ -2169,13 +2169,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   gap: 10px; align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--fs-2);
 }
 .setlog:last-child { border-bottom: 0; }
 .setlog .t, .setlog .m {
-  color: var(--tx3); font-family: var(--mono); font-size: 11.5px;
+  color: var(--tx3); font-family: var(--mono); font-size: var(--fs-2);
 }
-.setlog .n { color: var(--tx); font-family: var(--mono); font-size: 12px; }
+.setlog .n { color: var(--tx); font-family: var(--mono); font-size: var(--fs-2); }
 
 /* 右侧抽屉：贴着右边，不铺遮罩 —— 改配置时还要看得见背后的列表 */
 .setsheet {
@@ -2196,13 +2196,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .setsheet-hd {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-.setsheet-hd b { font-size: 14px; font-weight: 650; }
-.setsheet-sub { font-size: 11.5px; color: var(--tx3); line-height: 1.65; }
+.setsheet-hd b { font-size: var(--fs-3); font-weight: 650; }
+.setsheet-sub { font-size: var(--fs-2); color: var(--tx3); line-height: 1.65; }
 .sfld { display: flex; flex-direction: column; gap: 5px; }
-.sfld > span { font-size: 11px; color: var(--tx3); }
+.sfld > span { font-size: var(--fs-1); color: var(--tx3); }
 .sfld .inp-mn { width: 100%; }
 /* 提示行：不是错误，也不是说明段落，是「这一步刚发生了什么」 —— 字号小一档、不占一行高度 */
-.sfld-hint { font-size: 11px; color: var(--tx3); font-style: normal; line-height: 1.6; }
+.sfld-hint { font-size: var(--fs-1); color: var(--tx3); font-style: normal; line-height: 1.6; }
 .sfld-row { display: flex; gap: 6px; }
 .sfld-row .inp-mn { flex: 1; min-width: 0; }
 .sfld-row .pbtn-mn { flex: none; padding: 0 10px; }
@@ -2216,11 +2216,11 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%; padding: 7px 10px;
   background: transparent; border: 0; border-bottom: 1px solid var(--line);
-  color: var(--tx2); font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  color: var(--tx2); font: inherit; font-size: var(--fs-2); text-align: left; cursor: pointer;
 }
 .smodel:last-child { border-bottom: 0; }
-.smodel .id { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.smodel .ctx { flex: none; font-size: 10.5px; color: var(--tx3); font-family: var(--mono); }
+.smodel .id { font-family: var(--mono); font-size: var(--fs-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smodel .ctx { flex: none; font-size: var(--fs-1); color: var(--tx3); font-family: var(--mono); }
 .smodel:hover { background: var(--card); color: var(--tx); }
 .smodel.on { background: rgba(255, 176, 32, .1); color: var(--act); }
 .smodel.on .ctx { color: var(--act); }
@@ -2259,7 +2259,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   align-items: center;
   gap: 8px;
   padding: 9px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
 }
 .fxrow-mn + .fxrow-mn {
@@ -2271,14 +2271,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .fxrow-mn .nm b {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 650;
   color: var(--tx);
 }
 .fxrow-mn .nm span {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   line-height: 1.6;
   color: var(--tx3);
 }
@@ -2293,7 +2293,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    设计稿没画今日页，但「今天先做这个」得是全页最重的一块 ——
    所以它不塞进 38px 数字里，而是单独一行大字，左边留科目色条。 */
 .tdbig-mn {
-  font-size: 19px;
+  font-size: var(--fs-5);
   font-weight: 750;
   line-height: 1.55;
   letter-spacing: -.01em;
@@ -2320,7 +2320,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 6px;
   background: var(--card3);
   color: var(--tx3);
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -2336,7 +2336,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .tdrow-mn .nm b {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 650;
   color: var(--tx2);
   overflow: hidden;
@@ -2349,7 +2349,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .tdrow-mn .nm span {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   line-height: 1.55;
   color: var(--tx3);
   overflow: hidden;
@@ -2402,16 +2402,16 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .paper-mn > .exq-mn { max-width: 100%; }
 .paper-mn .stem-mn.material {
-  font-size: 13px;
+  font-size: var(--fs-3);
   line-height: 1.9;
   color: var(--ptx2);
   padding: 10px 13px;
   background: var(--paper2);
   border-radius: 10px;
 }
-.stem-mn.q { font-size: 15px; line-height: 1.8; }
+.stem-mn.q { font-size: var(--fs-4); line-height: 1.8; }
 .stem-mn.q .qno {
-  font-size: 11px;
+  font-size: var(--fs-1);
   font-weight: 700;
   color: var(--ptx3);
   margin-right: 7px;
@@ -2419,7 +2419,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .exq1-mn.first .stem-mn.q { margin-top: 0; }
 .exq1-mn .opts-mn { max-width: 100%; }
-.exq1-mn .opt-mn { font-size: 13.5px; }
+.exq1-mn .opt-mn { font-size: var(--fs-3); }
 
 /* ---------- 课堂页右栏（过渡） ----------
    笔记缩略图与截图格。缩略图是服务端 note_list 回的 shape 画出来的真骨架，
@@ -2446,7 +2446,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .note-mini-mn span {
   display: block;
   padding: 5px 7px 6px;
-  font-size: 11px;
+  font-size: var(--fs-1);
   line-height: 1.5;
   color: var(--tx2);
   overflow: hidden;
@@ -2476,7 +2476,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   min-width: 20px; height: 20px; padding: 0 4px;
   border-radius: 6px; border: 1px solid rgba(255,255,255,.16);
   background: rgba(12,10,8,.74); color: var(--tx3);
-  font-size: 9.5px; font-weight: 700; line-height: 1;
+  font-size: var(--fs-1); font-weight: 700; line-height: 1;
   opacity: .82;
   backdrop-filter: blur(3px);
   transition: opacity .12s var(--ease), background-color .12s var(--ease), color .12s var(--ease);
@@ -2497,7 +2497,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   position: absolute;
   left: 4px; bottom: 4px;
   font-style: normal;
-  font-size: 9.5px;
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
   padding: 1px 4px;
   border-radius: 4px;
@@ -2550,7 +2550,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 /* 对开时纸的内边距要收一点：两页各占一半宽，还按 26px 会挤 */
 .examgrid-mn.spread .paper-mn { padding: 18px 22px 16px; }
-.examgrid-mn.spread .stem-mn.q { font-size: 14px; }
+.examgrid-mn.spread .stem-mn.q { font-size: var(--fs-3); }
 .examgrid-mn.spread .paperbody-mn { min-height: 0; }
 /* 有材料的那一组，纸不再限宽居中 —— 两页要铺满这一行 */
 .examgrid-mn.spread { grid-template-columns: minmax(0, 1fr) 258px; }
@@ -2623,7 +2623,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: var(--card);
   border: 1px solid var(--line);
   color: var(--tx3);
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -2631,7 +2631,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   gap: 7px;
 }
 .segbtn-mn:hover { border-color: var(--line2); color: var(--tx2); }
-.segbtn-mn span { font-size: 10.5px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.segbtn-mn span { font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; }
 
 /* 「AI 出题」：跟题源 chip 同一行，但描边用强调色 —— 它是动作，不是题源。
    生成要十几秒，所以按钮自己会显示「出题中…」（disabled 时压暗）。 */
@@ -2642,7 +2642,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: rgba(255, 176, 32, .1);
   border: 1px dashed rgba(255, 176, 32, .45);
   color: var(--act);
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
@@ -2659,10 +2659,10 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-top: 12px;
 }
-.genrow-n { font-size: 11.5px; color: var(--tx3); line-height: 1.6; }
+.genrow-n { font-size: var(--fs-2); color: var(--tx3); line-height: 1.6; }
 .genmsg-mn {
   margin-top: 10px; padding: 9px 12px;
-  font-size: 12px; color: var(--tx2); line-height: 1.7;
+  font-size: var(--fs-2); color: var(--tx2); line-height: 1.7;
   background: var(--bg2); border-left: 2px solid var(--line2);
   border-radius: 0 6px 6px 0;
 }
@@ -2678,14 +2678,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .lzbar-mn {
   display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
   margin-top: 10px;
-  font-size: 12px; color: var(--tx3);
+  font-size: var(--fs-2); color: var(--tx3);
 }
 .lzbar-mn b { color: var(--tx); font-weight: 750; font-variant-numeric: tabular-nums; }
-.lzbar-mn i { font-style: normal; font-size: 11.5px; color: var(--tx3); }
+.lzbar-mn i { font-style: normal; font-size: var(--fs-2); color: var(--tx3); }
 /* 之前做过的题挂个小标：不假装是刚答的，也不让已经做过的题再算一遍 */
 .inzq .iztag {
   flex: none; align-self: flex-start;
-  font-style: normal; font-size: 10.5px; font-weight: 650;
+  font-style: normal; font-size: var(--fs-1); font-weight: 650;
   padding: 1px 7px; border-radius: 999px;
   background: var(--card2); border: 1px solid var(--line); color: var(--tx3);
 }
@@ -2694,37 +2694,37 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    对错靠左边框与字母变色，不靠整块铺色：整块变红之后选项字就难读了。 */
 .inzq-mn { margin-top: 14px; }
 .inzq { padding: 12px 0; border-top: 1px solid var(--line); }
-.inzq .st { display: flex; gap: 8px; font-size: 13px; line-height: 1.65; color: var(--tx); }
+.inzq .st { display: flex; gap: 8px; font-size: var(--fs-3); line-height: 1.65; color: var(--tx); }
 .inzq .st b {
   flex: none; min-width: 18px; padding-top: 2px;
-  color: var(--tx3); font-family: var(--mono); font-size: 12px; font-weight: 500;
+  color: var(--tx3); font-family: var(--mono); font-size: var(--fs-2); font-weight: 500;
 }
 .inzq .ops { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 0 26px; }
 .izop {
   display: flex; align-items: flex-start; gap: 8px;
   padding: 6px 10px; border-radius: 6px;
   background: transparent; border: 1px solid var(--line);
-  color: var(--tx2); font: inherit; font-size: 12.5px; line-height: 1.55;
+  color: var(--tx2); font: inherit; font-size: var(--fs-2); line-height: 1.55;
   text-align: left; cursor: pointer;
 }
 .izop:hover:not(:disabled) { border-color: var(--line2); color: var(--tx); }
 .izop:disabled { cursor: default; }
 .izop i {
   flex: none; width: 15px;
-  color: var(--tx3); font-family: var(--mono); font-style: normal; font-size: 11.5px;
+  color: var(--tx3); font-family: var(--mono); font-style: normal; font-size: var(--fs-2);
 }
 .izop.on { border-color: var(--act); color: var(--tx); }
 .izop.ok { border-color: var(--ok); background: rgba(79, 196, 135, .09); color: var(--tx); }
 .izop.ok i { color: var(--ok); }
 .izop.bad { border-color: var(--bad); background: rgba(255, 107, 74, .09); color: var(--tx); }
 .izop.bad i { color: var(--bad); }
-.izfb { margin: 7px 0 0 26px; font-size: 12px; }
+.izfb { margin: 7px 0 0 26px; font-size: var(--fs-2); }
 .izfb.ok { color: var(--ok); }
 .izfb.bad { color: var(--bad); }
 .izsum {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
-  font-size: 12px; color: var(--tx2);
+  font-size: var(--fs-2); color: var(--tx2);
 }
 /* 答错才给的那个「为什么错」。练习页那份印在米白纸上，这份在深色壳里，
    所以排版另写 —— 四段、依据、命中与否的数据是同一个接口给的。 */
@@ -2732,7 +2732,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   margin-left: 10px; padding: 0 9px; height: 22px;
   border-radius: 5px; background: transparent;
   border: 1px solid var(--line2); color: var(--tx2);
-  font: inherit; font-size: 11.5px; cursor: pointer;
+  font: inherit; font-size: var(--fs-2); cursor: pointer;
 }
 .izex-btn:hover:not(:disabled) { border-color: var(--act); color: var(--act); }
 .izex-btn:disabled { opacity: .55; cursor: progress; }
@@ -2742,39 +2742,39 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-left: 2px solid var(--line2);
   border-radius: 0 8px 8px 0;
 }
-.izex-none { font-size: 12px; color: var(--tx3); line-height: 1.65; }
+.izex-none { font-size: var(--fs-2); color: var(--tx3); line-height: 1.65; }
 .izex .hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.izex .hd b { font-size: 12.5px; color: var(--tx); font-weight: 650; }
+.izex .hd b { font-size: var(--fs-2); color: var(--tx); font-weight: 650; }
 .izex .vd {
-  font-size: 11px; color: var(--tx3);
+  font-size: var(--fs-1); color: var(--tx3);
   border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
 }
 .izex .vd.ok { color: var(--ok); border-color: rgba(79, 196, 135, .4); }
-.izex .md { margin-left: auto; font-size: 10.5px; color: var(--tx3); font-family: var(--mono); }
+.izex .md { margin-left: auto; font-size: var(--fs-1); color: var(--tx3); font-family: var(--mono); }
 .izex .pt + .pt { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
-.izex .tt { margin-bottom: 4px; font-size: 11.5px; color: var(--act); }
-.izex .tx { font-size: 12.5px; color: var(--tx); line-height: 1.75; }
+.izex .tt { margin-bottom: 4px; font-size: var(--fs-2); color: var(--act); }
+.izex .tx { font-size: var(--fs-2); color: var(--tx); line-height: 1.75; }
 .izex .ln {
   margin-top: 6px; padding-left: 9px;
   border-left: 2px solid var(--line2);
-  font-size: 12px; color: var(--tx2); line-height: 1.7;
+  font-size: var(--fs-2); color: var(--tx2); line-height: 1.7;
 }
 .izex .ln span { display: block; }
 .izex .ln i {
   display: block; margin-top: 2px;
-  font-style: normal; font-size: 10.5px; color: var(--tx3);
+  font-style: normal; font-size: var(--fs-1); color: var(--tx3);
 }
 .izex .ln.bad { border-left-color: var(--bad); }
 .izex .ln.bad i { color: var(--bad); }
 .izex .op {
   display: flex; gap: 8px; margin-top: 4px;
-  font-size: 12px; color: var(--tx2); line-height: 1.65;
+  font-size: var(--fs-2); color: var(--tx2); line-height: 1.65;
 }
 .izex .op b { flex: none; color: var(--tx3); font-family: var(--mono); }
-.izex .op i { font-style: normal; font-size: 11px; color: var(--tx3); }
+.izex .op i { font-style: normal; font-size: var(--fs-1); color: var(--tx3); }
 .izex .op.ok b { color: var(--ok); }
 .izex .op.bad b { color: var(--bad); }
-.izex .gap { margin-top: 8px; font-size: 11px; color: var(--tx3); }
+.izex .gap { margin-top: 8px; font-size: var(--fs-1); color: var(--tx3); }
 
 /* 考场页的「AI 组卷」一行：科目 + 题量 + 一个按钮，不做卡片 ——
    它是这一页的一个动作，不是一件作品。 */
@@ -2782,9 +2782,9 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 10px 0 14px;
 }
-.mkrow-mn .mk-lb { font-size: 11.5px; color: var(--tx3); }
+.mkrow-mn .mk-lb { font-size: var(--fs-2); color: var(--tx3); }
 .mkrow-mn select.inp-mn { width: auto; min-width: 96px; }
-.mkrow-mn .mk-msg { font-size: 11.5px; color: var(--tx3); line-height: 1.6; }
+.mkrow-mn .mk-msg { font-size: var(--fs-2); color: var(--tx3); line-height: 1.6; }
 
 /* ---------------- 全局：区间节奏 ----------------
    设计稿没写的一条，但整页看下来必须补：
@@ -2813,8 +2813,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   padding-top: 14px;
   border-top: 1px solid var(--paperline);
 }
-.bookhd-mn b { font-size: 12.5px; font-weight: 750; color: var(--ptx); }
-.bookhd-mn span { font-size: 10.5px; color: var(--ptx3); }
+.bookhd-mn b { font-size: var(--fs-2); font-weight: 750; color: var(--ptx); }
+.bookhd-mn span { font-size: var(--fs-1); color: var(--ptx3); }
 /* 窄栏里只有 258px：错题卡一列排，两列会把题干挤成竖条 */
 .spots-mn {
   display: grid;
@@ -2832,7 +2832,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .spot-mn .sh b {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 650;
   line-height: 1.55;
   color: var(--ptx);
@@ -2844,7 +2844,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex;
   gap: 9px;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   font-variant-numeric: tabular-nums;
 }
@@ -2902,9 +2902,9 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    把真正要看的题纸一路压到折线以下 —— 横向空间该还给纸，不是给筛选器。 */
 .pktool-mn { align-items: center; margin-bottom: 12px; }
 .pksel { display: inline-flex; align-items: center; gap: 6px; }
-.pksel > span { font-size: 11.5px; color: var(--tx3); }
+.pksel > span { font-size: var(--fs-2); color: var(--tx3); }
 .pksel select.inp-mn { width: auto; min-width: 116px; }
-.srcbar-empty { font-size: 12px; color: var(--tx3); line-height: 1.65; padding: 4px 2px; }
+.srcbar-empty { font-size: var(--fs-2); color: var(--tx3); line-height: 1.65; padding: 4px 2px; }
 .barsep-mn {
   width: 1px;
   height: 18px;
@@ -2946,14 +2946,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   margin: 18px 0 10px;
 }
 .qhead-mn .kick {
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .2em;
   font-weight: 800;
   color: var(--tx3);
 }
 .qhead-mn .rt {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }
@@ -2963,7 +2963,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    不另造一套样式 —— 一排里出现两种按钮长相，就是用户说的「不一致」。 */
 .qnav-mn { align-items: center; flex-wrap: wrap; gap: 8px; }
 .qnav-mn .pos {
-  font-size: 12px;
+  font-size: var(--fs-2);
   color: var(--tx3);
   font-variant-numeric: tabular-nums;
 }
@@ -2978,7 +2978,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: var(--card);
   border: 1px solid var(--line);
   color: var(--tx2);
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
@@ -2989,13 +2989,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   width: 62px;
   height: 30px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-variant-numeric: tabular-nums;
 }
 /* 只有「每组多少题」这种短选项才允许收窄，外观其余部分不动 */
 .qnav-mn .pksel select.inp-mn { min-width: 0; }
 .pkgen-mn { display: inline-flex; gap: 6px; }
-.pkgen-mn .pbtn-mn { height: 30px; padding: 0 11px; font-size: 12px; }
+.pkgen-mn .pbtn-mn { height: 30px; padding: 0 11px; font-size: var(--fs-2); }
 
 /* 并排的几张纸：中间不留空白，只有一道细线。
    align-items 必须是 stretch（默认）：start 会让左右两页各排各的，
@@ -3034,7 +3034,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 6px;
   background: var(--paper3);
   color: var(--ptx2);
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -3042,7 +3042,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .qcell-mn.done .qh .qn { background: #E2D7BF; color: var(--ptx); }
 .qh .qp {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   letter-spacing: .04em;
   overflow: hidden;
@@ -3051,12 +3051,12 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   max-width: 40%;
 }
 .qh .qk {
-  font-size: 10px;
+  font-size: var(--fs-1);
   color: var(--ptx3);
   opacity: .85;
 }
 .qh .qj {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 800;
   padding: 2px 7px;
   border-radius: var(--rp);
@@ -3073,7 +3073,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border: 1px solid var(--paperline);
   background: transparent;
   color: var(--ptx3);
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   font-weight: 650;
   cursor: pointer;
 }
@@ -3081,10 +3081,10 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .qh .qlink[disabled] { opacity: .55; cursor: default; }
 
 /* 一页多题时题干小一号：16.5px 是「一道题占一屏」的排法，排五道就挤了 */
-.paper-mn .stem-mn.q { margin-top: 7px; font-size: 14px; line-height: 1.7; }
+.paper-mn .stem-mn.q { margin-top: 7px; font-size: var(--fs-3); line-height: 1.7; }
 .paper-mn .opts-mn.q { margin-top: 8px; gap: 6px; }
-.paper-mn .opt-mn { padding: 7px 11px; font-size: 13px; }
-.paper-mn .opt-mn .l { width: 17px; height: 17px; font-size: 10px; }
+.paper-mn .opt-mn { padding: 7px 11px; font-size: var(--fs-3); }
+.paper-mn .opt-mn .l { width: 17px; height: 17px; font-size: var(--fs-1); }
 
 .qfb-mn {
   margin-top: 8px;
@@ -3093,7 +3093,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   gap: 6px;
   align-items: flex-start;
 }
-.qfb-mn .tx { font-size: 12px; line-height: 1.75; color: var(--ptx2); }
+.qfb-mn .tx { font-size: var(--fs-2); line-height: 1.75; color: var(--ptx2); }
 .qfb-mn .tx.dim { color: var(--ptx3); }
 .tagrow-mn {
   display: flex;
@@ -3104,9 +3104,9 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 /* 就地展开的讲题：比整页版收一点，别把下一道题顶出纸外 */
 .qcell-mn .exp-mn { margin-top: 10px; padding-top: 10px; }
 .qcell-mn .expart-mn { margin-top: 9px; gap: 10px; }
-.qcell-mn .expart-mn .ix { width: 38px; font-size: 9.5px; }
-.qcell-mn .expart-mn .tx { font-size: 12px; line-height: 1.75; }
-.qcell-mn .quote-mn { font-size: 11.5px; padding: 7px 10px; }
+.qcell-mn .expart-mn .ix { width: 38px; font-size: var(--fs-1); }
+.qcell-mn .expart-mn .tx { font-size: var(--fs-2); line-height: 1.75; }
+.qcell-mn .quote-mn { font-size: var(--fs-2); padding: 7px 10px; }
 .qcell-mn .optjudge-mn { grid-template-columns: 1fr; }
 
 /* 影院模式：整页铺满，只留播放器。（这一段必须住在 v6.css ——
@@ -3132,15 +3132,15 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    右栏家底 / 走完多少 / 缺什么。题目和播放都不在这里 —— 点进去才到课堂和练习。
    数值一律照稿子：h1 42px、章节卡 9px 圆角、侧栏 288px、主色琥珀只给「当前」。 */
 .chome { padding-bottom: 40px; }
-.chome-head .kick { font-size: 11px; letter-spacing: .12em; font-weight: 600; color: var(--tx3); text-transform: uppercase; }
-.chome-head h1 { margin-top: 12px; font-size: 42px; font-weight: 800; letter-spacing: -.04em; line-height: 1.06; }
+.chome-head .kick { font-size: var(--fs-1); letter-spacing: .12em; font-weight: 600; color: var(--tx3); text-transform: uppercase; }
+.chome-head h1 { margin-top: 12px; font-size: var(--fs-8); font-weight: 800; letter-spacing: -.04em; line-height: 1.06; }
 .chome-head h1 em { font-style: normal; color: var(--act); }
-.chome-head .facts { margin-top: 18px; display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--tx3); flex-wrap: wrap; }
+.chome-head .facts { margin-top: 18px; display: flex; align-items: center; gap: 20px; font-size: var(--fs-3); color: var(--tx3); flex-wrap: wrap; }
 .chome-head .facts .d { display: flex; align-items: baseline; gap: 5px; }
-.chome-head .facts .d b { font-size: 17px; font-weight: 700; color: var(--tx); }
+.chome-head .facts .d b { font-size: var(--fs-4); font-weight: 700; color: var(--tx); }
 .chome-head .facts .sep { width: 1px; height: 12px; background: var(--line2); }
 .chome-switch { display: inline-flex; gap: 4px; }
-.chome-switch .sw { height: 26px; padding: 0 9px; border-radius: 999px; background: none; border: 1px solid var(--line); color: var(--tx3); font-size: 11.5px; font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.chome-switch .sw { height: 26px; padding: 0 9px; border-radius: 999px; background: none; border: 1px solid var(--line); color: var(--tx3); font-size: var(--fs-2); font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
 .chome-switch .sw i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .chome-switch .sw:hover { color: var(--tx2); border-color: var(--line2); }
 .chome-switch .sw.on { color: var(--tx); border-color: var(--line2); background: var(--card); }
@@ -3149,16 +3149,16 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .chome-hero { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; position: relative; overflow: hidden; }
 .chome-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--act); }
 .chome-hero.empty::before { background: var(--line2); }
-.chome-hero .k { font-size: 11px; letter-spacing: .12em; font-weight: 600; color: var(--act); text-transform: uppercase; }
+.chome-hero .k { font-size: var(--fs-1); letter-spacing: .12em; font-weight: 600; color: var(--act); text-transform: uppercase; }
 .chome-hero.empty .k { color: var(--tx3); }
-.chome-hero h2 { margin-top: 11px; font-size: 24px; font-weight: 700; letter-spacing: -.03em; }
+.chome-hero h2 { margin-top: 11px; font-size: var(--fs-6); font-weight: 700; letter-spacing: -.03em; }
 .chome-hero .meta { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
-.chome-hero .meta span { font-size: 12px; color: var(--tx2); background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+.chome-hero .meta span { font-size: var(--fs-2); color: var(--tx2); background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
 .chome-hero .ft { margin-top: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.cbtn { height: 38px; padding: 0 22px; border-radius: 10px; background: var(--act); color: #000; font-size: 14px; font-weight: 700; border: 0; cursor: pointer; font-family: inherit; }
+.cbtn { height: 38px; padding: 0 22px; border-radius: 10px; background: var(--act); color: #000; font-size: var(--fs-3); font-weight: 700; border: 0; cursor: pointer; font-family: inherit; }
 .cbtn.gh { background: transparent; color: var(--tx2); border: 1px solid var(--line2); }
 .cbtn:hover { filter: brightness(1.06); }
-.chome-hero .rt { margin-left: auto; font-size: 12px; color: var(--tx3); }
+.chome-hero .rt { margin-left: auto; font-size: var(--fs-2); color: var(--tx3); }
 
 /* 分区框：接着学、章节、题源、右栏三块 —— 全是同一规格的亮面。
    没有框的时候这几块跟页底融成一片灰字，一屏看下去找不到边界，
@@ -3166,8 +3166,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    var(--card) 底 + 1px 边 + 14px 圆角 + 同一档内边距，四块尺寸一致。 */
 .chome-pan { margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 15px 20px 12px; }
 .chome-pan-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 2px; }
-.chome-pan-h h3 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--tx); }
-.chome-pan-h > span { font-size: 12px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.chome-pan-h h3 { font-size: var(--fs-4); font-weight: 700; letter-spacing: -.01em; color: var(--tx); }
+.chome-pan-h > span { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; }
 .chome-pan .chome-chs, .chome-pan .chome-src { margin-top: 8px; }
 /* 行悬停用 card2：卡内底色已经是 card，再用 card 悬停等于没反应 */
 .chome-pan .chome-cr:hover, .chome-pan .chome-sr:hover { background: var(--card2); }
@@ -3178,50 +3178,50 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .chome-ch:hover { background: var(--card2); }
 .chome-ch.cur { border-color: var(--act); background: var(--card2); }
 .chome-ch .t { display: flex; align-items: baseline; justify-content: space-between; }
-.chome-ch .nm { font-size: 14px; font-weight: 600; color: var(--tx2); }
+.chome-ch .nm { font-size: var(--fs-3); font-weight: 600; color: var(--tx2); }
 .chome-ch.cur .nm { color: var(--act); }
-.chome-ch .n { font-size: 11px; color: var(--tx3); }
-.chome-ch .sub { margin-top: 6px; font-size: 12px; color: var(--tx3); }
+.chome-ch .n { font-size: var(--fs-1); color: var(--tx3); }
+.chome-ch .sub { margin-top: 6px; font-size: var(--fs-2); color: var(--tx3); }
 .chome-ch .bar { margin-top: 8px; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .chome-ch .bar i { display: block; height: 100%; background: var(--ok); }
 .chome-ch.cur .bar i { background: var(--act); }
-.chome-none { margin-top: 12px; font-size: 13px; line-height: 1.8; color: var(--tx3); padding: 10px 0; }
+.chome-none { margin-top: 12px; font-size: var(--fs-3); line-height: 1.8; color: var(--tx3); padding: 10px 0; }
 
 .chome-src { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
 .chome-sr { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: 10px; cursor: pointer; background: none; border: 0; font-family: inherit; text-align: left; }
 .chome-sr:hover { background: var(--card); }
 .chome-sr .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.chome-sr .nm { flex: 1; font-size: 14px; color: var(--tx2); font-weight: 500; }
+.chome-sr .nm { flex: 1; font-size: var(--fs-3); color: var(--tx2); font-weight: 500; }
 .chome-sr:hover .nm { color: var(--tx); }
-.chome-sr .n { font-size: 12px; color: var(--tx3); }
-.chome-sr .go { font-size: 12px; color: var(--tx3); min-width: 44px; text-align: right; }
+.chome-sr .n { font-size: var(--fs-2); color: var(--tx3); }
+.chome-sr .go { font-size: var(--fs-2); color: var(--tx3); min-width: 44px; text-align: right; }
 .chome-sr:hover .go { color: var(--act); }
 
 /* 右栏三块也各成一个框。原来只有一行小标题 + 一堆行，飘在黑底上；
    跟左边比起来像没画完。框一到，家底 / 进度 / 缺什么是三件独立的事。 */
 .chome-side { display: flex; flex-direction: column; gap: 14px; }
 .chome-side .pan { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
-.chome-side .pan h4 { font-size: 11px; letter-spacing: .12em; font-weight: 600; color: var(--tx3); text-transform: uppercase; margin-bottom: 16px; }
-.chome-side .rw { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: 13px; color: var(--tx3); }
-.chome-side .rw b { font-size: 14px; color: var(--tx); font-weight: 600; }
-.chome-side .rw.big b { font-size: 24px; font-weight: 800; letter-spacing: -.04em; }
+.chome-side .pan h4 { font-size: var(--fs-1); letter-spacing: .12em; font-weight: 600; color: var(--tx3); text-transform: uppercase; margin-bottom: 16px; }
+.chome-side .rw { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: var(--fs-3); color: var(--tx3); }
+.chome-side .rw b { font-size: var(--fs-3); color: var(--tx); font-weight: 600; }
+.chome-side .rw.big b { font-size: var(--fs-6); font-weight: 800; letter-spacing: -.04em; }
 .chome-side .ring { display: flex; align-items: center; gap: 20px; margin-top: 4px; }
-.chome-side .ring .t { position: relative; width: 76px; height: 76px; display: grid; place-items: center; font-size: 17px; font-weight: 800; flex: none; }
+.chome-side .ring .t { position: relative; width: 76px; height: 76px; display: grid; place-items: center; font-size: var(--fs-4); font-weight: 800; flex: none; }
 .chome-side .ring .t svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.chome-side .ring .lg b { display: block; font-size: 15px; font-weight: 700; }
-.chome-side .ring .lg i { display: block; font-style: normal; font-size: 12px; color: var(--tx3); margin-top: 6px; line-height: 1.7; white-space: pre-line; }
+.chome-side .ring .lg b { display: block; font-size: var(--fs-4); font-weight: 700; }
+.chome-side .ring .lg i { display: block; font-style: normal; font-size: var(--fs-2); color: var(--tx3); margin-top: 6px; line-height: 1.7; white-space: pre-line; }
 /* 「缺什么」是唯一带红边的框：左边 2px 朱红是这一块的语言 —— 它不是又一个面板，
    是这张页上要动手的那件事。没有缺口时退回普通边框，不喊狼来了。 */
 .chome-side .miss { background: var(--card); border: 1px solid var(--line); border-left: 2px solid var(--bad); border-radius: 14px; padding: 16px 18px; }
 .chome-side .miss.none { border-left-color: var(--line2); }
-.chome-side .miss h4 { font-size: 11px; letter-spacing: .12em; font-weight: 600; color: var(--bad); text-transform: uppercase; margin-bottom: 12px; }
+.chome-side .miss h4 { font-size: var(--fs-1); letter-spacing: .12em; font-weight: 600; color: var(--bad); text-transform: uppercase; margin-bottom: 12px; }
 .chome-side .miss.none h4 { color: var(--tx3); }
-.chome-side .miss li { list-style: none; font-size: 13px; line-height: 1.8; color: var(--tx3); padding-left: 14px; position: relative; }
+.chome-side .miss li { list-style: none; font-size: var(--fs-3); line-height: 1.8; color: var(--tx3); padding-left: 14px; position: relative; }
 .chome-side .miss li::before { content: "·"; position: absolute; left: 0; color: var(--bad); }
 .chome-side .miss.none li::before { color: var(--tx3); }
 /* 「后面还有 N 讲在合」——这句话必须自己占一行，跟数值挤在一行会被当成另一个数 */
 .chome-side .rw { flex-wrap: wrap; }
-.chome-side .rw .warm { flex-basis: 100%; font-style: normal; font-size: 11px; color: var(--act); margin-top: 2px; }
+.chome-side .rw .warm { flex-basis: 100%; font-style: normal; font-size: var(--fs-1); color: var(--act); margin-top: 2px; }
 
 /* ===== B 站账号（扫码）=====
    没登录只有 480P，登录才有 1080P —— 这件事以前只在助手的回答里，界面上既看不到也没地方点。
@@ -3230,8 +3230,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .blrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* 谁 + 什么档：两行，中间那列可以省略号收缩。挤成一行在 288px 侧栏里必然竖排。 */
 .blrow .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.blrow .who b { font-size: 13px; font-weight: 600; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.blrow .who i { font-style: normal; font-size: 11px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.blrow .who b { font-size: var(--fs-3); font-weight: 600; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.blrow .who i { font-style: normal; font-size: var(--fs-1); color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .blrow > .pbtn-mn { flex: none; }
 /* 头像是登录的唯一可信证据：26px 圆，不描边不发光，跟文字一个高度 */
 .blrow .av { width: 26px; height: 26px; border-radius: 50%; flex: none; object-fit: cover; background: var(--card3); }
@@ -3239,15 +3239,15 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .blqr-scrim { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .66); display: grid; place-items: center; padding: 20px; }
 .blqr { width: 320px; max-width: 100%; background: var(--card); border: 1px solid var(--line2); border-radius: 16px; padding: 18px 20px 16px; box-shadow: 0 24px 64px rgba(0, 0, 0, .62); }
 .blqr-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.blqr-hd b { font-size: 15px; font-weight: 700; }
-.blqr-sub { margin: 8px 0 14px; font-size: 12px; color: var(--tx3); line-height: 1.7; }
+.blqr-hd b { font-size: var(--fs-4); font-weight: 700; }
+.blqr-sub { margin: 8px 0 14px; font-size: var(--fs-2); color: var(--tx3); line-height: 1.7; }
 .blqr-img { width: 220px; height: 220px; margin: 0 auto; display: grid; place-items: center; background: #fff; border-radius: 12px; }
 .blqr-img img { display: block; }
-.blqr-wait { font-size: 12px; color: #666; }
+.blqr-wait { font-size: var(--fs-2); color: #666; }
 .blqr-ok { width: 220px; height: 220px; margin: 0 auto; display: grid; place-items: center; color: var(--ok); background: var(--card2); border-radius: 12px; }
-.blqr-msg { min-height: 36px; margin-top: 12px; font-size: 12px; color: var(--tx2); line-height: 1.65; }
+.blqr-msg { min-height: 36px; margin-top: 12px; font-size: var(--fs-2); color: var(--tx2); line-height: 1.65; }
 .blqr-ft { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
-.blqr-link { font-size: 12px; color: var(--tx3); text-decoration: underline; }
+.blqr-link { font-size: var(--fs-2); color: var(--tx3); text-decoration: underline; }
 .blqr-link:hover { color: var(--tx2); }
 @media (max-width: 1100px) {
   .chome-body { grid-template-columns: minmax(0, 1fr); }
@@ -3278,7 +3278,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .app-mn .ci .nm {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-3);
   font-weight: 500;
   color: var(--tx3);
   overflow: hidden;
@@ -3286,7 +3286,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   white-space: nowrap;
 }
 .app-mn .ci.on .nm { color: var(--tx); font-weight: 600; }
-.app-mn .ci .pg { font-size: 11px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.app-mn .ci .pg { font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; }
 .app-mn .ci.on .pg { color: var(--act); }
 
 /* 课程主页自己画 42px 抬头，壳只留一条空顶栏给右上的 pill */
@@ -3335,7 +3335,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: none;
   color: var(--tx3);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -3345,7 +3345,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .chome-tabs button:hover { color: var(--tx2); }
 .chome-tabs button.on { background: var(--card3); color: var(--tx); font-weight: 700; }
-.chome-tabs button em { font-style: normal; font-size: 10px; opacity: .6; font-variant-numeric: tabular-nums; }
+.chome-tabs button em { font-style: normal; font-size: var(--fs-1); opacity: .6; font-variant-numeric: tabular-nums; }
 
 /* ===== 章节：一行一章（C 稿的 .cr）=====
    两列卡片一屏只能看六章，11 章要滚两次；横排行一屏看完，
@@ -3374,13 +3374,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 2px;
   background: var(--act);
 }
-.chome-cr .ix { width: 62px; flex: none; font-size: 12.5px; font-weight: 650; color: var(--tx2); }
+.chome-cr .ix { width: 62px; flex: none; font-size: var(--fs-2); font-weight: 650; color: var(--tx2); }
 .chome-cr.on .ix { color: var(--act); }
 .chome-cr .b { flex: 1; height: 3px; border-radius: 2px; background: var(--card3); overflow: hidden; }
 .chome-cr .b i { display: block; height: 100%; background: var(--ok); }
 .chome-cr.on .b i { background: var(--act); }
-.chome-cr .n { width: 46px; flex: none; text-align: right; font-size: 11px; color: var(--tx3); font-variant-numeric: tabular-nums; }
-.chome-cr .t { width: 54px; flex: none; text-align: right; font-size: 11px; color: var(--tx3); font-variant-numeric: tabular-nums; opacity: .72; }
+.chome-cr .n { width: 46px; flex: none; text-align: right; font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; }
+.chome-cr .t { width: 54px; flex: none; text-align: right; font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; opacity: .72; }
 
 @media (max-width: 1100px) {
   .chome-head { flex-direction: column; }
@@ -3450,7 +3450,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 /* 侧边栏来源标识：如实标 AI / 规则 / 默认，不抢视觉 */
 .rail-icons .rail-src {
   flex: none; text-align: center; padding: 5px 0 7px;
-  font-size: 9px; letter-spacing: 0.08em;
+  font-size: var(--fs-1); letter-spacing: 0.08em;
   color: var(--tx3); opacity: 0.65;
   border-top: 1px solid var(--line);
   margin-top: 6px;
@@ -3479,7 +3479,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background-position: center;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .09);
 }
-.top-ctx .tcur b { font-size: 14px; font-weight: 750; white-space: nowrap; }
+.top-ctx .tcur b { font-size: var(--fs-3); font-weight: 750; white-space: nowrap; }
 
 /* 课名本身就是下拉触发器：把 .csel 的外壳去掉，只留文字 */
 .top-ctx .tcur-sel.csel {
@@ -3487,7 +3487,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border: 0;
   height: auto;
   padding: 0 18px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-3);
   font-weight: 750;
   color: var(--tx);
   max-width: 280px;
@@ -3516,7 +3516,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: none;
   color: var(--tx3);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -3531,7 +3531,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--tx3);
   display: inline-flex;
   align-items: center;
@@ -3544,13 +3544,65 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 /* 页面标题从顶栏挪到内容区顶部：顶栏让给「我在哪门课」，
    标题还是要有 —— 每个页面第一眼得知道自己是什么页。 */
 .pagehead { margin-bottom: 18px; }
-.pagehead .kick { font-size: 10.5px; letter-spacing: .14em; font-weight: 600; color: var(--tx3); text-transform: uppercase; }
-.pagehead h1 { margin-top: 7px; font-size: 26px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
-.pagehead .sub { margin-top: 7px; font-size: 12.5px; color: var(--tx3); line-height: 1.7; }
+.pagehead .kick { font-size: var(--fs-1); letter-spacing: .14em; font-weight: 600; color: var(--tx3); text-transform: uppercase; }
+.pagehead h1 { margin-top: 7px; font-size: var(--fs-6); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.pagehead .sub { margin-top: 7px; font-size: var(--fs-2); color: var(--tx3); line-height: 1.7; }
 
 @media (max-width: 1280px) {
-  .top-ctx .tvt button { padding: 0 9px; font-size: 11.5px; }
-  .top-ctx .trt .pill:first-child { display: none; }
+  .top-ctx .tvt button { padding: 0 9px; font-size: var(--fs-2); }
+  /* pill 前面还有搜索框（form），:first-child 永远不命中；按 span 的序号取第一只。 */
+  .top-ctx .trt .pill:nth-of-type(1) { display: none; }
+}
+
+/* SPEC 3.4 / C1 / C10：断点只补 390 与 768 两档，本轮只修顶栏横向溢出。
+   溢出根因是 app.css:212 的 30px 内边距 + v6.css:3527 的 flex:none：
+   窄屏上「课程 + 视图胶囊 + 搜索 + 两只 pill」谁都不肯缩，合计超过视口。
+   这里不藏整条内容，只让可缩的缩、让非核心的让位（胶囊在 390 收起）。 */
+@media (max-width: 768px) {
+  .app-mn .top.top-ctx {
+    gap: var(--sp-3);
+    padding: 0 var(--sp-4);
+  }
+  .top-ctx .tcur { max-width: 200px; }
+  .top-ctx .tcur-sel.csel { max-width: 150px; }
+  .top-ctx .tvt button { padding: 0 var(--sp-2); }
+  /* 右段允许收缩，搜索框先让宽度；第一只「x/y 讲」让位，保留考试日期。 */
+  .top-ctx .trt { flex: 0 1 auto; min-width: 0; gap: var(--sp-2); }
+  .top-ctx .trt .srchbox { flex: 0 1 auto; min-width: 0; }
+  .top-ctx .trt .pill:nth-of-type(1) { display: none; }
+}
+
+@media (max-width: 390px) {
+  .app-mn .top.top-ctx {
+    height: 54px;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2);
+  }
+  /* 左段只留封面 + 课名；课名过长时 .csel .t 自己省略 */
+  .top-ctx .tcur { max-width: 128px; gap: var(--sp-1); }
+  .top-ctx .tcur .cv { width: 28px; height: 20px; border-radius: var(--r-1); }
+  .top-ctx .tcur-sel.csel { max-width: 92px; font-size: var(--fs-3); }
+  /* 三连视图胶囊让位：390 下顶栏只回答「哪门课 / 搜什么 / 距考几天」 */
+  .top-ctx .tvt { display: none; }
+  .top-ctx .tplain { max-width: 128px; min-width: 0; overflow: hidden; }
+  .top-ctx .tplain .tws { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 右段从 flex:none 改为可收缩；搜索框吃掉剩余宽度，pill 保持原宽 */
+  .top-ctx .trt {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: var(--sp-1);
+    justify-content: flex-end;
+  }
+  .top-ctx .trt .srchbox { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+  .top-ctx .trt .srchbox input { width: auto; }
+  .top-ctx .trt .srchbox kbd { display: none; }
+  .top-ctx .trt .pill {
+    flex: none;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-5);
+    font-size: var(--fs-1);
+  }
+  .top-ctx .trt .pill:nth-of-type(1) { display: none; }
 }
 
 /* 老 .app 是 232px + 1fr 的网格（为 236px 文字侧栏写的）。
@@ -3565,7 +3617,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-3);
   font-weight: 700;
   color: var(--tx2);
   flex: none;
@@ -3576,9 +3628,9 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .nts-bar { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; flex-wrap: wrap; }
 .nts-bar .sp { flex: 1; }
 .nts-sel.csel { width: 168px; }
-.nts-ctx { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; color: var(--tx2); }
+.nts-ctx { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-3); font-weight: 650; color: var(--tx2); }
 .nts-ctx .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.nts-n { font-size: 12px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.nts-n { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; }
 
 /* 笔记页的课程筛选：胶囊分段，跟画布库、练习页范围条同一套语言。
    为什么不用下拉：这一页的「看哪一门」最多六七项、而且每项都带着条数，
@@ -3594,7 +3646,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: inline-flex; align-items: center; gap: 5px;
   height: 26px; padding: 0 11px; flex: none;
   border: 0; border-radius: 999px; background: transparent;
-  color: var(--tx2); font-size: 12px; font-weight: 600;
+  color: var(--tx2); font-size: var(--fs-2); font-weight: 600;
   font-family: inherit; cursor: pointer; white-space: nowrap;
   transition: background-color .12s var(--ease), color .12s var(--ease);
 }
@@ -3603,7 +3655,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .nts-pick.on .dot { box-shadow: 0 0 0 2px rgba(0,0,0,.16); }
 .nts-pick .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .nts-pick b {
-  font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-size: var(--fs-1); font-weight: 700; font-variant-numeric: tabular-nums;
   color: var(--tx3);
 }
 .nts-pick.on b { color: rgba(26,16,0,.66); }
@@ -3614,7 +3666,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border: 1px solid var(--line);
   background: transparent;
   color: var(--tx2);
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -3643,12 +3695,12 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .nts-item:hover { background: var(--card2); border-color: var(--line2); }
 .nts-item .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .nts-item .hd .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
-.nts-item .hd b { font-size: 13.5px; font-weight: 650; }
-.nts-item .hd .pos { font-size: 11.5px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.nts-item .hd b { font-size: var(--fs-3); font-weight: 650; }
+.nts-item .hd .pos { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; }
 .nts-item .hd .sp { flex: 1; }
-.nts-item .hd .sub { font-size: 11.5px; color: var(--tx3); }
-.nts-item .hd .ts { font-size: 11.5px; color: var(--tx3); font-variant-numeric: tabular-nums; }
-.nts-item .tx { font-size: 13px; line-height: 1.65; color: var(--tx2); white-space: pre-wrap; }
+.nts-item .hd .sub { font-size: var(--fs-2); color: var(--tx3); }
+.nts-item .hd .ts { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; }
+.nts-item .tx { font-size: var(--fs-3); line-height: 1.65; color: var(--tx2); white-space: pre-wrap; }
 
 /* ---------- 练习页「范围」条：本讲 / 整门课 / 全部课程 ----------
    放在所有筛选之上 —— 先决定练多大一块，再决定从哪个题源取。 */
@@ -3659,7 +3711,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   margin: 0 0 12px;
   flex-wrap: wrap;
 }
-.rng-mn .lb { font-size: 12px; color: var(--tx3); flex: none; }
+.rng-mn .lb { font-size: var(--fs-2); color: var(--tx3); flex: none; }
 .rng-mn .sp { flex: 1; }
 .rng-mn .seg {
   display: inline-flex;
@@ -3676,7 +3728,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-radius: 7px;
   background: transparent;
   color: var(--tx3);
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 650;
   cursor: pointer;
   transition: .15s;
@@ -3686,14 +3738,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .rng-mn .seg button:disabled { color: var(--tx3); opacity: .45; cursor: not-allowed; }
 /* 讲次标题可能很长（B 站分集名有时是一整句），限宽省略，别把范围条顶开 */
 .rng-mn .rng-now {
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   max-width: 360px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rng-mn .rng-n { font-size: 12px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+.rng-mn .rng-n { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; }
 
 /* ---------- 空库引导（一门课都没有时的课程主页） ----------
    不摆假数字、不放假卡片：三步说清「课怎么进来、日期怎么设、从哪开始」。 */
@@ -3714,18 +3766,18 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px;
+  font-size: var(--fs-2);
   font-weight: 700;
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-.chome-wel .wel-steps h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; color: var(--tx); }
-.chome-wel .wel-steps p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--tx2); }
+.chome-wel .wel-steps h3 { margin: 0 0 4px; font-size: var(--fs-4); font-weight: 650; color: var(--tx); }
+.chome-wel .wel-steps p { margin: 0; font-size: var(--fs-3); line-height: 1.65; color: var(--tx2); }
 .chome-wel .wel-say { margin-top: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.chome-wel .wel-say .lb { font-size: 12px; color: var(--tx3); }
+.chome-wel .wel-say .lb { font-size: var(--fs-2); color: var(--tx3); }
 .chome-wel .wel-say code {
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 13px;
+  font-size: var(--fs-3);
   color: var(--tx2);
   background: var(--card);
   border: 1px solid var(--line);
@@ -3751,8 +3803,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .nts-empty .tx { flex: 1; min-width: 0; }
 .nts-empty .act { flex: none; }
-.nts-empty b { display: block; font-size: 15px; font-weight: 650; color: var(--tx); margin-bottom: 6px; }
-.nts-empty p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--tx2); }
+.nts-empty b { display: block; font-size: var(--fs-4); font-weight: 650; color: var(--tx); margin-bottom: 6px; }
+.nts-empty p { margin: 0; font-size: var(--fs-3); line-height: 1.7; color: var(--tx2); }
 .rng-mn .rng-go {
   height: 26px;
   padding: 0 11px;
@@ -3760,7 +3812,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border: 1px solid var(--line2);
   background: transparent;
   color: var(--tx2);
-  font-size: 12px;
+  font-size: var(--fs-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -3834,8 +3886,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
    一屏能看多少张：四列。卡片是「可点的图 + 三行字」，不是装饰盒子 ——
    图本身就是内容，边框只负责把相邻两张分开。 */
 .shots-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 0 16px; }
-.shots-n { font-size: 12px; color: var(--tx3); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
-.shots-msg { font-size: 12px; color: var(--tx2); padding: 0 0 12px; }
+.shots-n { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
+.shots-msg { font-size: var(--fs-2); color: var(--tx2); padding: 0 0 12px; }
 .shots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(224px, 1fr)); gap: 14px; }
 
 .shot-c { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
@@ -3866,7 +3918,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex; gap: 4px; overflow: hidden; pointer-events: none;
 }
 .shot-tags i {
-  font-style: normal; font-size: 10px; line-height: 1;
+  font-style: normal; font-size: var(--fs-1); line-height: 1;
   padding: 3px 6px; border-radius: 5px;
   background: rgba(10,8,6,.78); color: var(--tx2);
   white-space: nowrap;
@@ -3882,10 +3934,10 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: var(--card2); border: 1px solid var(--line2); border-radius: 11px;
   backdrop-filter: blur(8px);
 }
-.shots-bar .n { font-size: 12px; color: var(--tx2); font-variant-numeric: tabular-nums; }
-.shots-bar .n b { color: var(--act); font-size: 13px; }
+.shots-bar .n { font-size: var(--fs-2); color: var(--tx2); font-variant-numeric: tabular-nums; }
+.shots-bar .n b { color: var(--act); font-size: var(--fs-3); }
 .shots-bar .sp { flex: 1; }
-.shots-bar .pbtn-mn { height: 27px; font-size: 11.5px; }
+.shots-bar .pbtn-mn { height: 27px; font-size: var(--fs-2); }
 /* 两下确认的第二下：红底常亮，跟单张删除的 .shot-del.on 同一个意思 */
 .shots-bar .pbtn-mn.danger.on {
   background: rgba(255,107,74,.9); color: #fff; border-color: transparent;
@@ -3896,11 +3948,11 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: var(--card); border: 1px solid var(--line); border-radius: 11px;
 }
 .shots-tagbox .inp-mn { flex: 0 1 260px; }
-.shots-tagbox .hint { font-size: 11px; color: var(--tx3); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.shots-tagbox .hint { font-size: var(--fs-1); color: var(--tx3); display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .tagchip-mn {
   height: 22px; padding: 0 8px; border-radius: 6px;
   background: var(--card3); border: 1px solid var(--line2);
-  color: var(--tx2); font-size: 11px; font-family: inherit; cursor: pointer;
+  color: var(--tx2); font-size: var(--fs-1); font-family: inherit; cursor: pointer;
 }
 .tagchip-mn:hover { border-color: var(--act); color: var(--act); }
 
@@ -3910,16 +3962,16 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: inline-flex; align-items: center; gap: 3px;
   height: 19px; padding: 0 6px; border-radius: 5px;
   background: none; border: 1px solid var(--line2); color: var(--tx3);
-  font-size: 9.5px; font-family: inherit; cursor: pointer; flex: none;
+  font-size: var(--fs-1); font-family: inherit; cursor: pointer; flex: none;
 }
 .sc-pick:hover { color: var(--tx2); border-color: var(--tx3); }
 .sc-pick.on { color: var(--act); border-color: var(--act); }
 .sc-pickbar {
   display: flex; align-items: center; gap: 5px;
-  margin-bottom: 7px; font-size: 10.5px; color: var(--tx3);
+  margin-bottom: 7px; font-size: var(--fs-1); color: var(--tx3);
 }
 .sc-pickbar b { color: var(--act); font-variant-numeric: tabular-nums; }
-.sc-pickbar .pbtn-mn { height: 22px; padding: 0 8px; font-size: 10.5px; border-radius: 6px; }
+.sc-pickbar .pbtn-mn { height: 22px; padding: 0 8px; font-size: var(--fs-1); border-radius: 6px; }
 .sc-pickbar .pbtn-mn.danger.on { background: rgba(255,107,74,.9); color: #fff; border-color: transparent; }
 /* 选择态里的缩略图：勾上的加一圈琥珀，跟截图库里的 .shot-c.on 是同一个意思 */
 .shotcellwrap.sel .shotcell-mn { border-color: var(--act); box-shadow: 0 0 0 1px var(--act) inset; }
@@ -3930,18 +3982,18 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   position: absolute; right: 7px; bottom: 7px;
   padding: 2px 7px; border-radius: 6px;
   background: rgba(10, 8, 6, .8); color: var(--tx2);
-  font-size: 11px; font-variant-numeric: tabular-nums;
+  font-size: var(--fs-1); font-variant-numeric: tabular-nums;
 }
 .shot-b { padding: 10px 12px 11px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.shot-b b { font-size: 13px; font-weight: 600; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shot-b i { font-style: normal; font-size: 11.5px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot-b b { font-size: var(--fs-3); font-weight: 600; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot-b i { font-style: normal; font-size: var(--fs-2); color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shot-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
-.shot-foot em { font-style: normal; font-size: 11px; color: var(--tx3); }
+.shot-foot em { font-style: normal; font-size: var(--fs-1); color: var(--tx3); }
 .shot-del {
   display: inline-flex; align-items: center; justify-content: center;
   height: 24px; min-width: 24px; padding: 0 6px;
   border-radius: 6px; border: 1px solid transparent; background: none;
-  color: var(--tx3); font-size: 11px; font-family: inherit; cursor: pointer;
+  color: var(--tx3); font-size: var(--fs-1); font-family: inherit; cursor: pointer;
 }
 .shot-del:hover { color: var(--bad); border-color: rgba(255, 107, 74, .34); background: rgba(255, 107, 74, .08); }
 .shot-del.on { color: var(--bad); border-color: rgba(255, 107, 74, .5); background: rgba(255, 107, 74, .14); }
@@ -3959,8 +4011,8 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   padding: 12px 18px; border-bottom: 1px solid var(--line);
 }
 .lbox-top .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.lbox-top .t b { font-size: 14px; font-weight: 650; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lbox-top .t span { font-size: 12px; color: var(--tx3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbox-top .t b { font-size: var(--fs-3); font-weight: 650; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbox-top .t span { font-size: var(--fs-2); color: var(--tx3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbox-top .a { flex: none; display: flex; align-items: center; gap: 8px; }
 
 .lbox-body { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 14px 64px; }
@@ -4009,14 +4061,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .ma-big { display: flex; flex-direction: column; gap: 1px; }
 .ma-big b {
   font-family: var(--mono);
-  font-size: 30px;
+  font-size: var(--fs-7);
   line-height: 1;
   font-weight: 800;
   color: var(--tx);
   font-variant-numeric: tabular-nums;
 }
 .ma-big b.hot { color: var(--act); }
-.ma-big span { font-size: 10px; color: var(--tx3); letter-spacing: .4px; }
+.ma-big span { font-size: var(--fs-1); color: var(--tx3); letter-spacing: .4px; }
 
 /* 五档分布柱：高度即占比。左两档红（不牢）、中间琥珀、右边绿（熟了） */
 .ma-dist {
@@ -4048,10 +4100,10 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   min-height: 3px;       /* 某档为 0 时也看得出"这一档存在但没人" */
   transition: height .35s var(--ease);
 }
-.ma-bar span { font-size: 9px; color: var(--tx3); font-variant-numeric: tabular-nums; flex: none; }
+.ma-bar span { font-size: var(--fs-1); color: var(--tx3); font-variant-numeric: tabular-nums; flex: none; }
 
 .ma-h {
-  font-size: 9px;
+  font-size: var(--fs-1);
   font-weight: 800;
   letter-spacing: 1.1px;
   color: var(--tx3);
@@ -4067,7 +4119,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-top: 1px solid var(--line);
 }
 .ma-n {
-  font-size: 12px;
+  font-size: var(--fs-2);
   color: var(--tx);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4075,7 +4127,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .ma-s {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 800;
   color: var(--bad);
   text-align: right;
@@ -4083,7 +4135,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 }
 .ma-r {
   grid-column: 1 / -1;
-  font-size: 9px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   line-height: 1.5;
   margin-top: -2px;
@@ -4091,13 +4143,13 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ma-ok { font-size: 11px; color: var(--tx3); padding: 6px 0; }
+.ma-ok { font-size: var(--fs-1); color: var(--tx3); padding: 6px 0; }
 
 
 /* 判断模型状态条：不假装用了模型 */
 .ma-src {
   display: flex; justify-content: space-between; gap: 8px;
-  font-size: 9px; color: var(--tx3);
+  font-size: var(--fs-1); color: var(--tx3);
   padding-bottom: 8px; margin-bottom: 2px;
   border-bottom: 1px solid var(--line);
 }
@@ -4117,12 +4169,12 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border-bottom: 1px solid var(--line);
 }
 .about-name {
-  font-size: 20px; font-weight: 800; color: var(--tx);
+  font-size: var(--fs-5); font-weight: 800; color: var(--tx);
   letter-spacing: .5px; line-height: 1.15;
 }
 .about-ver { display: flex; align-items: center; gap: 7px; padding-bottom: 2px; }
 .about-ver .v {
-  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  font-family: var(--mono); font-size: var(--fs-2); font-weight: 700;
   color: var(--act); font-variant-numeric: tabular-nums;
 }
 
@@ -4138,10 +4190,10 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   background: var(--card);
 }
 .about-cell b {
-  font-family: var(--mono); font-size: 15px; font-weight: 800;
+  font-family: var(--mono); font-size: var(--fs-4); font-weight: 800;
   color: var(--tx); font-variant-numeric: tabular-nums; line-height: 1.1;
 }
-.about-cell span { font-size: 9px; color: var(--tx3); letter-spacing: .4px; }
+.about-cell span { font-size: var(--fs-1); color: var(--tx3); letter-spacing: .4px; }
 
 /* ============================================================
    截图置顶小窗（ShotDock）
@@ -4166,9 +4218,9 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   padding: 8px 10px; border-bottom: 1px solid var(--line);
   flex: none;
 }
-.sdock-hd b { font-size: 11px; font-weight: 800; color: var(--tx); letter-spacing: .3px; }
+.sdock-hd b { font-size: var(--fs-1); font-weight: 800; color: var(--tx); letter-spacing: .3px; }
 .sdock-hd .t {
-  font-family: var(--mono); font-size: 10px; color: var(--act);
+  font-family: var(--mono); font-size: var(--fs-1); color: var(--act);
   font-variant-numeric: tabular-nums;
 }
 .sdock-act { margin-left: auto; display: flex; gap: 2px; }
@@ -4189,7 +4241,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   border: 1px solid var(--line2); border-radius: 3px; display: block;
 }
 .sdock-pic span {
-  font-size: 10px; color: var(--tx3); overflow: hidden;
+  font-size: var(--fs-1); color: var(--tx3); overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap;
 }
 
@@ -4198,14 +4250,14 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
   display: flex; flex-direction: column; gap: 7px; min-height: 60px;
 }
 .sdock-m {
-  font-size: 12px; line-height: 1.6; color: var(--tx);
+  font-size: var(--fs-2); line-height: 1.6; color: var(--tx);
   white-space: pre-wrap; word-break: break-word;
 }
-.sdock-m.user { color: var(--tx3); font-size: 11px; }
+.sdock-m.user { color: var(--tx3); font-size: var(--fs-1); }
 .sdock-m.ai { color: var(--tx); }
-.sdock-m .muted { color: var(--tx3); font-size: 11px; }
+.sdock-m .muted { color: var(--tx3); font-size: var(--fs-1); }
 .sdock-err {
-  font-size: 10px; color: var(--bad); padding-top: 3px;
+  font-size: var(--fs-1); color: var(--bad); padding-top: 3px;
   border-top: 1px solid var(--line); margin-top: 3px;
 }
 
@@ -4218,7 +4270,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 /* 设置 · 快捷键：键帽。
    看起来要像一颗真的键：等宽字、下边框重一点、按下（录制中）时高亮。 */
 .keycap {
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
+  font-family: var(--mono); font-size: var(--fs-1); font-weight: 700;
   color: var(--tx); background: var(--card2);
   border: 1px solid var(--line2); border-bottom-width: 2px;
   border-radius: 4px; padding: 5px 10px; cursor: pointer;
@@ -4232,7 +4284,7 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 @keyframes keycap-pulse { 0%,100% { opacity: 1 } 50% { opacity: .62 } }
 
 .sdock-note {
-  padding: 10px 10px; font-size: 11px; line-height: 1.6;
+  padding: 10px 10px; font-size: var(--fs-1); line-height: 1.6;
   color: var(--tx3); border-bottom: 1px solid var(--line);
 }
 
@@ -4240,12 +4292,12 @@ select.inp-mn:disabled { opacity: .4; cursor: default; }
 .cost-row {
   display: flex; align-items: baseline; gap: 7px;
   padding: 4px 0; border-top: 1px solid var(--line);
-  font-size: 11px; color: var(--tx2);
+  font-size: var(--fs-1); color: var(--tx2);
 }
-.cost-row b { font-family: var(--mono); font-size: 12.5px; color: var(--tx); font-variant-numeric: tabular-nums; }
-.cost-row .muted { font-size: 9px; color: var(--tx3); margin-left: auto; }
+.cost-row b { font-family: var(--mono); font-size: var(--fs-2); color: var(--tx); font-variant-numeric: tabular-nums; }
+.cost-row .muted { font-size: var(--fs-1); color: var(--tx3); margin-left: auto; }
 .cost-note {
   margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line);
-  font-size: 10px; line-height: 1.6; color: var(--tx3);
+  font-size: var(--fs-1); line-height: 1.6; color: var(--tx3);
 }
 .cost-note b { color: var(--tx2); font-weight: 700; }

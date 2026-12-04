@@ -36,7 +36,7 @@
 .hfx-brand-tx { min-width: 0; }
 .hfx-brand h1 em {
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--fs-1);
   letter-spacing: 2px;
   color: var(--tx3);
   margin-left: 6px;
@@ -48,7 +48,7 @@
   border-radius: var(--r1);
   background: transparent;
   color: var(--tx2);
-  font-size: 14px;
+  font-size: var(--fs-3);
   line-height: 1;
   cursor: pointer;
   flex: none;
@@ -57,19 +57,19 @@
 .hfx-brand h1 {
   margin: 0;
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: var(--fs-4);
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--tx);
   white-space: nowrap;
 }
-.hfx-brand p { margin: 2px 0 0; font-size: 9px; letter-spacing: .6px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hfx-brand p { margin: 2px 0 0; font-size: var(--fs-1); letter-spacing: .6px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .hfx-kpi { padding: 0 10px 8px; position: relative; }
-.hfx-kpi .k { font-size: 9px; color: var(--tx3); letter-spacing: 1.1px; }
+.hfx-kpi .k { font-size: var(--fs-1); color: var(--tx3); letter-spacing: 1.1px; }
 .hfx-kpi .v {
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: var(--fs-4);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--tx);
@@ -111,7 +111,7 @@
   border-radius: 3px;
   background: rgba(0, 0, 0, .78);
   color: var(--tx2);
-  font-size: 10px;
+  font-size: var(--fs-1);
   letter-spacing: .5px;
   cursor: pointer;
   transition: color .18s, border-color .18s, background .18s;
@@ -120,8 +120,8 @@
 .hfx-modes button.on { background: var(--act); border-color: var(--act); color: var(--onact); font-weight: 700; }
 
 .hfx-status { position: absolute; right: 16px; bottom: 10px; text-align: right; z-index: 3; pointer-events: none; }
-.hfx-status b { display: block; font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--tx); }
-.hfx-status span { font-size: 9px; color: var(--tx3); }
+.hfx-status b { display: block; font-family: var(--mono); font-size: var(--fs-1); font-weight: 800; color: var(--tx); }
+.hfx-status span { font-size: var(--fs-1); color: var(--tx3); }
 
 /* 点中的记忆：浮在舞台右下（官方 .chk 小卡的位置） */
 .hfx-mem {
@@ -137,7 +137,7 @@
   gap: 4px;
 }
 .hfx-mem-k {
-  font-size: 8px;
+  font-size: var(--fs-1);
   letter-spacing: 1px;
   font-weight: 700;
   color: #000;
@@ -150,14 +150,14 @@
 .hfx-mem-k.k-difficulty { background: var(--bad); }
 .hfx-mem-k.k-goal { background: var(--pol); }
 .hfx-mem-k.k-change { background: var(--cs); }
-.hfx-mem span { font-size: 12px; line-height: 1.5; color: var(--tx); }
-.hfx-mem i { font-style: normal; font-family: var(--mono); font-size: 9px; color: var(--tx3); }
+.hfx-mem span { font-size: var(--fs-2); line-height: 1.5; color: var(--tx); }
+.hfx-mem i { font-style: normal; font-family: var(--mono); font-size: var(--fs-1); color: var(--tx3); }
 
 .hfx-err {
   position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
   z-index: 5; padding: 5px 11px;
   border: 1px solid var(--bad); background: rgba(0, 0, 0, .92);
-  color: var(--bad); font-size: 11px;
+  color: var(--bad); font-size: var(--fs-1);
 }
 
 /* ---------------- panels：底部 8 块 ---------------- */
@@ -190,7 +190,7 @@
 }
 .hf-p h3 {
   margin: 0 0 5px;
-  font-size: 9px;
+  font-size: var(--fs-1);
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--tx);
@@ -203,7 +203,7 @@
 .hf-cap {
   margin-top: auto;
   padding-top: 3px;
-  font-size: 8px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   white-space: nowrap;
   overflow: hidden;
@@ -214,7 +214,7 @@
 .hfx-feed {
   flex: 1; min-height: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  font-size: 9px; line-height: 1.45;
+  font-size: var(--fs-1); line-height: 1.45;
   overflow: hidden;
   font-family: var(--mono);
 }
@@ -226,13 +226,13 @@
 .hfx-feed .vb.check { color: var(--tx2); }
 .hfx-feed .vb.read { color: var(--en); }
 .hfx-feed .vb.qa { color: var(--tx); }
-.hfx-dim { color: var(--tx3); font-size: 10px; }
+.hfx-dim { color: var(--tx3); font-size: var(--fs-1); }
 
 /* 3 · 方法工作区 */
 .hfx-code {
   flex: 1; min-height: 0;
   display: flex; flex-direction: column; justify-content: flex-end;
-  font-size: 9px; line-height: 1.5;
+  font-size: var(--fs-1); line-height: 1.5;
   font-family: var(--mono);
   overflow: hidden;
 }
@@ -252,7 +252,7 @@
   display: grid;
   grid-template-columns: 1.3fr repeat(3, 1fr);
   gap: 3px 6px;
-  font-size: 8px;
+  font-size: var(--fs-1);
   align-content: start;
 }
 .hfx-routes .h { color: var(--tx3); font-weight: 800; letter-spacing: 1px; }
@@ -277,7 +277,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px 12px;
-  font-size: 8px;
+  font-size: var(--fs-1);
   align-content: start;
 }
 .ag { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -318,14 +318,14 @@
 .hfx-memhead b {
   display: block;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--fs-3);
   font-weight: 800;
   color: var(--tx);
 }
 .hfx-memhead span {
   display: block;
   margin-top: 3px;
-  font-size: 9px;
+  font-size: var(--fs-1);
   line-height: 1.6;
   color: var(--tx3);
 }
@@ -337,7 +337,7 @@
   grid-template-columns: 8px 34px minmax(0, 1fr) 20px;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: var(--fs-1);
 }
 .hfx-lanes .lb { color: var(--tx2); }
 .hfx-lanes .nu { color: var(--tx3); text-align: right; font-variant-numeric: tabular-nums; }
@@ -363,7 +363,7 @@
 }
 .hfx-lay i {
   font-style: normal;
-  font-size: 8px;
+  font-size: var(--fs-1);
   letter-spacing: .5px;
   padding: 2px 6px;
   white-space: nowrap;
@@ -376,7 +376,7 @@
 .hfx-lay .lay-arch { background: var(--card); color: var(--tx3); border: 1px solid var(--line); }
 
 /* ---- 记忆系统面板 ---- */
-.hfx-sys { display: flex; flex-direction: column; gap: 3px; font-size: 9px; height: 100%; justify-content: center; }
+.hfx-sys { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-1); height: 100%; justify-content: center; }
 .hfx-sys .ln { display: flex; justify-content: space-between; color: var(--tx2); }
 .hfx-sys .ln b { font-family: var(--mono); font-weight: 800; color: var(--tx); font-variant-numeric: tabular-nums; }
 .hfx-sys .vs {

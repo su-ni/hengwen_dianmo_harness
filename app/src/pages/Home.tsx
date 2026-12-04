@@ -8,7 +8,7 @@ import { CommandPalette, detectCmd, type CmdItem } from '../components/CommandPa
 import { UsageBar } from '../components/UsageBar'
 import { TurnRail, turnsOf } from '../components/TurnRail'
 import { ContextMenu, ConfirmBox, type MenuItem } from '../components/ContextMenu'
-import { Chat } from '../components/Chat'
+import { Chat, type SessionReq } from '../components/Chat'
 import { Onboarding } from '../components/Onboarding'
 import { ToolPanel, type ToolCall } from '../components/ToolPanel'
 import {
@@ -85,11 +85,15 @@ function daysTo(d?: string | null): number | null {
 }
 
 export function Home({
-  base, onOpen, onGo,
+  base, onOpen, onGo, onSearchOpen, onNavRequest,
 }: {
   base: Base | null
   onOpen: (wid: string) => void
   onGo?: (p: any) => void
+  /* Chat 的跨组件请求，由 App 持有状态后经 props 传下来
+     （以前是 sd:search-open / sd:nav-request 两个 window 事件）。 */
+  onSearchOpen?: () => void
+  onNavRequest?: (text: string) => void
 }) {
   /* base 的本地副本：新建/切工作区后要立刻反映，不能等轮询 */
   const [baseLocal, setBaseLocal] = useState<Base | null>(base)
@@ -155,6 +159,9 @@ export function Home({
      「新会话」按钮必须走这条路：清 Home 自己的 msgs 没用，
      对话区是 Chat，它有自己的 msgs。 */
   const [chatKey, setChatKey] = useState(0)
+  /* 新建会话后让对话区切过去。nonce 保证连点两次「新会话」也各处理一次；
+     以前用 window 事件 sd:new-session 通知 Chat。 */
+  const [chatSessionReq, setChatSessionReq] = useState<SessionReq | null>(null)
   /* 新手引导：只有「这台机器上还没引导过」才出现。
      base 里带 onboarded 字段，后端 kv 说了算 —— 换浏览器不会再被引导一遍。 */
   const [showOb, setShowOb] = useState(false)
@@ -359,7 +366,9 @@ export function Home({
     setTpManualOff(false); manualOffRef.current = false
     /* 通知 Chat 切到这条新会话（它自己会清消息并重载列表）——
        不重挂载，所以输入框不会再抽搐。 */
-    window.dispatchEvent(new CustomEvent('sd:new-session', { detail: { sid: id } }))
+    if (id) {
+      setChatSessionReq((r) => ({ sid: id, mode: 'clear', nonce: (r?.nonce || 0) + 1 }))
+    }
     const sl = await callTool<any>('session_list', { limit: 60 }).catch(() => null)
     if (sl?.ok) {
       const rows = ((sl.data as any)?.sessions || []).filter((x: any) => !x.archived)
@@ -738,6 +747,9 @@ export function Home({
             命令面板（+ / @）、拖拽粘贴、状态条，全都是现成的。
             自绘一套就会跟工作区内的会话页长得不一样。 */}
         <Chat page="index" wsKey={BB?.ws?.id || ''} hideSessBar
+          onSearchOpen={onSearchOpen} onNavRequest={onNavRequest}
+          sessionReq={chatSessionReq}
+          onSessionReqDone={() => setChatSessionReq(null)}
           onTool={(c) => {
             const call: ToolCall = {
               tool: String(c.tool || ''),

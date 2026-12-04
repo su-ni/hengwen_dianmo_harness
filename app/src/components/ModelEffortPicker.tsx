@@ -86,7 +86,6 @@ export function ModelEffortPicker({ disabled }: { disabled?: boolean }) {
     await callTool<any>('ai_use', { provider: p.provider, model: p.model || undefined }, { write: true })
     setBusy('')
     await loadEffort()
-    window.dispatchEvent(new CustomEvent('sd:model'))
   }
 
   async function pickModel(p: Prov, m: M) {
@@ -94,7 +93,6 @@ export function ModelEffortPicker({ disabled }: { disabled?: boolean }) {
     await callTool<any>('ai_use', { provider: p.provider, model: m.id }, { write: true })
     setBusy('')
     await loadEffort()
-    window.dispatchEvent(new CustomEvent('sd:model'))
     setShowModels(false); setOpen(false)
   }
 

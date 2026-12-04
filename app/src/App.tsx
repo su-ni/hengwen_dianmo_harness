@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { loadBase, type Base } from './lib/api'
 import { revealTransition } from './lib/reveal'
-import { Shell, type PageKey } from './components/Shell'
+import { Shell } from './components/Shell'
 import { SearchModal } from './components/SearchModal'
 import { Bubbles, useBubbles } from './components/Bubbles'
 import { CourseHome } from './pages/CourseHome'
@@ -16,7 +16,13 @@ import { onStageCue, exposeStageBus } from './build/stageBus'
 import { tourStart, tourNext, tourInfo, tourStop, exposeTour } from './build/tour'
 import { generateNav, askNavRefresh, shouldRegenerate, exposeNavDebug,
          readLastNavText, saveLastNavText } from './lib/nav'
-import { Chat } from './components/Chat'
+import { Chat, type SessionReq } from './components/Chat'
+import { ErrorPanel, PageBoundary } from './components/Boundary'
+/* 页面清单只在 routes.ts 定义一处：白名单、顶栏标题、懒加载分派都从它派生。
+   以前这里有一份 PAGES 白名单、Shell 里一份、lib/nav 里一份、后端两份 ——
+   新增一页漏改一处就表现为「点了没反应」（文档 1.2/B1）。 */
+import { ROUTE_BY_KEY, isRouteKey, type RouteKey } from './routes'
+import { bindGo } from './lib/go'
 
 /* 除课程主页外，每一页都按需下。
    之前所有页面连同画布页的 reactflow 一起打进一个 700KB 的 index.js，
@@ -48,13 +54,6 @@ const LazyHaloflux = lazy(() => import('./pages/Haloflux').then((m) => ({ defaul
 
 const KEY = 'sd_page'
 const SID_KEY = 'sd_sid'
-/* 这个数组是「哪些页能活下来」的白名单：hash 变了会走 initPage()，
-   名单里没有的页会被当场弹回去（新增页面忘了加，表现就是「点了没反应」）。
-   加 PageKey 的时候必须同步这里。 */
-const PAGES: PageKey[] = ['index', 'home', 'today', 'classroom', 'courses', 'schedule', 'vocab',
-  'skills', 'haloflux',
-  'practice', 'notes', 'notesAll', 'exam', 'stats', 'writing', 'agent', 'canvas', 'shots',
-  'search']
 
 /* 懒加载页面的占位。
    为什么不是一句「正在读本机数据…」：那一行是给「还没连上服务」用的，
@@ -77,13 +76,15 @@ function ChunkGate({ fill }: { fill?: boolean }) {
   )
 }
 
-function initPage(): PageKey {
+/* hash 里认不出页名就弹回 index。白名单就是 routes.ts 的全量 key，
+   不再是这里手写的一份数组 —— 两张单子不同步过一次，notes 因此成了死路由。 */
+function initPage(): RouteKey {
   /* 搜索页的 hash 带查询串（#search?q=xxx），先切掉 ? 再认页名 ——
      否则 #search?q=课堂 会被判成不在白名单里，当场弹回首页。 */
   const h = (location.hash || '').replace('#', '').split('?')[0]
-  if (PAGES.indexOf(h as PageKey) >= 0) return h as PageKey
+  if (isRouteKey(h)) return h
   const s = localStorage.getItem(KEY)
-  if (s && PAGES.indexOf(s as PageKey) >= 0) return s as PageKey
+  if (s && isRouteKey(s)) return s
   /* 第一次打开就停在全局首屏：先问「在哪个学习任务里」，
      而不是直接把人扔进课程主页（那是单任务时代的样子）。 */
   return 'index'
@@ -95,7 +96,7 @@ export function App() {
   /* 默认进哪一页：没进过工作区就停在全局首屏（index）。
      以前一进来就是课程主页 —— 那是「只有一个学习任务」时代的样子，
      现在得先知道人在哪个工作区里。 */
-  const [page, setPage] = useState<PageKey>(initPage)
+  const [page, setPage] = useState<RouteKey>(initPage)
   /* 当前科目是全局的：左栏「课程」一组、课程主页、课堂、练习都读同一个值。
      以前每个页面自己藏一个 sid，切页就忘、还互相打架（课堂选的计算机，
      进练习又回到英语）。 */
@@ -198,12 +199,15 @@ export function App() {
         自己的笔记里找字。这一条同样覆盖画布页：画布名、搜节点框、节点备注
         文本域、Markdown 导入框都是 input/textarea，在里面打字时不被抢。
      2) 弹窗已经开着时再按，不应该叠加，交给弹窗自己处理（清空并重新聚焦）。
-     3) 画布页（page === 'canvas'）：只派发 cv:find 事件，由画布页自己把它的
-        搜节点框呼出来。这里既不改 hash 也不跳搜索页 —— 用户要全局搜时，
-        是在搜节点的结果里主动点一条非节点结果才走，那一步跳转归画布页，
+     3) 画布页（page === 'canvas'）：只把「搜节点」请求交给画布页自己
+        （canvasFind 递增，经 prop 传给 Canvas）。这里既不改 hash 也不跳搜索页 ——
+        用户要全局搜时，是在搜节点的结果里主动点一条非节点结果才走，那一步跳转归画布页，
         不由这里替他决定。
      preventDefault 是必须的：不拦的话浏览器查找栏会跟着弹出来，两层 UI 叠在一起。 */
   const [srchOpen, setSrchOpen] = useState(false)
+  /* 画布「搜节点」请求：nonce 每按一次 Ctrl+F 加一，经 prop 传给 Canvas。
+     以前是 window 事件 cv:find，收发两端靠字符串约定，谁先被删都不会报错。 */
+  const [canvasFind, setCanvasFind] = useState(0)
 
   /* 截图置顶小窗：null = 关着。快捷键触发后把图交进来，小窗自动问一轮。
      小窗与主对话各走各的会话，关掉它不改变主对话停在哪儿。 */
@@ -215,10 +219,9 @@ export function App() {
     /* 已经在搜索页了就别再弹：那一页自己有大输入框，
        再盖一层居中的弹窗等于把刚搜到的结果挡住。 */
     if (page === 'search') return
-    /* 画布页：Ctrl+F 归画布自己的搜节点框（事件名与 Canvas.tsx 约定 'cv:find'）。
-       这是「通知」不是「命令」—— 画布懒加载，没挂上时按下去没反应，
-       但仍比跳去全局搜索页更贴近意图：他要找的是节点。 */
-    if (page === 'canvas') { window.dispatchEvent(new CustomEvent('cv:find')); return }
+    /* 画布页：Ctrl+F 归画布自己的搜节点框。用递增 nonce 交给 Canvas 的 prop，
+       不再走 window 自定义事件 —— 事件名没有类型，删掉一个监听也不会编译报错。 */
+    if (page === 'canvas') { setCanvasFind((n) => n + 1); return }
     setSrchOpen(true)
   }, [page])
 
@@ -263,9 +266,23 @@ export function App() {
      entry 记的是「从顶栏还是左栏进来的」—— 练习页靠它决定默认范围：
      顶栏进来跟着当前讲次，左栏进来是整门课。 */
   const [navEntry, setNavEntry] = useState<'tab' | 'rail'>('rail')
-  const go = (p: PageKey, o?: { sid?: string; entry?: 'tab' | 'rail' }) => {
+  /* 唯一的跳转口（文档 1.2/B4）。所有入口 —— 左栏、顶栏胶囊、搜索框、
+     Kpi 格子、命令面板、课堂里的「去练习」—— 都走这里：
+       1) 带 sid：切课程时一起把当前科目换掉（不再各自写 hash 丢掉上下文）
+       2) 带 entry：练习页靠它决定默认范围
+       3) 带 q：搜索词进地址栏（#search?q=…），刷新/后退/分享都还在
+     深层组件拿不到这个回调，走 lib/go.ts 的 goPage()，由下面 effect 注册。 */
+  const go = (p: RouteKey, o?: { sid?: string; entry?: 'tab' | 'rail'; q?: string }) => {
+    if (!isRouteKey(p)) return
     if (o?.sid && o.sid !== sid) setSid(o.sid)
     if (o?.entry) setNavEntry(o.entry)
+    if (o?.q !== undefined) {
+      setSrchInit(o.q)
+      /* 先写 hash 再切页：页名同时写进去，[page] effect 看到已经对上就不会
+         再把旧的查询串拼回来（B8 正是「切页时把 ?q 原样带走」）。
+         这里写的是「明确要为这一跳设定的词」，与 B8 无关。 */
+      location.hash = p + (o.q ? '?q=' + encodeURIComponent(o.q) : '')
+    }
     setPage(p)
   }
 
@@ -319,24 +336,23 @@ export function App() {
   })()
 
   /* 任何地方都能喊「开搜索」—— 包括 Chat 那种绕过 Shell、自己占满整屏的界面。
-     用 window 事件是因为 App 是唯一持有 srchOpen 的地方，而 Chat/Today
-     在树上是它的重孙辈，往上透传一个回调要连改三层；一个事件反而更短也更清楚：
-     它就是「请把搜索弹窗打开」这一句，没有别的意思。 */
-  useEffect(() => {
-    const open = () => setSrchOpen(true)
-    window.addEventListener('sd:search-open', open)
-    return () => window.removeEventListener('sd:search-open', open)
-  }, [])
+     以前用 window 事件 sd:search-open 广播，现在把回调经页面的 props 传下去：
+     App 仍是唯一持有 srchOpen 的地方，但收发两端由 TypeScript 保证都存在。 */
+  const openSearch = useCallback(() => setSrchOpen(true), [])
 
-  if (bootErr) {
-    return (
-      <div style={{ padding: 40, maxWidth: 520, margin: '80px auto' }}>
-        <h2>连不上本机服务</h2>
-        <p className="muted">{bootErr}</p>
-        <p className="muted">先运行 start.bat，服务地址 127.0.0.1:8770</p>
-      </div>
-    )
-  }
+  /* 把 go() 交给全局跳转口（lib/go.ts）：Chat / ModelPicker / Vocab / Classroom
+     这些组件拿不到 props 回调，以前各自写 location.hash（B4）。
+     不写依赖数组 —— 每次渲染都把捕获了最新 sid / page 的 go 重新注册一次；
+     这个 effect 在所有提前 return 之前，hook 数量仍然恒定（A1 的硬规矩）。 */
+  useEffect(() => {
+    bindGo(go)
+    return () => bindGo(null)
+  })
+
+  /* bootErr 的界面不在这里渲染 —— 见本组件末尾（所有 hook 之后）。
+     以前这一句提前 return，后面的 useBubbles/useBuild/useState/useEffect
+     这一轮就不调用了；后端不可用时 hook 数量比正常渲染少，React 抛
+     #310 并把整棵树卸载，#root 变空（SPEC 1.1 / A1 白屏）。 */
   /* 气泡：挂在最外层，首屏和任何工作区页都能看见（D18 跨工作区）。
      状态来自后端，所以切页/切工作区都不丢。 */
   const bub = useBubbles()
@@ -348,33 +364,40 @@ export function App() {
   /* 本次批准的方案正文：用来拼 mini Chat 自动发的那句，
      也让巡游页序按方案裁剪。 */
   const [planText, setPlanText] = useState('')
+  /* 气泡「回到会话」：把「切到哪条」带进 Today 里的 Chat。
+     以前 App 广播 window 事件 sd:switch-session，Chat 可能还没挂载，
+     只能 setTimeout 120ms 赌它已经注册监听；现在它作为 prop 跟着页面渲染，
+     Chat 什么时候挂上都能拿到。 */
+  const [sessionReq, setSessionReq] = useState<SessionReq | null>(null)
+  const clearSessionReq = useCallback(() => setSessionReq(null), [])
 
   /* 对话里发一句需求 → 让 WorkBuddy 重新生成侧边栏。
      ★ 只在「这句话真的在改需求」时才生成：闲聊、追问、批准后的固定
        执行句、重复同一句都不再白烧一次模型（省 2~3 秒 + 一次调用）。
-     生成期间 Shell 保持上一次配置，不闪空。 */
-  useEffect(() => {
-    let busy = false
-    const h = async (ev: Event) => {
-      const text = String((ev as CustomEvent).detail?.text || '').trim()
-      if (!text || busy) return
-      const last = readLastNavText()
-      if (!shouldRegenerate(text, last)) return
-      busy = true
-      try {
-        const conf = await generateNav(text)
-        /* 只有生成成功才刷新 + 记下这句；失败保持上一版，下次同一句还能重试 */
-        if (conf && conf.items.length) {
-          saveLastNavText(text)
-          askNavRefresh()
-        }
-      } finally {
-        busy = false
+     生成期间 Shell 保持上一次配置，不闪空。
+     以前由 Chat 广播 sd:nav-request，现在 Chat 直接调用这个回调。 */
+  const navBusyRef = useRef(false)
+  const handleNavRequest = useCallback(async (raw: string) => {
+    const text = raw.trim()
+    if (!text || navBusyRef.current) return
+    const last = readLastNavText()
+    if (!shouldRegenerate(text, last)) return
+    navBusyRef.current = true
+    try {
+      const conf = await generateNav(text)
+      /* 只有生成成功才刷新 + 记下这句；失败保持上一版，下次同一句还能重试 */
+      if (conf && conf.items.length) {
+        saveLastNavText(text)
+        askNavRefresh()
       }
+    } finally {
+      navBusyRef.current = false
     }
-    window.addEventListener('sd:nav-request', h as EventListener)
+  }, [])
+
+  /* 调试口只挂一次，与「生成侧边栏」的数据流无关。 */
+  useEffect(() => {
     exposeNavDebug()
-    return () => window.removeEventListener('sd:nav-request', h as EventListener)
   }, [])
 
   /* 方案批准 → 对话缩成小窗 → 自动进工作区造物。
@@ -405,7 +428,66 @@ export function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* 重试：不整页刷新，只重新问一次 base；成功就把错误页换成正常界面。 */
+  const retryBoot = () => {
+    setBootErr(null)
+    loadBase(true).then(setBase).catch((e) => setBootErr(String(e?.message || e)))
+  }
+
+  /* 写在这里而不是函数开头：到这里 App 的 hook（原有 27 个 + 本步新增的
+     bindGo 注册）已经按固定顺序全部调用过，所以「连不上服务」这条分支与
+     正常渲染的 hook 数一致（SPEC 1.1 / A1）。 */
+  if (bootErr) {
+    return (
+      <ErrorPanel
+        full
+        title="连不上本机服务"
+        reason="这个页面要读本机服务里的数据，但刚才没连上。多半是服务还没启动，或者启动窗口被关掉了。"
+        hint="打不开本机服务？先运行 star.bat（服务地址 127.0.0.1:8770），等窗口出现监听提示后点「重试」。"
+        detail={bootErr}
+        actions={[
+          { label: '重试', onClick: retryBoot, primary: true },
+          { label: '重新加载', onClick: () => location.reload() },
+        ]}
+      />
+    )
+  }
+
   if (!base) return <div style={{ padding: 40 }} className="muted">正在读本机数据…</div>
+
+  /* 每页渲染哪一块。Record<RouteKey> 是硬约束：routes.ts 里加一页而这里没接，
+     tsc 当场报「缺少 key」—— 以前白名单和渲染是两张单子，漏一页是静默的
+     （PAGES 里有、界面里没有 = 点了没反应）。
+     index / haloflux 不吃壳，在下面单独渲染，所以排除掉。 */
+  const VIEW: Record<Exclude<RouteKey, 'index' | 'haloflux'>, () => React.ReactNode> = {
+    skills: () => <LazySkills onGo={go} />,
+    home: () => <CourseHome base={base} sid={sid} onGo={go} />,
+    today: () => (
+      <LazyToday
+        base={base} go={go}
+        onSearchOpen={openSearch} onNavRequest={handleNavRequest}
+        sessionReq={sessionReq} onSessionReqDone={clearSessionReq}
+      />
+    ),
+    classroom: () => <LazyClassroom base={base} goCanvas={goCanvas} initSid={sid} />,
+    courses: () => <LazyCourses base={base} go={go} />,
+    schedule: () => <LazySchedule base={base} go={go} />,
+    vocab: () => <LazyVocab base={base} />,
+    practice: () => <LazyPractice base={base} initSid={sid} entry={navEntry} />,
+    /* 笔记两个入口：顶栏那个看这一门课（跟课程走），左栏那个看全部课（不跟）。 */
+    notes: () => <LazyNotes base={base} sid={sid} scope="course" go={go} />,
+    notesAll: () => <LazyNotes base={base} sid={sid} scope="all" go={go} />,
+    exam: () => <LazyExam base={base} />,
+    stats: () => <LazyStats base={base} />,
+    writing: () => <LazyWriting base={base} />,
+    agent: () => <LazyAgent base={base} />,
+    canvas: () => <LazyCanvas base={base} openReq={cvOpen} findReq={canvasFind} topHost={(x: React.ReactNode) => setCanvasTop(() => x)} />,
+    shots: () => <LazyShots base={base} />,
+    /* Search 既认地址栏里的 q（刷新/后退/从顶栏框来），也认 srchInit
+       （从 Ctrl+F 弹窗来）—— 后者的优先级更高，因为它是「刚刚那一次」
+       的意图，而 hash 可能还停在上一次搜的词上。 */
+    search: () => <LazySearch base={base} go={go} initial={srchInit} />,
+  }
 
   return (
     <>
@@ -431,7 +513,8 @@ export function App() {
           两边读同一份 agent_history，内容自然一致。 */}
     {stageOn && page !== 'today' && page !== 'index' ? (
       <div className="build-mini-host">
-        <Chat page="today" wsKey={((base as any)?.ws || {}).id || ''} hideSessBar />
+        <Chat page="today" wsKey={((base as any)?.ws || {}).id || ''} hideSessBar
+          onSearchOpen={openSearch} onNavRequest={handleNavRequest} />
       </div>
     ) : null}
     {/* 右上角气泡：**只在非聊天页出现**。
@@ -450,12 +533,14 @@ export function App() {
           /* 回到会话 = 切到对话页 today，并让 Chat 换到那条会话。
              ★ 原来 setPage('home') 跳到课程主页（压根不是对话），
                而且把 b.session_id（会话 id）塞进 sid（科目 id），两处都错。
-             Chat 可能刚挂载、事件监听还没注册，所以延后一拍发。 */
+             现在通过 sessionReq 交给 Today 里的 Chat；换页与切会话同时发生，
+             不需要再等 Chat 注册 window 监听。 */
           setPage('today')
           /* 地址栏交给 [page] effect 同步，双写会和 hashchange 打架 */
           if (b.session_id) {
-            window.setTimeout(() => window.dispatchEvent(
-              new CustomEvent('sd:switch-session', { detail: { sid: b.session_id } })), 120)
+            setSessionReq((r) => ({
+              sid: String(b.session_id), mode: 'switch', nonce: (r?.nonce || 0) + 1,
+            }))
           }
         }}
       />
@@ -466,6 +551,10 @@ export function App() {
         onSubmit={runSearch}
       />
     ) : null}
+    {/* 截图提问小窗：状态在 App 这一层，切页不丢；只有用户点 × 才关。
+        以前只 setDockShot 不渲染，快捷键拿到的图被塞进一个永远不会显示的状态
+        （文档 1.5/E3）—— 现在把已经写好的 ShotDock 挂上，功能才是真的。 */}
+    {dockShot ? <ShotDock shot={dockShot} onClose={() => setDockShot(null)} /> : null}
     {/* 全局首屏不吃壳：它本身就是「第一层」（工作区列表 + 一个框）。
         套上左栏图标条会变成「两级壳套在一起」——左栏那 13 个图标在没有工作区时
         一个都点不出内容。 */}
@@ -480,7 +569,8 @@ export function App() {
       </Suspense>
     ) : page === 'index' ? (
       <Suspense fallback={<div style={{ padding: 40 }} className="muted">正在读本机数据…</div>}>
-        <LazyIndex base={base} onOpen={openWs} onGo={(p: any) => setPage(p)} />
+        <LazyIndex base={base} onOpen={openWs} onGo={(p: any) => setPage(p)}
+          onSearchOpen={openSearch} onNavRequest={handleNavRequest} />
       </Suspense>
     ) : (
     <Shell page={page} onGo={go} base={base} sid={sid} onSid={(id) => { setSid(id); setPage('home') }}
@@ -491,7 +581,7 @@ export function App() {
       /* 弹窗开着时把顶栏那只藏掉：同屏两只搜索框，人会分不清往哪打。
          弹窗关掉（含飞完切页）之后它自己回来。 */
       hideSearch={srchOpen}>
-      <div key={page} className={"pagein" + (page === 'vocab' || page === 'today' || page === 'canvas' || page === 'home' ? ' pagein-fill' : '')}>
+      <div key={page} className={"pagein" + (ROUTE_BY_KEY[page].fill ? ' pagein-fill' : '')}>
         {/* 懒加载的兜底必须「长得像目标页」。
             页面 chunk 是第一次点进去才下的（本机服务几十毫秒，冷缓存下也就一两百毫秒），
             但兜底如果是一条灰色小字，切页时会看到内容区塌成一行再撑开 —— 那就是闪一下。
@@ -502,29 +592,17 @@ export function App() {
               凭空多出一条滚动条，再缩回去，那才叫闪。
             形状统一用 V6 的 Skel（kpi 那款：几块数字格），它已经是全站「在读」的语言；
             这里不新造花哨骨架，也不写新的 CSS。 */}
-        <Suspense fallback={<ChunkGate fill={page === 'vocab' || page === 'today' || page === 'canvas'} />}>
-          {page === 'skills' && <LazySkills onGo={go} />}
-          {page === 'home' && <CourseHome base={base} sid={sid} onGo={go} />}
-          {page === 'today' && <LazyToday base={base} go={go} />}
-          {page === 'classroom' && <LazyClassroom base={base} goCanvas={goCanvas} initSid={sid} />}
-          {page === 'courses' && <LazyCourses base={base} go={go} />}
-          {page === 'schedule' && <LazySchedule base={base} go={go} />}
-          {page === 'vocab' && <LazyVocab base={base} />}
-          {page === 'practice' && <LazyPractice base={base} initSid={sid} entry={navEntry} />}
-          {/* 笔记两个入口：顶栏那个看这一门课（跟课程走），左栏那个看全部课（不跟）。 */}
-          {page === 'notes' && <LazyNotes base={base} sid={sid} scope="course" go={go} />}
-          {page === 'notesAll' && <LazyNotes base={base} sid={sid} scope="all" go={go} />}
-          {page === 'exam' && <LazyExam base={base} />}
-          {page === 'stats' && <LazyStats base={base} />}
-          {page === 'writing' && <LazyWriting base={base} />}
-          {page === 'agent' && <LazyAgent base={base} />}
-          {page === 'canvas' && <LazyCanvas base={base} openReq={cvOpen} topHost={(x: React.ReactNode) => setCanvasTop(() => x)} />}
-          {page === 'shots' && <LazyShots base={base} />}
-          {/* Search 既认地址栏里的 q（刷新/后退/从顶栏框来），也认 srchInit
-              （从 Ctrl+F 弹窗来）—— 后者的优先级更高，因为它是「刚刚那一次」
-              的意图，而 hash 可能还停在上一次搜的词上。 */}
-          {page === 'search' && <LazySearch base={base} go={go} initial={srchInit} />}
-        </Suspense>
+        {/* 页面级错误边界：19 页里任意一页渲染崩了、或懒加载 chunk 没下下来，
+            都只换掉这块内容区，Shell（左栏/顶栏）与正在跑的对话仍可用。
+            外层 div 的 key={page} 保证切页时它整体重挂，错误态不会带到下一页。 */}
+        <PageBoundary>
+          <Suspense fallback={<ChunkGate fill={!!ROUTE_BY_KEY[page].fill && page !== 'home'} />}>
+            {/* 渲染哪一块由下面的 VIEW 全量登记（Record<RouteKey>），
+                这里不再写一串 page === 'xxx' —— 那种写法漏一页是静默的。
+                走到这个分支时 page 一定不是 index / haloflux（上面已分流）。 */}
+            {VIEW[page]()}
+          </Suspense>
+        </PageBoundary>
       </div>
     </Shell>
     )}

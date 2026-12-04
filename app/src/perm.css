@@ -51,12 +51,12 @@
 
 .perm-o-h { display: flex; align-items: center; gap: 8px; }
 .perm-o-h i {
-  font-style: normal; font-size: 12.5px; font-weight: 650; color: var(--tx);
+  font-style: normal; font-size: var(--fs-2); font-weight: 650; color: var(--tx);
 }
 .perm-o.warn .perm-o-h i { color: #ffc4a8; }
 .perm-o-on {
   margin-left: auto;
-  font-size: 9.5px; font-weight: 600; letter-spacing: .5px;
+  font-size: var(--fs-1); font-weight: 600; letter-spacing: .5px;
   padding: 1px 6px; border-radius: 999px;
   color: var(--act); border: 1px solid rgba(255, 176, 32, .35);
   background: rgba(255, 176, 32, .1);
@@ -67,14 +67,14 @@
 }
 .perm-o em {
   display: block; font-style: normal;
-  font-size: 11px; color: var(--tx3);
+  font-size: var(--fs-1); color: var(--tx3);
   margin-top: 4px; line-height: 1.55;
 }
 
-.perm-err { color: #e06a5a; font-size: 11px; margin-top: 8px; flex: none; }
+.perm-err { color: #e06a5a; font-size: var(--fs-1); margin-top: 8px; flex: none; }
 .perm-foot {
   margin-top: 11px; padding-top: 9px;
   border-top: 1px solid var(--line);
-  color: var(--tx3); font-size: 10.5px; line-height: 1.5;
+  color: var(--tx3); font-size: var(--fs-1); line-height: 1.5;
   flex: none;
 }

@@ -24,7 +24,10 @@ import './v6.css'
 import './motion.css'
 import './build/build.css'
 import { App } from './App'
+import { RootBoundary } from './components/Boundary'
 
+/* RootBoundary 必须挂在 App 之外：App 自己渲染期抛错时，只有外层的
+   错误边界能接住 —— 挂在 App 里面等于没挂（整棵树连同边界一起被卸载）。 */
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><App /></StrictMode>,
+  <StrictMode><RootBoundary><App /></RootBoundary></StrictMode>,
 )

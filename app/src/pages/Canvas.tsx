@@ -121,11 +121,13 @@ import { LayoutGlyph, MindEdge, Modal, TreePreview, NODE_TYPES, EDGE_TYPES } fro
 
 
 
-export function Canvas({ base, openReq, topHost }: {
+export function Canvas({ base, openReq, findReq, topHost }: {
   base: Base; onHome?: () => void
   /* 从课堂页带进来的「打开哪张 / 给哪一讲新建」。nonce 换一次触发一次，
      所以同一张图连点两下也会重新打开（否则 effect 依赖不变，界面不动）。 */
   openReq?: { mapId?: string; lessonId?: string; nonce: number } | null
+  /* Ctrl+F 的「搜节点」请求：App 每按一次加一。取代原来的 cv:find 事件。 */
+  findReq?: number
   topHost?: (n: React.ReactNode) => void
 }) {
   const cur = useTool<{ lesson: { id: string; title: string } }>('get_current_lesson', {})
@@ -554,17 +556,17 @@ export function Canvas({ base, openReq, topHost }: {
   }, [view])
 
   /* Ctrl/Cmd+F：在这一页是「搜节点」，不跳全局搜索。
-     全局那边（App.tsx）遇到画布页只派发 'cv:find' 事件，这里接住。 */
+     全局那边（App.tsx）每按一次把 findReq 加一，经 prop 传进来；
+     不再用 cv:find 字符串事件，收发两端少一个不会报错的隐式契约。 */
+  const findReqRef = useRef(0)
   useEffect(() => {
+    if (!findReq || findReq === findReqRef.current) return
+    findReqRef.current = findReq
     if (view !== 'edit') return
-    const onFind = () => {
-      setFindOpen(true)
-      window.setTimeout(() => findRef.current?.focus(), 30)
-      window.setTimeout(() => findRef.current?.select(), 40)
-    }
-    window.addEventListener('cv:find', onFind)
-    return () => window.removeEventListener('cv:find', onFind)
-  }, [view])
+    setFindOpen(true)
+    window.setTimeout(() => findRef.current?.focus(), 30)
+    window.setTimeout(() => findRef.current?.select(), 40)
+  }, [findReq, view])
 
   useEffect(() => {
     if (!openReq || openReq.nonce === openReqRef.current) return

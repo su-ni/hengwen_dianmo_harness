@@ -11,6 +11,7 @@ import {
   type AsrState,
 } from '../lib/recorder'
 import { md } from '../md'
+import { goPage } from '../lib/go'
 import { Logo } from './Logo'
 import { TurnRail, turnsOf } from './TurnRail'
 import { CommandPalette, detectCmd, type CmdItem } from './CommandPalette'
@@ -46,6 +47,12 @@ type Trace = {
 }
 
 type Pending = { tool: string; args: Record<string, unknown>; desc?: string }
+
+/* 外部要求 Chat 切到某条会话的一次性请求（取代原来的 sd:new-session /
+   sd:switch-session 两个 window 事件）。
+   · switch：App 从气泡「回到会话」进来，需要调 session_switch 换指针并重读历史
+   · clear：Home 新建会话时指针已经切好，只在当前实例里清视图、换 id */
+export type SessionReq = { sid: string; mode: 'switch' | 'clear'; nonce: number }
 
 /* 操作卡：模型给的「下一步」按钮。点了是真调工具，不是摆设。
    为什么要有它：能点出来的事不该让人打字描述（用户原话）。 */
@@ -874,6 +881,10 @@ export function Chat({
   onTool,
   onRun,
   autoSend,
+  onSearchOpen,
+  onNavRequest,
+  sessionReq,
+  onSessionReqDone,
 }: {
   page: string
   /* 造物小窗专用：挂载后自动发这句，让方案批准后的 Agent 真跑一轮工具。
@@ -895,6 +906,13 @@ export function Chat({
   /* 首屏隐藏右上角的「会话」弹层：那一屏的会话归左栏工作区管，
      顶栏再摆一个「会话 N」只会让人困惑（两套入口指向同一批东西）。 */
   hideSessBar?: boolean
+  /* 跨组件请求：Ctrl+F 打开全局搜索 / 发完一句请求重排侧边栏。
+     以前是 window 事件 sd:search-open / sd:nav-request，收发两端靠字符串约定。 */
+  onSearchOpen?: () => void
+  onNavRequest?: (text: string) => void
+  /* 会话切换请求；nonce 换一次处理一次，处理完回调让外层清掉，避免重挂载时重放。 */
+  sessionReq?: SessionReq | null
+  onSessionReqDone?: () => void
   /* 今日页右上角那个「看今天的安排」按钮，画在聊天区自己的顶栏里。 */
   onToggle?: () => void
   toggleLabel?: string
@@ -987,7 +1005,7 @@ export function Chat({
      所以 App 那只框压根不在这儿 —— 不补这一段的话，在聊天里按 Ctrl+F
      会唤出浏览器的查找栏，显得「搜索在这页坏了」。
      做法跟别处一致：焦点在自己的输入框/文本域里时让给浏览器原生查找，
-     否则发一个事件请 App 打开居中的搜索弹窗（App 是唯一持有它状态的地方）。 */
+     否则调用 App 经 props 传进来的 onSearchOpen。 */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
@@ -996,11 +1014,11 @@ export function Chat({
       const tag = (t?.tagName || '').toLowerCase()
       if (tag === 'input' || tag === 'textarea' || (t as any)?.isContentEditable) return
       e.preventDefault()
-      window.dispatchEvent(new Event('sd:search-open'))
+      onSearchOpen?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [onSearchOpen])
 
   /* 停止后的收尾：把最后半句也拿到，替换成完整文字。
      取一次即清（recorder.takeText），所以切页回来不会重复粘一遍。 */
@@ -1037,7 +1055,8 @@ export function Chat({
           ? '语音模型还没装。在这儿点一下「装」，回来再按麦克风就能说话。'
           : '连不上本机服务，没法确认语音模型装没装。',
       })
-      location.hash = 'agent'
+      /* 走 App 的 go()：带上当前科目，不再自己写地址栏 */
+      goPage('agent')
       return
     }
     liveBaseRef.current = text
@@ -1269,7 +1288,7 @@ export function Chat({
     /* 写一句需求 → AI 重新组织侧边栏。
        只发信号，不在这里等模型：生成是后端 2~3 秒的事，
        不能让对话回复等它。带原话给外层（外层调 /api/nav/generate）。 */
-    window.dispatchEvent(new CustomEvent('sd:nav-request', { detail: { text: q } }))
+    onNavRequest?.(q)
     const ac = new AbortController()
     acRef.current = ac
 
@@ -1661,44 +1680,47 @@ export function Chat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* 外部要求切会话：Home 新建会话（mode=clear）与 App 气泡跳回（mode=switch）。
+     以前分别是 sd:new-session / sd:switch-session 两个 window 事件。
+     处理完回调外层清掉请求 —— 否则 Chat 因切页重挂载时会把旧请求再执行一遍。 */
   useEffect(() => {
-    /* 只清视图、**不新建**：会话由调用方（左栏「新会话」）建好并切好指针。
-       这里再调 newSession() 的话，一次点击会冒出两条会话（这条 bug 出现过）。 */
-    const h = (ev: Event) => {
-      const detail = (ev as CustomEvent).detail || {}
-      const sid = String(detail.sid || '')
+    const req = sessionReq
+    if (!req || !req.sid) return
+
+    if (req.mode === 'clear') {
+      /* 只清视图、**不新建**：会话由调用方（左栏「新会话」）建好并切好指针。
+         这里再调 newSession() 的话，一次点击会冒出两条会话（这条 bug 出现过）。 */
       setMsgs([])
       setErr('')
       setEditIdx(null)
-      if (sid) setCurSid(sid)
+      setCurSid(req.sid)
       loadSessions()
+      onSessionReqDone?.()
+      return
     }
-    window.addEventListener('sd:new-session', h as EventListener)
-    return () => window.removeEventListener('sd:new-session', h as EventListener)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
-  /* 气泡「回到会话」：从别的页面跳回某条会话。
-     走后端 session_switch 换指针 + 重读历史，不重挂载组件。
-     ★ 之前 App 直接 setSid(b.session_id) 是错的：sid 是科目 id，
-       session_id 是会话 id，两个不能混，而且压根没通知 Chat。 */
-  useEffect(() => {
-    const h = async (ev: Event) => {
-      const id = String((ev as CustomEvent).detail?.sid || '').trim()
-      if (!id || id === curSid) return
-      const r = await callTool<any>('session_switch', { sid: id })
-      if (!r.ok) { setErr(r.error || '切不过去，原因没拿到'); return }
-      setCurSid(id)
+    /* 气泡「回到会话」：从别的页面跳回某条会话。
+       走后端 session_switch 换指针 + 重读历史，不重挂载组件。
+       ★ 之前 App 直接 setSid(b.session_id) 是错的：sid 是科目 id，
+         session_id 是会话 id，两个不能混，而且压根没通知 Chat。 */
+    if (req.sid === curSid) { onSessionReqDone?.(); return }
+    void (async () => {
+      const r = await callTool<any>('session_switch', { sid: req.sid })
+      if (!r.ok) {
+        setErr(r.error || '切不过去，原因没拿到')
+        onSessionReqDone?.()
+        return
+      }
+      setCurSid(req.sid)
       const hist = await callTool<{ messages: any[] }>('agent_history', { limit: 60 })
       setMsgs(hist.ok && hist.data?.messages ? normMsgs(hist.data.messages) : [])
       setErr(''); setEditIdx(null)
       loadSessions()
       if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
-    }
-    window.addEventListener('sd:switch-session', h as EventListener)
-    return () => window.removeEventListener('sd:switch-session', h as EventListener)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [curSid])
+      onSessionReqDone?.()
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionReq?.nonce])
 
   /* 还等着人回答的提问：最后一条带 ask 的消息。
      为什么要提到输入框上方：提问卡摆在消息流里，人滚上去才看得见，
@@ -1732,7 +1754,7 @@ export function Chat({
     },
     {
       k: 'shots', cn: '截图库', en: 'shots', hint: '课堂截帧 / 画布导出', group: '添加', icon: 'shots',
-      run: () => { location.hash = 'shots' },
+      run: () => { goPage('shots') },
     },
     {
       k: 'compress', cn: '压缩', en: 'compact', hint: '压缩以上对话内容', group: '指令', icon: 'compress',

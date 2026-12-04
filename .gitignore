@@ -59,7 +59,9 @@ desktop.ini
 server/config.blank.json
 
 # 一次性探针（含明文 access_token，本地留存，绝不入库）
-build/
+# 只忽略仓库根目录的 build/；app/src/build/ 是真实源码（BuildLayer/director/pull/tour…），
+# 曾因写成 build/ 被整目录漏传，导致 clone 下来无法构建。
+/build/
 _probe_*.py
 
 # 演示用空实例的数据目录（给老师看的那份，独立于正式库，不入库）
@@ -73,6 +75,10 @@ start_blank*
 start_main.py
 start_bg.ps1
 restart_all.ps1
+
+# 运行时与临时产物
+.rt/
+.tmp_rubric.json
 
 # 文档仅本机保存，不进仓库（用 git rm --cached，绝不用 filter-repo）
 docs/

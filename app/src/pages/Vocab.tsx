@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { Skel, Empty, PBtn } from '../components/V6'
 import { Sel } from '../components/Sel'
 import type { Base } from '../lib/api'
+import { goPage } from '../lib/go'
 
 // 背单词：照「不背单词」的操作方式做，不自己发明流程。
 //
@@ -285,7 +286,7 @@ export function Vocab({ base: _base }: { base: Base }) {
         {rvg.data?.why ? <>{rvg.data.why} · </> : null}
         上面的词组列表里换一组试试；不知道该学什么就回今日那一页，它会按数据告诉你要不要背词。
         <div style={{ marginTop: 10 }}>
-          <PBtn onClick={() => { location.hash = 'today' }}>回今日看看该学什么</PBtn>
+          <PBtn onClick={() => goPage('today')}>回今日看看该学什么</PBtn>
         </div>
       </Empty>
     )

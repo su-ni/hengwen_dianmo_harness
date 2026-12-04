@@ -26,7 +26,7 @@
   width: 100%; box-sizing: border-box; display: block;
   background: none; border: 0; outline: none; resize: none;
   padding: 15px 17px 4px; color: var(--tx); font: inherit;
-  font-size: 14px; line-height: 1.65;
+  font-size: var(--fs-3); line-height: 1.65;
   min-height: 54px; max-height: 132px; overflow-y: auto;
 }
 .dm-box textarea::placeholder { color: var(--tx3); }
@@ -47,7 +47,7 @@
 }
 .dm-ion:hover:not(:disabled) { color: var(--act); border-color: var(--act); }
 .dm-ion:disabled { opacity: .45; cursor: default; }
-.dm-at { font-size: 14px; font-weight: 600; line-height: 1; }
+.dm-at { font-size: var(--fs-3); font-weight: 600; line-height: 1; }
 
 /* 首屏的消息流：开始时挂在中间区，说话后这块撑开、输入框吸底 */
 .dm-flow {
@@ -69,12 +69,12 @@
   max-width: 76%; padding: 11px 15px;
   background: var(--act); color: var(--onact);
   border-radius: 14px 14px 4px 14px;
-  font-size: 13.5px; line-height: 1.65;
+  font-size: var(--fs-3); line-height: 1.65;
   white-space: pre-wrap; word-break: break-word;
 }
 .dm-say {
   max-width: 100%; padding: 2px 2px 0;
-  color: var(--tx); font-size: 13.5px; line-height: 1.75;
+  color: var(--tx); font-size: var(--fs-3); line-height: 1.75;
 }
 .dm-say pre {
   margin: 0; white-space: pre-wrap; word-break: break-word;
@@ -101,7 +101,7 @@
   width: 100%; max-width: 820px; margin: 8px auto 0;
   padding: 9px 12px; box-sizing: border-box;
   border: 1px solid rgba(221, 85, 85, .45); border-radius: 9px;
-  color: var(--bad, #d55); font-size: 12.5px;
+  color: var(--bad, #d55); font-size: var(--fs-2);
 }
 
 /* 首屏状态条：与会话页同一个组件（UsageBar），这里只负责摆位置 */

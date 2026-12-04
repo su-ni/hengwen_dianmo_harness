@@ -17,7 +17,7 @@
   display: inline-flex; align-items: center; gap: 6px; height: 26px;
   padding: 0 9px; border-radius: 999px;
   background: var(--card2); border: 1px solid var(--line);
-  color: var(--tx2); font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--tx2); font: inherit; font-size: var(--fs-2); cursor: pointer;
   white-space: nowrap;
   transition: border-color .14s var(--ease), color .14s var(--ease), background .14s var(--ease);
 }
@@ -53,8 +53,8 @@
   display: flex; align-items: baseline; justify-content: space-between;
   gap: 10px; margin-bottom: 12px; flex: none;
 }
-.eff-pop-h b { font-size: 13px; font-weight: 650; color: var(--tx); letter-spacing: .2px; }
-.eff-pop-v { font-size: 12px; color: var(--act); font-weight: 650; letter-spacing: .3px; }
+.eff-pop-h b { font-size: var(--fs-3); font-weight: 650; color: var(--tx); letter-spacing: .2px; }
+.eff-pop-v { font-size: var(--fs-2); color: var(--act); font-weight: 650; letter-spacing: .3px; }
 
 /* ---- 刻度：grid 等分，绝不截断 ---- */
 .eff-ticks {
@@ -65,7 +65,7 @@
   min-width: 0;
   padding: 4px 1px; border: 0; border-radius: 6px;
   background: transparent; color: var(--tx3);
-  font: inherit; font-size: 10.5px; line-height: 1.2;
+  font: inherit; font-size: var(--fs-1); line-height: 1.2;
   cursor: pointer; text-align: center;
   /* 档位名短（最长 6 个字符），用正常的换行策略；
      之前的省略号来自 nowrap + ellipsis，直接去掉 */
@@ -81,7 +81,7 @@
 
 .eff-why {
   margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--line);
-  font-size: 11.5px; line-height: 1.65; color: var(--tx2);
+  font-size: var(--fs-2); line-height: 1.65; color: var(--tx2);
   flex: none;
 }
 
@@ -97,7 +97,7 @@
   height: 28px; padding: 0 9px;
   border: 1px solid var(--line2); border-radius: 8px;
   background: transparent; color: var(--tx2);
-  font: inherit; font-size: 12px; cursor: pointer;
+  font: inherit; font-size: var(--fs-2); cursor: pointer;
   transition: .13s var(--ease);
   white-space: nowrap;
 }
@@ -125,7 +125,7 @@
 
 .modepop-h {
   padding: 7px 9px 5px;
-  font-size: 10.5px; letter-spacing: .4px; color: var(--tx3);
+  font-size: var(--fs-1); letter-spacing: .4px; color: var(--tx3);
 }
 .modeitem {
   width: 100%; display: block;
@@ -138,19 +138,19 @@
 .modeitem:hover { background: var(--card2); }
 .modeitem.on { background: var(--card2); }
 .modeitem-top { display: flex; align-items: center; gap: 6px; }
-.modeitem-top b { font-size: 12.5px; color: var(--tx); font-weight: 600; }
+.modeitem-top b { font-size: var(--fs-2); color: var(--tx); font-weight: 600; }
 .modeitem-top svg { margin-left: auto; color: var(--act); }
 .modeitem span {
   display: block; margin-top: 3px;
-  font-size: 10.5px; color: var(--tx3); line-height: 1.5;
+  font-size: var(--fs-1); color: var(--tx3); line-height: 1.5;
 }
 .tagro {
   padding: 1px 5px; border-radius: 4px;
   background: rgba(160, 107, 255, .16);
-  color: #b58cff; font-size: 9.5px; font-style: normal;
+  color: #b58cff; font-size: var(--fs-1); font-style: normal;
 }
 .modepop-f {
   padding: 7px 9px 3px;
-  font-size: 10px; color: var(--tx3); line-height: 1.55;
+  font-size: var(--fs-1); color: var(--tx3); line-height: 1.55;
   border-top: 1px solid var(--line2); margin-top: 4px;
 }

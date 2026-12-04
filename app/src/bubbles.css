@@ -44,7 +44,7 @@
   background: rgba(255, 255, 255, .045);
   color: rgba(240, 238, 232, .82);
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   line-height: 1.3;
   cursor: pointer;
   transition: color .16s var(--ease), background .16s var(--ease);
@@ -99,7 +99,7 @@
 
 .bub-title {
   padding: 2px 0 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-2);
   color: var(--tx2);
   line-height: 1.5;
   border-bottom: 1px solid rgba(255, 255, 255, .05);
@@ -113,22 +113,22 @@
   padding: 0;
   box-shadow: none;
 }
-.bub-askbox .cask-q { font-size: 11.5px; }
-.bub-askbox .cask-opt { font-size: 11px; padding: 4px 8px; }
-.bub-askbox .cask-in { font-size: 11px; padding: 5px 8px; }
+.bub-askbox .cask-q { font-size: var(--fs-2); }
+.bub-askbox .cask-opt { font-size: var(--fs-1); padding: 4px 8px; }
+.bub-askbox .cask-in { font-size: var(--fs-1); padding: 5px 8px; }
 .bub-askbox .cask-ft { padding-top: 6px; }
 .bub-askbox .cask-opts { max-height: 180px; overflow-y: auto; scrollbar-width: none; }
 .bub-askbox .cask-opts::-webkit-scrollbar { display: none; }
 
 .bub-plainask p {
   margin: 0 0 7px;
-  font-size: 12px;
+  font-size: var(--fs-2);
   line-height: 1.55;
   color: var(--tx);
 }
 
 .bub-prog {
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   color: var(--tx3);
   font-family: var(--fm, ui-monospace, monospace);
   padding: 2px 0 4px;
@@ -148,7 +148,7 @@
   padding: 0;
   color: var(--act);
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .bub-go:hover { text-decoration: underline; }
@@ -158,7 +158,7 @@
   padding: 0;
   color: var(--tx3);
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .bub-x2:hover { color: var(--tx); }
