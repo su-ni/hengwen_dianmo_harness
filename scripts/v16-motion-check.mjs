@@ -653,7 +653,7 @@ const COVER = {
   'onboard.html': ['.ob-card', '.ob-step', '.ob-check', '.ob-pipe-row'],
   'bootfail.html': ['.bf-loading', '.bf-fail', '.bf-cell', '.bf-addr'],
   'haloflux.html': ['.hf-kpi', '.hf-tile', '.hf-call'],
-  'airun.html': ['.ar-side', '.ar-head', '.ar-bubble', '.ar-tool', '.ar-card'],
+  'airun.html': ['.ar-side', '.ar-head', '.ar-bubble', '.ar-card', '.ar-composer'],
   'aiintake.html': ['.ai-side', '.ai-bubble', '.ai-tool', '.ai-receipt', '.ai-course'],
   'aiask.html': ['.ask-side', '.ask-bubble', '.ask-tool', '.ask-card'],
   'aiconfirm.html': ['.cf-side', '.cf-bubble', '.cf-tool', '.cf-card'],

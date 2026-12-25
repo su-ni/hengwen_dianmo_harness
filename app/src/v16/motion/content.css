@@ -845,6 +845,12 @@
 .mv-layer.mv-play[data-mv-file="aistop.html"] .as-tool {
   animation: mv-c-unroll calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 220ms) backwards;
 }
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-steps {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-composer {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 300ms) backwards;
+}
 .mv-layer.mv-play[data-mv-file="airun.html"] .ar-card,
 .mv-layer.mv-play[data-mv-file="aiask.html"] .ask-card,
 .mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-card,
