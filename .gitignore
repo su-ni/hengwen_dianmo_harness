@@ -5,10 +5,10 @@
 
 # 1) 本机数据：真实学习记录（study.db）、视频缓存、讲义缓存、
 #    备份、截图、AI 生成题 —— 含个人数据且体积大，不入库
-data/
-data-blank/
+/data/
+/data-blank/
 # data-* 派生实例（data-clean 等）：第二份数据目录，里面同样有 ai_cred 登录态
-data-*/
+/data-*/
 sync/
 
 # 2) 密钥与本机配置（API 密钥不进仓库）
@@ -65,7 +65,7 @@ server/config.blank.json
 _probe_*.py
 
 # 演示用空实例的数据目录（给老师看的那份，独立于正式库，不入库）
-data-demo/
+/data-demo/
 
 # 本机一次性脚本与备份（不入库）
 _t*.py

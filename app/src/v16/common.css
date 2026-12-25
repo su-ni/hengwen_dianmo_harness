@@ -1180,3 +1180,123 @@ a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .td-thread::-webkit-scrollbar, .td-sess-pop::-webkit-scrollbar {
   display: none !important; width: 0 !important; height: 0 !important;
 }
+
+/* ============================================================================
+   2026-12-26 新手引导：游戏教程式聚光框选 + 气泡卡片
+   ============================================================================ */
+.v16-tour { position: fixed; inset: 0; z-index: 10000; pointer-events: auto; color: var(--ink); font-family: inherit; }
+.v16-tour-dim { position: fixed; inset: 0; background: rgba(9, 18, 16, .70); backdrop-filter: blur(1.5px); pointer-events: none; }
+.v16-tour-dim[hidden], .v16-tour-hole[hidden] { display: none !important; }
+.v16-tour-hole {
+  position: fixed; z-index: 1; pointer-events: none;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(9, 18, 16, .70),
+              0 0 0 3px var(--accent, #F4A261),
+              0 0 0 8px rgba(244, 162, 97, .22);
+  transition: left .16s ease, top .16s ease, width .16s ease, height .16s ease;
+}
+.v16-tour-hole::after {
+  content: ""; position: absolute; inset: -6px;
+  border-radius: 18px; border: 2px solid rgba(244, 162, 97, .72);
+  animation: v16TourPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes v16TourPulse {
+  0% { transform: scale(.98); opacity: .85; }
+  70% { transform: scale(1.045); opacity: 0; }
+  100% { transform: scale(1.045); opacity: 0; }
+}
+.v16-tour-tip {
+  position: fixed; z-index: 3;
+  width: min(368px, calc(100vw - 24px));
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: var(--surface, #FFFDF6);
+  color: var(--ink, #123D35);
+  box-shadow: inset 0 0 0 2px var(--line-ink, #123D35),
+              5px 5px 0 var(--line-ink, #123D35),
+              0 14px 34px rgba(0, 0, 0, .22);
+  pointer-events: auto;
+  animation: v16TourFade .18s ease-out;
+}
+@keyframes v16TourFade { from { opacity: 0; } to { opacity: 1; } }
+.v16-tour-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v16-tour-kicker {
+  font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 800;
+  letter-spacing: .06em; color: var(--accent-strong, #C93D16); white-space: nowrap;
+}
+.v16-tour-skip {
+  height: 26px; padding: 0 8px; border-radius: 7px;
+  font-size: 12px; font-weight: 700; color: var(--ink-3);
+  white-space: nowrap;
+}
+.v16-tour-skip:hover { background: var(--surface-3); color: var(--ink); }
+.v16-tour-title {
+  margin: 6px 0 0;
+  font-size: 18px; line-height: 25px; font-weight: 900; letter-spacing: -.01em;
+  color: var(--ink);
+}
+.v16-tour-text {
+  margin: 6px 0 0;
+  min-height: 3.2em;
+  font-size: 14px; line-height: 1.65; font-weight: 600; color: var(--ink-2);
+  white-space: normal; overflow-wrap: anywhere;
+}
+.v16-tour-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.v16-tour-dots { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.v16-tour-dots button {
+  width: 7px; height: 7px; padding: 0; border-radius: 999px;
+  background: var(--line-2); transition: width .16s ease, background-color .16s ease;
+}
+.v16-tour-dots button.on { width: 20px; background: var(--accent-strong, #C93D16); }
+.v16-tour-btns { display: flex; align-items: center; gap: 6px; flex: none; }
+.v16-tour-btn {
+  height: 34px; padding: 0 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  font-size: 13px; font-weight: 800; color: var(--ink-2);
+  white-space: nowrap;
+}
+.v16-tour-btn:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.v16-tour-btn[disabled] { opacity: .4; cursor: default; }
+.v16-tour-next {
+  background: var(--accent-strong, #C93D16);
+  color: #fff;
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.v16-tour-next:hover { background: var(--accent-strong-2, #B23312); color: #fff; box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink); }
+
+/* 每页 ? 重播入口 */
+.v16-tour-help {
+  width: 30px; height: 30px; flex: none;
+  display: inline-grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-2), 1px 1px 0 var(--line);
+  font-family: var(--mono); font-size: 14px; line-height: 1; font-weight: 800;
+  color: var(--ink-2); cursor: pointer;
+}
+.v16-tour-help:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-ink), 2px 2px 0 var(--line-ink); }
+.v16-tour-help.is-inline { margin-left: 6px; }
+.v16-tour-help.is-floating { position: fixed; right: 18px; bottom: 18px; z-index: 400; width: 34px; height: 34px; }
+html.v16-tour-open .v16-tour-help { display: none !important; }
+
+/* 设置页：新手引导重播面板 */
+.v16-tour-settings {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line), var(--sh-1);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.v16-tour-settings-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.v16-tour-settings-t { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); }
+.v16-tour-settings-m { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-3); }
+.v16-tour-settings-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v16-tour-settings-acts .btn { height: 32px; padding: 0 10px; font-size: 12px; }
+
+html.mv-reduce .v16-tour-hole { transition: none; }
+html.mv-reduce .v16-tour-hole::after { animation: none; }
+html.mv-reduce .v16-tour-tip { animation: none; }
