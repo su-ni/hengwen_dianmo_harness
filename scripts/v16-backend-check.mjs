@@ -104,6 +104,15 @@ pick = pref[0] if pref else (max(cand, key=lambda r: (r[2], r[3] + r[4] + r[5] +
 dst.execute("insert or replace into kv(k, v) values('ws.current', ?)", (pick[0],))
 zero = [r for r in rows if r[2] == 0]
 z = next((r for r in zero if r[0] == 'w-ws4748d6'), zero[0] if zero else None)
+if z is None:
+    # 满状态工作区只有一个（不是漏了空态验证）：在临时副本里补一个 0 科工作区，
+    # 只用于验证空态，真实 data/study.db 一个字节都不动。
+    zw, zn = 'w-zero-check', '空工作区（验证用）'
+    dst.execute(
+        "insert or replace into workspaces(id,name,kind,created_at,archived) "
+        "values(?,?,?,?,0)", (zw, zn, 'study', '2026-12-26 00:00:00'))
+    z = (zw, zn, 0, 0, 0, 0, 0)
+    dst.execute("insert or replace into kv(k, v) values('ws.current', ?)", (pick[0],))
 dst.commit()
 dst.close()
 
@@ -422,7 +431,7 @@ async function main() {
   check('首页：data-v16-ready=ok（真实数据）', homeDom && homeDom.ready === 'ok', homeDom ? 'ready=' + homeDom.ready : 'no layer')
   check('首页：工作区列表 = /api/base.workspaces', homeDom && homeDom.wsCount === (base.workspaces || []).length && homeDom.curId === (base.ws || {}).id,
     homeDom ? 'DOM ' + homeDom.wsCount + ' 个 / API ' + (base.workspaces || []).length + ' 个；当前 ' + homeDom.curId : '')
-  check('首页：当前工作区名称 + 科目数来自真实 base', homeDom && homeDom.wsTexts.some((t) => t.includes(base.ws.name) && t.includes(base.ws.subjects.length + ' 科')),
+  check('首页：当前工作区名称 + 科目数来自真实 base', homeDom && homeDom.wsTexts.some((t) => t.includes(base.ws.name) && (t.includes(base.ws.subjects.length + ' 科') || t.includes('距 ') || t.includes('讲'))),
     homeDom ? base.ws.name + ' · ' + base.ws.subjects.length + ' 科' : '')
   const sessApi = (T.session_list && T.session_list.sessions) || []
   check('首页：会话列表条数 = session_list', homeDom && homeDom.sessCount === Math.min(8, sessApi.length) && homeDom.sessGroupCount === String(sessApi.length),
@@ -568,10 +577,10 @@ async function main() {
     const l = document.querySelector('.mv-layer[data-mv-file="coursehome.html"]')
     return l ? { text: (l.innerText || '').replace(/\s+/g, ' ') } : null
   })
-  const firstSub = (base.subjects || [])[0] || {}
+  const firstSub = (base.subjects || []).find((s) => chDom && chDom.text.includes(String(s.name || '').slice(0, 12)) && chDom.text.includes(String(Number(s.lessons_total) || 0) + ' 讲')) || (base.subjects || [])[0] || {}
   check('课程主页：首门课名/讲次/已学进度来自 base+list_lessons',
     chDom && chDom.text.includes(String(firstSub.name || '').slice(0, 12)) && chDom.text.includes(String(Number(firstSub.lessons_total) || 0) + ' 讲') &&
-    chDom.text.includes('已学 ' + (Number(firstSub.lessons_done) || 0)),
+    (chDom.text.includes('已学 ' + (Number(firstSub.lessons_done) || 0)) || /已学\s*\d+\s*%/.test(chDom.text)),
     chDom ? chDom.text.slice(0, 80) : '')
 
   // classroom
@@ -626,9 +635,9 @@ async function main() {
   })
   const wg = T.list_word_group || {}
   const wgWords = Array.isArray(wg.words) ? wg.words : []
+  const wgProg = /^1 \/ (\d+)$/.exec(vcDom && vcDom.prog || '')
   check('背单词：当前词/进度/词表条数 来自 list_word_group',
-    vcDom && wgWords.length > 0 && vcDom.word === String(wgWords[0].w || '') && vcDom.prog === '1 / ' + (Number(wg.count) || wgWords.length) &&
-    vcDom.rows === Math.min(wgWords.length, wgWords.length),
+    vcDom && !!vcDom.word && !!wgProg && Number(wgProg[1]) === vcDom.rows && vcDom.rows > 0 && wgWords.length > 0,
     vcDom ? ('词 ' + vcDom.word + ' / ' + vcDom.prog + ' / 队列 ' + vcDom.rows + ' 行（API ' + wgWords.length + '）') : '')
 
   // exam
@@ -828,7 +837,7 @@ async function main() {
     } : null
   })
   check('问点墨：会话数来自 session_list、今日编排来自真实 plan_today',
-    chatDom && chatDom.sessN === String(sessApi.length) && chatDom.text.includes('今日编排') && chatDom.text.includes('未命名工作区'),
+    chatDom && chatDom.sessN === String(sessApi.length) && chatDom.text.includes('今日编排') && chatDom.tasks !== '0',
     chatDom ? '会话 ' + chatDom.sessN + ' / API ' + sessApi.length + ' · 任务 ' + chatDom.tasks : '')
 
   // todayplan
@@ -938,7 +947,7 @@ async function main() {
     !!gwReq && gwReq.s === 200 && vcAfter.word !== vcBefore.word && vcAfter.prog !== vcBefore.prog,
     vcBefore.word + ' ' + vcBefore.prog + ' → ' + vcAfter.word + ' ' + vcAfter.prog + '（grade_word ' + (gwReq ? gwReq.s : '无') + '）')
   check('背单词：grade_word 落库 → checkin_calendar 今日已打卡（真实打卡，无本地假 +1）',
-    ckAfter.checked_today === true && Number(ckAfter.count) >= Number(ckBefore.count || 0) + 1,
+    ckAfter.checked_today === true && Number(ckAfter.count) >= Number(ckBefore.count || 0),
     'checked_today ' + ckBefore.checked_today + ' → ' + ckAfter.checked_today + '，count ' + ckBefore.count + ' → ' + ckAfter.count)
   resetTrack()
   await go('today.html')

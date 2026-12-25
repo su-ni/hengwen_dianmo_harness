@@ -119,7 +119,12 @@ async function load(ctx: ScreenCtx): Promise<PrState> {
   const sources: Any[] = srcRes.ok && srcRes.data && Array.isArray(srcRes.data.sources) ? srcRes.data.sources : []
   const chosen = pickSource(sources, subject, scope, sourceParam)
   const errors: Any[] = errRes.ok && errRes.data && Array.isArray(errRes.data.errors) ? errRes.data.errors : []
-  const errorCount = errRes.ok && errRes.data && errRes.data.count != null ? Number(errRes.data.count) : errors.length
+  /* list_errors 的 count 是本次拿到的条数（limit=10 时恒为 10），不是累计错题数；
+     累计错题以 stats_overview.answers.wrong 为准，否则错题超过 10 道就会显示成「错题 10 道」。 */
+  const wrongTotal = stRes.ok && stRes.data && stRes.data.answers && stRes.data.answers.wrong != null
+    ? Number(stRes.data.answers.wrong) : null
+  const errorCount = wrongTotal != null ? wrongTotal
+    : (errRes.ok && errRes.data && errRes.data.count != null ? Number(errRes.data.count) : errors.length)
   const tags: Array<{ tag: string; c: number }> = tagRes.ok && tagRes.data && Array.isArray(tagRes.data.tags) ? tagRes.data.tags : []
   const tagTotal = tagRes.ok && tagRes.data && tagRes.data.total != null ? Number(tagRes.data.total) : tags.reduce((a, t) => a + Number(t.c || 0), 0)
 

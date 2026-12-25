@@ -2270,7 +2270,9 @@ def list_canvas(lesson_id=None, src=None, limit=100, workspace_id=None):
             # 直接抛 ValueError: unsupported format character '"'。
             # 后果不是报错弹窗 —— 是 note_list(lesson_id) 整条路挂掉，
             # 课堂右栏永远显示「这一讲还没有笔记」，人以为笔记没存进去。
-            a.append('"' + lesson_id + '"')
+            # LIKE 必须要两侧通配符：lesson_ids 是 JSON 数组，如 ["math-001","math-036"]，
+            # 只给 '"math-036"' 会变成整串精确匹配，挂在多讲画布上的非主讲次永远查不到。
+            a.append('%"' + lesson_id + '"%')
         if src:
             w.append("src=?"); a.append(src)
         if w:
