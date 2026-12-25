@@ -1196,6 +1196,8 @@ a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
               0 0 0 7px rgba(244, 162, 97, .24),
               0 0 22px rgba(244, 162, 97, .36);
 }
+/* 聚光框/遮罩的切换动画走 transform（FLIP），不逐帧改 left/top/width/height，避免整屏重绘卡顿 */
+.v16-tour-shade, .v16-tour-hole { transform-origin: 0 0; }
 .v16-tour-hole::after {
   content: ""; position: absolute; inset: -6px;
   border-radius: 18px; border: 2px solid rgba(244, 162, 97, .72);
@@ -1303,3 +1305,5 @@ html.v16-tour-open .v16-tour-help { display: none !important; }
 
 html.mv-reduce .v16-tour-hole::after { animation: none; }
 html.mv-reduce .v16-tour-tip { animation: none; }
+html.mv-reduce .v16-tour-shade,
+html.mv-reduce .v16-tour-hole { transition: none; }

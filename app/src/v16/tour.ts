@@ -100,6 +100,7 @@ interface ActiveTour {
   typing: boolean
   typeTimer: number
   fullText: string
+  started: boolean
   raf: number
   keyHandler: (e: KeyboardEvent) => void
   viewportHandler: () => void
@@ -280,6 +281,10 @@ function showStep(st: ActiveTour, index: number): void {
     i += 1
   }
   if (i >= st.steps.length) { closeTour(); return }
+  const prevTip = st.started ? st.tip.getBoundingClientRect() : null
+  const prevIdx = st.idx
+  const prevHole = st.started && !st.hole.hidden ? st.hole.getBoundingClientRect() : null
+  const prevShades = st.started ? st.shades.map((n) => (n.hidden ? null : n.getBoundingClientRect())) : []
   st.idx = i
   const step = st.steps[i]
   st.target = step.target ? resolveTarget(step.target) : null
@@ -302,6 +307,41 @@ function showStep(st: ActiveTour, index: number): void {
   position(st)
   // 内容设置后高度可能变化，下一帧再校正一次
   window.requestAnimationFrame(() => { if (active === st && st.idx === i) position(st) })
+  /* 步骤切换动画：聚光框/四块遮罩走 FLIP transform，气泡卡片走 translate/opacity，全部 GPU 合成 */
+  st.started = true
+  if (prevIdx !== i && !reduceMotion()) {
+    const flip = (el: HTMLElement, old: DOMRect): void => {
+      if (!el || el.hidden) return
+      const nr = el.getBoundingClientRect()
+      if (!nr.width || !nr.height || !old.width || !old.height) return
+      const dx = old.left - nr.left
+      const dy = old.top - nr.top
+      const sx = old.width / nr.width
+      const sy = old.height / nr.height
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return
+      try {
+        el.animate(
+          [{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')' }, { transform: 'none' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      } catch { /* old browser */ }
+    }
+    if (prevHole) flip(st.hole, prevHole)
+    st.shades.forEach((n, k) => { if (prevShades[k]) flip(n, prevShades[k] as DOMRect) })
+    if (prevTip) {
+      const nr = st.tip.getBoundingClientRect()
+      const dx = Math.round(prevTip.left - nr.left)
+      const dy = Math.round(prevTip.top - nr.top)
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        try {
+          st.tip.animate(
+            [{ translate: dx + 'px ' + dy + 'px', opacity: 0.35 }, { translate: '0 0', opacity: 1 }],
+            { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          )
+        } catch { /* old browser */ }
+      }
+    }
+  }
 }
 
 function closeTour(): void {
@@ -397,7 +437,7 @@ export function startTour(file?: string, opts: { force?: boolean; markSeen?: boo
   const st: ActiveTour = {
     file: f, def, steps, idx: 0, root, dim, shades, hole, tip, kicker, title, text, typed, sizer, dots,
     prevBtn, nextBtn, skipBtn, target: null, typing: false, typeTimer: 0, fullText: '',
-    raf: 0, closed: false,
+    started: false, raf: 0, closed: false,
     keyHandler: () => {},
     viewportHandler: () => {},
   }
