@@ -303,14 +303,17 @@ def _pick_quality(accept, want):
     return max(acc)
 
 
-def track_url(bvid, cid, qn=64, cookie=None):
+def track_url(bvid, cid, qn=64, cookie=None, force_durl=False):
     """取一 P 的播放地址。回 (payload, err)。
 
     payload 的 kind 是 'dash' 或 'durl'：
       dash → {kind, qn, quality, dur_sec, video, audio}（video/audio 都是带签名的原始直链）
       durl → {kind, qn, quality, dur_sec, url}
+
+    force_durl=True：跳过 dash，直接要 fnval=1 的 480P 单文件 —— 目标机器没有
+    ffmpeg 时也能直接给浏览器播（不需要音视频合流）。
     """
-    key = (bvid, str(cid), int(qn or 0))
+    key = (bvid, str(cid), int(qn or 0), "durl" if force_durl else "dash")
     hit = _play_cache.get(key)
     now = time.time()
     if hit and now - hit[0] < _PLAY_TTL:
@@ -327,9 +330,12 @@ def track_url(bvid, cid, qn=64, cookie=None):
             return None, "playurl 回了 code=%s（%s）" % (code, (d or {}).get("message") or "没有说明")
         return (d.get("data") or {}), None
 
-    # 先问 dash（能到 1080P）；拿不到再退 durl（480P，免登录就能播）
-    data, err = ask(16, qn)
-    if not err and (data or {}).get("dash"):
+    # 先问 dash（能到 1080P）；没 ffmpeg 或拿不到再退 durl（480P 单文件，免登录就能播）
+    err = "force_durl"
+    data = None
+    if not force_durl:
+        data, err = ask(16, qn)
+    if not force_durl and not err and (data or {}).get("dash"):
         pick = _pick_quality(data.get("accept_quality"), qn)
         dash = data["dash"]
         vs = dash.get("video") or []
@@ -356,9 +362,13 @@ def track_url(bvid, cid, qn=64, cookie=None):
 
     data, err2 = ask(1, min(int(qn or 64), 64 if cookie else 32))
     if err2:
+        if force_durl:
+            return None, "取 480P 单文件播放地址失败：%s" % err2
         return None, "取播放地址失败：%s；降级也失败：%s" % (err, err2)
     durl = (data or {}).get("durl") or []
     if not durl:
+        if force_durl:
+            return None, "480P 单文件里也没有 durl 直链"
         return None, "取播放地址失败：%s；降级回来也没有 durl" % err
     seg = durl[0]
     out = {

@@ -254,6 +254,15 @@ python -m server.mcp_server        # stdio 传输，JSON-RPC 2.0
 
 自检：`python -m pytest -q tests/test_v16_backend.py -k mcp`（initialize / tools/list / tools/call / ping）。
 
+## 视频播放（ffmpeg / 无 ffmpeg 降级）
+
+课堂里的 B 站课程视频使用 DASH（音视频分离），有 ffmpeg 时可以合流成 1080P mp4 并本地缓存；**目标机器没有 ffmpeg 也能播**：
+
+1. **自动找 ffmpeg**（`server/ffmpeg.py`）：`SD_FFMPEG` 环境变量 → 项目自带 `tools/ffmpeg/bin/ffmpeg.exe` → 常见路径 / PATH → `imageio-ffmpeg`（已加入 `requirements.txt`，`start.bat` 首次启动会尝试安装，wheel 自带一份 ffmpeg）。
+2. **没有 ffmpeg 时自动降级**：直接向 B 站要 480P 单文件 `durl`（`fnval=1`），浏览器直接播，不需要合流、不需要等；后台预热队列自动跳过，`stream_status` 会如实显示 `mode: "durl"`。
+3. **调试**：`SD_NO_FFMPEG=1` 可强制走降级路径；`SD_FFMPEG=/path/to/ffmpeg` 指定已有 ffmpeg。
+4. 有 ffmpeg 时仍优先 1080P DASH 合流 + `data/stream/` 缓存；缓存上限 `SD_STREAM_GB`（默认 20GB）。
+
 ## 部署
 
 - systemd + Nginx、Docker Compose、空实例演示与一键脚本见 [`deploy/README.md`](deploy/README.md)。

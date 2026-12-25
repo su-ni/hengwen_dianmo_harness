@@ -19,7 +19,7 @@ import time
 import uuid
 
 from . import (asr, bcz, bili, config, context, datahub, decider, evidence, explain,
-               fsops, intake, intent, kb, llmcfg, model_router, notesrc, perm, planner,
+               ffmpeg, fsops, intake, intent, kb, llmcfg, model_router, notesrc, perm, planner,
                platform_ai, redact, store, streamer, translate, websearch, writing, xmind)
 from . import silent as _silent
 
@@ -7631,6 +7631,19 @@ def t_lesson_stream(lesson_id=None, qn=None, **_):
 
     cookie = _bili_cookie()
     want = int(qn or 64)
+    if not ffmpeg.available():
+        # 没有 ffmpeg：直接要 480P 单文件（durl），浏览器可直接播，不需要合流
+        tr, err = bili.track_url(bvid, hit["cid"], min(want, 64 if cookie else 32),
+                                 cookie=cookie, force_durl=True)
+        if err and cookie:
+            tr, err = bili.track_url(bvid, hit["cid"], 32, cookie=None, force_durl=True)
+        if err:
+            return {"ok": False, "error": "本机没有 ffmpeg，480P 单文件也取不到：%s" % err}
+        return {"ok": True, "kind": "durl", "src": "/stream/%s?q=%s" % (lesson_id, tr.get("quality") or 32),
+                "quality": tr.get("quality") or 32, "quality_name": "480P",
+                "kind_raw": "durl", "dur_sec": tr.get("dur_sec"),
+                "accept": tr.get("accept"), "expires_in": 7200, "fallback": "no_ffmpeg",
+                "note": "本机没有 ffmpeg，已自动切 480P 单文件播放（无需合流）；装 imageio-ffmpeg 或设 SD_FFMPEG 可恢复高清"}
     tr, err = bili.track_url(bvid, hit["cid"], want, cookie=cookie)
     if err:
         # 登录态失效时先清 cookie 再试一次免登录 —— 别让页面变成一块错误
@@ -7904,15 +7917,19 @@ def t_stream_status(subject=None, lesson_id=None, **_):
         p, _n, _q = streamer.ready_any(lesson_id)
         ready_now = bool(p)
     mb = round((st.get("bytes") or 0) / 1048576.0)
+    has_ff = bool(st.get("ffmpeg"))
+    ff_note = ("dash 合流可用" if has_ff else "没有 ffmpeg：播放自动 480P 单文件直连，无需预热")
     return {"ok": True, "cached": cached, "total": total, "ready": ready_now,
             "pending": st.get("pending") or 0, "files": st.get("files") or 0,
             "mb": mb, "cap_gb": st.get("cap_gb"),
-            "ffmpeg": bool(st.get("ffmpeg")), "busy": bool(st.get("busy")),
-            "say": ("本机备好 %d 讲（%d MB），队列里还有 %d 讲在合"
-                    % (cached or st.get("files") or 0, mb, st.get("pending") or 0))
-                   if subject else ("本机缓存 %d 个文件 · %d MB，队列里还有 %d 讲"
-                                    % (st.get("files") or 0, mb, st.get("pending") or 0)),
-            "note": "上限 %.0f GB，满了清最老的（正在播的和排着队的不清）" % (st.get("cap_gb") or 0)}
+            "ffmpeg": has_ff, "ffmpeg_path": st.get("ffmpeg_path") or "",
+            "mode": st.get("mode") or ("dash" if has_ff else "durl"), "busy": bool(st.get("busy")),
+            "say": (("本机备好 %d 讲（%d MB），队列里还有 %d 讲在合"
+                     % (cached or st.get("files") or 0, mb, st.get("pending") or 0))
+                    if subject else ("本机缓存 %d 个文件 · %d MB，队列里还有 %d 讲"
+                                     % (st.get("files") or 0, mb, st.get("pending") or 0)))
+                   + ("" if has_ff else "（没有 ffmpeg，播放自动 480P）"),
+            "note": "上限 %.0f GB，满了清最老的（正在播的和排着队的不清）；%s" % (st.get("cap_gb") or 0, ff_note)}
 
 
 @tool("stream_prefetch", config.PERM_NET,
@@ -7973,6 +7990,11 @@ def t_stream_prefetch(lesson_id=None, subject=None, scope="ahead", count=12, **_
     streamer.mark_active(lesson_id)
 
     had = streamer.cached_count(ids)
+    if not ffmpeg.available():
+        return {"ok": True, "queued": 0, "cached": had, "total": len(ids), "pending": 0,
+                "say": "本机没有 ffmpeg，后台预热跳过；播放时会自动切 480P 单文件直连",
+                "effect": "no-op: no ffmpeg, durl fallback on play",
+                "note": ffmpeg.hint()}
     added = streamer.warm(ids)
     pend = streamer.pending()
     total = len(ids)

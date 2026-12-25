@@ -482,6 +482,7 @@
 .ask-send:disabled, .ask-sendbtn:disabled { opacity: .5; cursor: default; }
 .ask-left.v16-on .ask-left-dot { background: var(--ok); }
 
+
 /* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
 @media (max-width: 1100px) {.ask-side { display: none; }
   .ask-top { margin: 12px 16px 0; }

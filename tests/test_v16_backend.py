@@ -1350,3 +1350,84 @@ def test_mcp_server_protocol(env):
     assert M.handle({"jsonrpc": "2.0", "id": 4, "method": "ping", "params": {}})["result"] == {}
     assert M.handle({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
                      "params": {"name": "nope", "arguments": {}}})["error"]["code"] == -32602
+
+
+def test_ffmpeg_discovery_and_no_ffmpeg_durl_playback(env, tmp_path, monkeypatch):
+    """目标机器没有 ffmpeg 也能播：自动 480P durl 直连，不再 501。"""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from server import bili, ffmpeg
+
+    # 1) 查找优先级：SD_FFMPEG 显式指定 → 可用；SD_NO_FFMPEG=1 强制视为没有
+    fake = tmp_path / "fake-ffmpeg.exe"
+    fake.write_bytes(b"MZ")
+    monkeypatch.setenv("SD_FFMPEG", str(fake))
+    monkeypatch.delenv("SD_NO_FFMPEG", raising=False)
+    assert ffmpeg.find_ffmpeg() == str(fake)
+    monkeypatch.setenv("SD_NO_FFMPEG", "1")
+    assert ffmpeg.find_ffmpeg() is None
+    monkeypatch.delenv("SD_NO_FFMPEG")
+    monkeypatch.delenv("SD_FFMPEG")
+
+    # 2) force_durl 只打 fnval=1，不请求 dash
+    calls = []
+    def fake_get(url, cookie=None):
+        calls.append(url)
+        if "fnval=1" in url:
+            return {"code": 0, "data": {"durl": [{"url": "http://example.test/a.mp4", "size": 1}],
+                                         "timelength": 1000, "accept_quality": [32]}}, None
+        return {"code": 0, "data": {"dash": {"video": [{"id": 64, "baseUrl": "http://example.test/v.m4s"}],
+                                              "audio": [{"baseUrl": "http://example.test/a.m4s"}],
+                                              "duration": 1}}}, None
+    bili.clear_play_cache()
+    monkeypatch.setattr(bili, "_get", fake_get)
+    tr, err = bili.track_url("BV1test", "123", 64, cookie=None, force_durl=True)
+    assert not err and tr["kind"] == "durl" and tr["quality"] == 32
+    assert len(calls) == 1 and "fnval=1" in calls[0] and "fnval=16" not in calls[0]
+
+    # 3) 本地起一个假 durl 源，走真实 /stream 路由：没有 ffmpeg 也返回 200 video/mp4
+    payload = b"fake-mp4-" * 100
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        url = "http://127.0.0.1:%d/v.mp4" % srv.server_address[1]
+        monkeypatch.setattr(ffmpeg, "find_ffmpeg", lambda: None)
+        monkeypatch.setattr(tools, "_lesson_point",
+                            lambda lid: ({"id": "english"}, {"id": "english-1", "title": "t", "page": 1},
+                                         "BV1test", 1))
+        monkeypatch.setattr(bili, "pages", lambda bvid: ([{"page": 1, "cid": 123}], None))
+        monkeypatch.setattr(bili, "track_url",
+                            lambda bvid, cid, qn=64, cookie=None, force_durl=False:
+                            (({"kind": "durl", "quality": 32, "quality_name": "480P",
+                               "dur_sec": 1, "url": url, "size": len(payload),
+                               "qn": 32, "accept": [32]}, None) if force_durl else (None, "should force durl")))
+        r = client.get("/stream/english-1")
+        assert r.status_code == 200
+        assert r.headers.get("content-type", "").startswith("video/mp4")
+        assert r.content == payload
+        assert r.headers.get("accept-ranges") == "bytes"
+
+        # lesson_stream 工具也直接告诉前端走 durl 480P，并说明原因
+        r2 = post_tool("lesson_stream", {"lesson_id": "english-1"})
+        assert r2["data"]["ok"] and r2["data"]["kind"] == "durl"
+        assert r2["data"]["quality_name"] == "480P"
+        assert "480P" in r2["data"]["note"] and r2["data"].get("fallback") == "no_ffmpeg"
+
+        # stream_status 如实报告 ffmpeg=false / mode=durl
+        st = post_tool("stream_status", {"lesson_id": "english-1"})["data"]
+        assert st["ffmpeg"] is False and st["mode"] == "durl"
+        assert "480P" in st["say"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        bili.clear_play_cache()

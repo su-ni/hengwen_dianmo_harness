@@ -8,7 +8,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      curl ca-certificates \
+      curl ca-certificates ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./

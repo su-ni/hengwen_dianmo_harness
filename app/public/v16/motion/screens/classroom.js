@@ -283,7 +283,7 @@
       if (frame && !frame.querySelector('.cl-video-msg')) {
         var msg = document.createElement('div')
         msg.className = 'cl-video-msg'
-        msg.textContent = '这一讲没有可播的视频源（/stream/ 加载失败：可能未登录 B 站或本机还没合流）'
+        msg.textContent = '这一讲没有可播的视频源（/stream/ 加载失败：可能是 B 站登录态/网络问题；本机会自动尝试 480P 单文件，不会因缺少 ffmpeg 而播不了）'
         frame.appendChild(msg)
       }
       toast('视频加载失败：这一讲暂时播不了')

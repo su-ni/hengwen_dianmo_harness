@@ -568,6 +568,7 @@
 .pl-path-grid { overflow: hidden; }
 .pl-les-t { overflow: hidden; text-overflow: ellipsis; }
 
+
 /* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
 @media (max-width: 1100px) {.pl-side { display: none; }
   .pl-top { margin: 12px 16px 0; }

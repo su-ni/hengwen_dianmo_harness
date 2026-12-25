@@ -26,11 +26,11 @@ from . import silent as _silent
 
 if __package__ in (None, ""):                       # 允许 python server/main.py 直接跑
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from server import (agent, asr, bili, config, context, datahub, notesrc, perm, platform_ai,
-                        store, streamer, tools, translate, xmind)
+    from server import (agent, asr, bili, config, context, datahub, ffmpeg, notesrc, perm,
+                        platform_ai, store, streamer, tools, translate, xmind)
 else:
-    from . import (agent, asr, bili, config, context, datahub, notesrc, perm, platform_ai,
-                   store, streamer, tools, translate, xmind)
+    from . import (agent, asr, bili, config, context, datahub, ffmpeg, notesrc, perm,
+                   platform_ai, store, streamer, tools, translate, xmind)
 
 app = FastAPI(title="衡文点墨 HARNESS")
 
@@ -1655,7 +1655,6 @@ def noteimg_static(src: str, p: str = ""):
 # 拖进度条必须能拖：合流产物是整个缓存文件，用 Range 回 206 + Content-Range。
 # 不做这个，浏览器会把整个输出当直播流，进度条根本动不了。
 
-FFMPEG = os.environ.get("SD_FFMPEG") or "F:/ffmpeg/bin/ffmpeg.exe"
 _UP_HEADERS = {"Referer": "https://www.bilibili.com/",
                "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                               "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -1690,10 +1689,25 @@ async def stream_lesson(lesson_id: str, request: Request, q: int = 0):
         hit = next((x for x in pgs if int(x.get("page") or 0) == pg), None)
         if not hit:
             raise HTTPException(status_code=404, detail="这个 bvid 上没有第 %d P" % pg)
-        # 登录态失效就退到免登录的 480P，别让页面变成一块错误
-        tr, err = bili.track_url(bvid, hit["cid"], qq, cookie=tools._bili_cookie())
-        if err or tr.get("kind") != "dash":
-            tr, err = bili.track_url(bvid, hit["cid"], 32, cookie=None)
+        cookie = tools._bili_cookie()
+        exe = ffmpeg.find_ffmpeg()
+        if exe:
+            # 有 ffmpeg：先要 dash（能到 1080P）；登录态失效再退免登录 480P
+            tr, err = bili.track_url(bvid, hit["cid"], qq, cookie=cookie)
+            if err or tr.get("kind") != "dash":
+                tr, err = bili.track_url(bvid, hit["cid"], 32, cookie=None)
+        else:
+            # 没有 ffmpeg（目标机器常见）：直接要 480P 单文件 durl，浏览器可直接播，不需要合流
+            want = min(qq, 64 if cookie else 32)
+            tr, err = bili.track_url(bvid, hit["cid"], want, cookie=cookie, force_durl=True)
+            if err and cookie:
+                tr, err = bili.track_url(bvid, hit["cid"], 32, cookie=None, force_durl=True)
+        if not err and tr.get("kind") == "dash" and not exe:
+            tr2, err2 = bili.track_url(bvid, hit["cid"], 32, cookie=None, force_durl=True)
+            if not err2 and tr2 and tr2.get("kind") == "durl":
+                tr = tr2
+            else:
+                err = err2 or "没有 ffmpeg，480P 单文件直连也取不到"
         if err:
             raise HTTPException(status_code=502, detail=err)
         if tr.get("kind") == "durl":
@@ -1721,10 +1735,8 @@ async def stream_lesson(lesson_id: str, request: Request, q: int = 0):
 
             return StreamingResponse(gen_durl(), status_code=206 if rng else 200,
                                      media_type="video/mp4", headers=hdr)
-        if not os.path.exists(FFMPEG):
-            raise HTTPException(status_code=501,
-                                detail="这台机器上没有 ffmpeg（找的是 %s）—— dash 合流做不了，"
-                                       "设 SD_FFMPEG 指一下" % FFMPEG)
+        if not ffmpeg.find_ffmpeg():
+            raise HTTPException(status_code=502, detail=ffmpeg.hint())
         # 合流走 streamer.ensure：同一讲有锁 —— 后台正在合这一讲时这里等它做完，
         # 不会再下一次、也不会两个 ffmpeg 抢着写同一个临时文件。
         try:

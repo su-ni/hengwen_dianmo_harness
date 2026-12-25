@@ -15,6 +15,10 @@ numpy>=1.26
 transformers>=4.40
 torch>=2.2
 
+# ---- 视频合流（DASH 音视频轨 -> mp4；wheel 自带一份 ffmpeg，目标机不用另装）----
+# 没装也能看：后端会自动降级为 B 站 480P 单文件直连
+imageio-ffmpeg>=0.5
+
 # ---- 数值与统计（评测脚本、实验报告用）----
 scikit-learn>=1.4
 

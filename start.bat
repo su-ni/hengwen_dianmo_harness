@@ -37,6 +37,13 @@ if errorlevel 1 (
   )
 )
 
+rem ---- 可选：视频合流组件（imageio-ffmpeg 自带 ffmpeg；失败也不影响 480P 播放）----
+%PY% -c "import imageio_ffmpeg" >nul 2>&1
+if errorlevel 1 (
+  echo   正在准备视频合流组件 imageio-ffmpeg（可选，失败也能看 480P）...
+  %PY% -m pip install imageio-ffmpeg -i https://pypi.tuna.tsinghua.edu.cn/simple >nul 2>&1
+)
+
 echo.
 echo   衡文点墨 · 正在启动本机服务
 echo   地址：http://127.0.0.1:8770/app/v16.html

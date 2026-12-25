@@ -432,6 +432,7 @@
 .ao-err-sm { max-width: 100%; }
 .ao-retry:disabled, .ao-go:disabled, .ao-set:disabled, .ao-send:disabled { opacity: .5; cursor: default; }
 
+
 /* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
 @media (max-width: 1100px) {.ao-side { display: none; }
   .ao-top { margin: 12px 16px 0; }

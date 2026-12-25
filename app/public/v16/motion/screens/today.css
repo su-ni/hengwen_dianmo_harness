@@ -662,6 +662,7 @@
 @media (max-height: 850px) {.v16-root .st-range-b, .v16-root .st-dim-b { height: 18px; padding: 0 5px; font-size: 11px; line-height: 16px; }
   .v16-root .v16-note { right: 16px; bottom: 16px; }}
 
+
 /* today（统计总览 + AI 建议）补充：窄屏隐藏次要快捷项，避免页头挤压 */
 @media (max-width: 1240px) {.td-quick .td-qbtn:nth-child(3) { display: none; }}
 @media (max-width: 1080px) {.td-quick .td-qbtn { display: none; }}

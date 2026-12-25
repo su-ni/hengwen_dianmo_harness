@@ -512,6 +512,7 @@
 .cf-bubble { white-space: normal; max-width: 82%; overflow-wrap: anywhere; }
 .cf-reason-panel { overflow-wrap: anywhere; }
 
+
 /* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
 @media (max-width: 1100px) {.cf-side { display: none; }
   .cf-top { margin: 12px 16px 0; }

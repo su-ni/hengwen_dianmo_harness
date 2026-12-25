@@ -27,9 +27,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import config
+from . import ffmpeg as _ffmpeg
 from . import silent as _silent
-
-FFMPEG = os.environ.get("SD_FFMPEG") or "F:/ffmpeg/bin/ffmpeg.exe"
 Q_DEFAULT = 64
 Q_FALLBACK = (64, 32, 16)
 # 跟 main._UP_HEADERS 同一份：B 站直链要 Referer，少了就是 403。
@@ -124,9 +123,12 @@ def build(lesson_id, q, video, audio):
         fv.result()
         if fa:
             fa.result()
+    exe = _ffmpeg.find_ffmpeg()
+    if not exe:
+        raise RuntimeError(_ffmpeg.hint())
     out = os.path.join(d, "%s.q%s.mp4" % (lesson_id, q))
     tmp = out + ".part"
-    cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", vp]
+    cmd = [exe, "-hide_banner", "-loglevel", "error", "-y", "-i", vp]
     if ap:
         cmd += ["-i", ap, "-map", "0:v:0", "-map", "1:a:0"]
     else:
@@ -275,6 +277,8 @@ def ensure(lesson_id, q=Q_DEFAULT, tr=None):
         p, _ = ready(lesson_id, q)
         if p:
             return p
+        if not _ffmpeg.available():
+            return None
         if tr and tr.get("kind") == "dash":
             video, audio = tr["video"], tr.get("audio")
             qq = tr.get("quality") or q
@@ -327,6 +331,11 @@ def _start():
 
 def warm(lesson_ids, q=Q_DEFAULT):
     """把还没缓存的讲排进后台。已经在队列或缓存里的跳过，回真排进去的条数。"""
+    if not _ffmpeg.available():
+        # 没有 ffmpeg 时合流做不了，别把队列越排越长；播放会自动走 480P 单文件
+        with _lock:
+            _state["msg"] = "没有 ffmpeg，跳过后台预热（播放自动 480P）"
+        return 0
     added = 0
     with _lock:
         for lid in lesson_ids or []:
@@ -373,5 +382,9 @@ def status():
         st["files"] = 0
         st["bytes"] = 0
     st["cap_gb"] = float(os.environ.get("SD_STREAM_GB", "20"))
-    st["ffmpeg"] = os.path.exists(FFMPEG)
+    exe = _ffmpeg.find_ffmpeg()
+    st["ffmpeg"] = bool(exe)
+    st["ffmpeg_path"] = exe or ""
+    st["mode"] = "dash" if exe else "durl"
+    st["note"] = "dash 合流可用" if exe else "没有 ffmpeg：播放自动走 480P 单文件直连，无需预热"
     return st
