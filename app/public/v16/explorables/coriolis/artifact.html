@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地转偏向力 · 交互演示</title>
+<style>
+  :root {
+    --bg: #ECE8DE;
+    --card: #FAF8F3;
+    --ink: #1B2A35;
+    --ink-2: #465864;
+    --ink-3: #7C8B94;
+    --line: #DDD6C7;
+    --line-2: #CFC8B8;
+    --map: #E6EDEF;
+    --north: #C8452A;
+    --south: #2364A8;
+    --equator: #3D5A66;
+    --gold: #C8921F;
+    --gold-2: #F2B33D;
+    --accent: #C8452A;
+    --accent-soft: #F6E0D9;
+    --num: "Bahnschrift", "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 10% -12%, #F8F5EE 0%, rgba(248,245,238,0) 62%),
+      radial-gradient(900px 520px at 106% 112%, #DFE8E7 0%, rgba(223,232,231,0) 58%),
+      linear-gradient(165deg, #EFEBE1 0%, #E6E1D5 100%);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  svg text { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; }
+
+  /* ---------- 整体布局 ---------- */
+  .app {
+    width: 100%; max-width: 1480px; height: 100vh; margin: 0 auto;
+    padding: 14px 22px 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .topbar { flex: 0 0 auto; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: var(--ink);
+    display: grid; place-items: center; box-shadow: 0 7px 16px -9px rgba(27,42,53,.75);
+  }
+  .kicker { font-size: 10.5px; letter-spacing: .16em; color: var(--ink-3); font-weight: 700; }
+  h1 { margin: 1px 0 0; font-size: 23px; line-height: 1.15; letter-spacing: .01em; font-weight: 800; color: var(--ink); display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  h1 .sub { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .rule-chips { display: flex; gap: 8px; flex: 0 0 auto; }
+  .rule {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px;
+    background: rgba(250,248,243,.78); border: 1px solid var(--line); font-size: 12px; color: var(--ink-2); white-space: nowrap;
+  }
+  .rule i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  .rule b { color: var(--c); font-weight: 700; }
+  .layout { flex: 1 1 auto; min-height: 0; display: flex; gap: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 16px 34px -28px rgba(27,42,53,.55);
+  }
+  .map-card { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: 12px 12px 10px; }
+  .side { flex: 0 0 408px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+  /* ---------- 地图卡片 ---------- */
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 7px; flex: 0 0 auto; }
+  .card-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .card-title h2 { margin: 0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .muted { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drag-hint {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #8A5E0A; font-weight: 700;
+    white-space: nowrap; background: #FBF1DA; border: 1px solid #EDD9AE; height: 26px; padding: 0 10px; border-radius: 999px;
+  }
+  .drag-hint svg { flex: 0 0 auto; }
+  .map-wrap {
+    flex: 1 1 auto; min-height: 0; background: var(--map); border: 1px solid #C8D6DA;
+    border-radius: 14px; overflow: hidden; display: flex;
+  }
+  #mapSvg { width: 100%; height: 100%; display: block; touch-action: none; }
+  #mapSvg g { pointer-events: none; }
+  #mapSvg text { pointer-events: none; }
+  #mapSvg #knobHit { pointer-events: all; }
+  .map-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 4px 0; }
+  .legend { display: flex; align-items: center; gap: 14px; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+  .lg { display: inline-flex; align-items: center; gap: 5px; }
+  .lg svg { display: block; }
+  .sw-accent-stroke { stroke: var(--accent); }
+  .sw-accent-fill { fill: var(--accent); }
+  .foot-note { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+
+  /* ---------- 控制台 ---------- */
+  .control-card { padding: 12px 16px; flex: 0 0 auto; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .panel-head h2 { margin: 0; font-size: 14px; font-weight: 700; }
+  .panel-head span { font-size: 11px; color: var(--ink-3); }
+  .field { margin-top: 7px; }
+  .field-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .field-top label { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .output { font-family: var(--num); font-size: 15.5px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .tick-row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+  .presets { display: flex; gap: 6px; margin-top: 7px; }
+  .chip {
+    flex: 1 1 0; height: 25px; border-radius: 8px; border: 1px solid var(--line-2); background: #F3EFE5;
+    color: var(--ink-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .chip:hover { border-color: var(--ink-3); color: var(--ink); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #FFF9F2; }
+
+  input[type=range].range {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 2px 0 0;
+    background: transparent; cursor: pointer; display: block;
+  }
+  input[type=range].range:focus { outline: none; }
+  input[type=range].range::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px; background: var(--trk, #DAD4C6); border: 1px solid rgba(27,42,53,.16);
+  }
+  input[type=range].range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%;
+    background: #FFFDF8; border: 2px solid var(--ink); box-shadow: 0 2px 6px rgba(27,42,53,.3);
+  }
+  input[type=range].range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(27,42,53,.18), 0 2px 6px rgba(27,42,53,.3); }
+  input[type=range].range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--trk, #DAD4C6); }
+  input[type=range].range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #FFFDF8; border: 2px solid var(--ink); }
+  .lat-range { --trk: linear-gradient(90deg, #2364A8 0%, #7C9EC0 28%, #C9CDD0 50%, #D8957F 72%, #C8452A 100%); }
+  .speed-range { --trk: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--p, 37.5%), #DAD4C6 var(--p, 37.5%), #DAD4C6 100%); }
+
+  .btn-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px;
+    border-radius: 10px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid transparent; transition: transform .08s, background .15s, border-color .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--ink); color: #F7F3EA; }
+  .btn.primary:hover { background: #263B49; }
+  .btn.ghost { background: #F3EFE5; border-color: var(--line-2); color: var(--ink); }
+  .btn.ghost:hover { border-color: var(--ink-3); }
+  .heading-out { margin-left: auto; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .heading-out b { font-family: var(--num); font-size: 12.5px; color: var(--ink); font-weight: 700; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .tile { background: #F3EFE5; border: 1px solid #E4DDCE; border-radius: 11px; padding: 6px 10px 7px; min-width: 0; }
+  .tk { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+  .tf { font-size: 10px; color: var(--ink-3); font-weight: 500; }
+  .tdir { font-size: 10.5px; color: var(--accent); font-weight: 700; }
+  .tv { display: flex; align-items: baseline; gap: 4px; margin-top: 1px; white-space: nowrap; }
+  .tv .num { font-family: var(--num); font-size: 19px; font-weight: 700; letter-spacing: .01em; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .tu { font-size: 10.5px; color: var(--ink-3); font-weight: 600; }
+  .extra { margin-top: 8px; padding: 3px 0 3px 9px; border-left: 2px solid var(--accent); font-size: 11px; color: var(--ink-2); line-height: 1.4; }
+  .formula { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
+
+  /* ---------- 地球 / 河流小卡片 ---------- */
+  .facts-card { flex: 1 1 auto; min-height: 0; padding: 10px 12px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .facts-row { display: flex; gap: 10px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+  .mini { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .globe-mini { flex: 0 0 150px; }
+  .river-mini { flex: 1 1 auto; }
+  .mini-head { font-size: 12.5px; font-weight: 700; color: var(--ink); display: flex; align-items: baseline; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .mini-head span { font-size: 10px; font-weight: 500; color: var(--ink-3); }
+  .mini-head b { color: var(--accent); font-weight: 700; font-family: var(--num); }
+  .globe-svg { width: 142px; height: 160px; align-self: center; margin-top: 1px; display: block; }
+  .river-svg { width: 100%; max-width: 212px; height: auto; margin-top: 1px; display: block; align-self: center; }
+  .mini-cap { font-size: 10.5px; color: var(--ink-3); line-height: 1.45; text-align: center; }
+  .mini-cap.accent { color: var(--accent); font-weight: 700; font-size: 11.5px; margin-top: 2px; }
+  .vsep { width: 1px; background: var(--line); margin: 2px 0; flex: 0 0 1px; }
+  .facts-note { border-top: 1px dashed var(--line-2); padding-top: 7px; font-size: 11px; color: var(--ink-2); line-height: 1.5; flex: 0 0 auto; }
+  .facts-note b { display: inline-block; background: var(--ink); color: #F7F3EA; font-size: 10px; padding: 1px 6px; border-radius: 5px; margin-right: 6px; font-weight: 700; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26">
+          <circle cx="13" cy="13" r="8.6" fill="none" stroke="#F4EFE4" stroke-width="1.3" opacity=".55"/>
+          <ellipse cx="13" cy="13" rx="8.6" ry="3.2" fill="none" stroke="#F4EFE4" stroke-width="1.1" opacity=".5"/>
+          <path d="M13 4.4 V 21.6" stroke="#F4EFE4" stroke-width="1" opacity=".32"/>
+          <path d="M5.2 16.6 Q 12.6 21 20.2 15.2" fill="none" stroke="#F2B33D" stroke-width="1.9" stroke-linecap="round"/>
+          <polygon points="22.5,13.2 20.6,16.9 18.3,13.5" fill="#F2B33D"/>
+        </svg>
+      </div>
+      <div>
+        <div class="kicker">地理 / 物理 · 交互演示</div>
+        <h1>地转偏向力 <span class="sub">地球自转，让水平运动的物体悄悄拐弯</span></h1>
+      </div>
+    </div>
+    <div class="rule-chips" aria-label="核心规律">
+      <span class="rule" style="--c:#C8452A"><i></i>北半球 <b>向右偏</b></span>
+      <span class="rule" style="--c:#3D5A66"><i></i>赤道 <b>不偏转</b></span>
+      <span class="rule" style="--c:#2364A8"><i></i>南半球 <b>向左偏</b></span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card map-card">
+      <div class="card-head">
+        <div class="card-title">
+          <h2>本地水平面 · 俯视图</h2>
+          <span class="muted">520 km × 380 km ｜ 按真实地球自转角速度 Ω 计算 ｜ 本地切平面近似</span>
+        </div>
+        <div class="drag-hint">
+          <svg width="12" height="14" viewBox="0 0 16 18" aria-hidden="true"><path d="M4 1.5 L4 14.6 L7.5 11.4 L9.9 16.6 L12 15.7 L9.6 10.6 L14 10.6 Z" fill="currentColor"/></svg>
+          <span>拖动地图上的金色手柄改变航向</span>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <svg id="mapSvg" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="本地水平面俯视图：地转偏向力作用下的运动轨迹">
+          <defs>
+            <clipPath id="mapClip"><rect x="0" y="0" width="520" height="380" rx="12"/></clipPath>
+          </defs>
+          <g clip-path="url(#mapClip)">
+            <g id="gridLayer"></g>
+            <g id="ghostLayer"></g>
+            <g id="trajLayer"></g>
+            <g id="startLayer"></g>
+            <g id="handleLayer"></g>
+            <g id="ballLayer"></g>
+            <g id="annotLayer"></g>
+            <g id="bannerLayer"></g>
+          </g>
+        </svg>
+      </div>
+      <div class="map-foot">
+        <div class="legend">
+          <span class="lg">
+            <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 8 C 8 8, 14 2, 25 2" fill="none" class="sw-accent-stroke" stroke-width="2.4" stroke-linecap="round"/></svg>
+            实际轨迹
+          </span>
+          <span class="lg">
+            <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5 H25" stroke="#7F8E98" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round"/></svg>
+            无自转时的直线
+          </span>
+          <span class="lg">
+            <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5 H18" stroke="#1B2A35" stroke-width="1.8" stroke-linecap="round"/><path d="M16 1.5 L25 5 L16 8.5 Z" fill="#1B2A35"/></svg>
+            速度 v
+          </span>
+          <span class="lg">
+            <svg width="26" height="10" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5 H18" class="sw-accent-stroke" stroke-width="1.8" stroke-linecap="round"/><path d="M16 1.5 L25 5 L16 8.5 Z" class="sw-accent-fill"/></svg>
+            科氏加速度 a<sub>C</sub>
+          </span>
+        </div>
+        <div class="foot-note">地转偏向力始终垂直于运动方向：只改变方向，不改变速率</div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card control-card">
+        <div class="panel-head">
+          <h2>实验参数</h2>
+          <span>拖动滑块或地图手柄，画面实时重算</span>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="latRange">纬度 φ</label>
+            <output class="output" id="latOut" for="latRange">45°N</output>
+          </div>
+          <input id="latRange" class="range lat-range" type="range" min="-90" max="90" step="1" value="45" aria-label="纬度">
+          <div class="tick-row"><span>南纬 90°</span><span>赤道 0°</span><span>北纬 90°</span></div>
+          <div class="presets">
+            <button type="button" class="chip" data-lat="45">北纬 45°</button>
+            <button type="button" class="chip" data-lat="0">赤道 0°</button>
+            <button type="button" class="chip" data-lat="-45">南纬 45°</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="speedRange">初速度 v</label>
+            <output class="output" id="speedOut" for="speedRange">40 m/s</output>
+          </div>
+          <input id="speedRange" class="range speed-range" type="range" min="10" max="90" step="1" value="40" aria-label="初速度">
+          <div class="tick-row"><span>10 m/s</span><span>90 m/s</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="playBtn" aria-pressed="true">
+            <span id="playIconPause"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".8" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx=".8" fill="currentColor"/></svg></span>
+            <span id="playIconPlay" style="display:none"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.4 L10.6 6 L3 10.6 Z" fill="currentColor"/></svg></span>
+            <span id="playText">暂停</span>
+          </button>
+          <button type="button" class="btn ghost" id="replayBtn">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.8 7 A4.8 4.8 0 1 1 10.1 3.4"/><path d="M10.3 1.1 L10 3.8 L7.4 3.2"/></svg>
+            重播
+          </button>
+          <div class="heading-out">航向 <b id="headOut">正北 0°</b></div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile">
+            <div class="tk"><span>科氏参数 f</span><span class="tf">f = 2Ω·sinφ</span></div>
+            <div class="tv"><span class="num" id="fOut">1.031 × 10⁻⁴</span><span class="tu">s⁻¹</span></div>
+          </div>
+          <div class="tile">
+            <div class="tk"><span>偏转加速度 a</span><span class="tf">a = f·v</span></div>
+            <div class="tv"><span class="num" id="aOut">4.13 × 10⁻³</span><span class="tu">m/s²</span></div>
+          </div>
+          <div class="tile">
+            <div class="tk"><span>侧向偏移 Δ</span><span class="tdir" id="offDir">向右偏</span></div>
+            <div class="tv"><span class="num" id="offVal">0.0</span><span class="tu">km</span></div>
+          </div>
+          <div class="tile">
+            <div class="tk"><span>轨迹累计偏转</span><span class="tdir" id="turnDir">向右转</span></div>
+            <div class="tv"><span class="num" id="turnVal">0.0</span><span class="tu">°</span></div>
+          </div>
+        </div>
+
+        <div class="extra" id="extraOut">持续水平运动时轨迹为圆：半径 388 km ｜ 周期 16.9 h</div>
+        <div class="formula">
+          <span>a = 2Ω · v · sin φ</span>
+          <span>Ω = 7.29 × 10⁻⁵ rad/s</span>
+          <span>侧向偏移相对无自转直线</span>
+        </div>
+      </section>
+
+      <section class="card facts-card">
+        <div class="facts-row">
+          <div class="mini globe-mini">
+            <div class="mini-head">地球自转 <span>纬线 <b id="globeLat">45°N</b></span></div>
+            <svg id="globeSvg" class="globe-svg" viewBox="0 0 152 172" aria-hidden="true">
+              <defs>
+                <linearGradient id="globeGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#E5EFF6"/>
+                  <stop offset="1" stop-color="#BBD3E3"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="mini-cap">金色箭头：自转方向<br>自西向东，北极上方看逆时针</div>
+          </div>
+          <div class="vsep"></div>
+          <div class="mini river-mini">
+            <div class="mini-head">河流两岸 <span>俯视 · 面向下游</span></div>
+            <svg id="riverSvg" class="river-svg" viewBox="0 0 204 168" aria-hidden="true">
+              <defs>
+                <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#CDE2EE"/>
+                  <stop offset="0.5" stop-color="#B4D2E5"/>
+                  <stop offset="1" stop-color="#CDE2EE"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="mini-cap accent" id="riverCap">北半球：右岸侵蚀，左岸堆积</div>
+          </div>
+        </div>
+        <div class="facts-note"><b>判方向</b>面向运动方向：北半球向右手边偏，南半球向左手边偏；赤道不偏。</div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 1. 物理模型
+   *    本地切平面（f 平面）上的水平运动：
+   *      du/dt =  f·w      （u 向东速度，w 向北速度）
+   *      dw/dt = -f·u      f = 2Ω·sinφ
+   *    解析解为匀速圆周运动（惯性圆），半径 |v/f|，角速度 f（北半球顺时针）
+   * ============================================================ */
+  const OMEGA = 7.2921159e-5;          // 地球自转角速度 rad/s
+  const DEG = Math.PI / 180;
+  const ANIM_SECONDS = 5.0;            // 小球的“飞行”动画时长（真实秒）
+  const HOLD_SECONDS = 0.9;            // 飞离地图后的停顿
+  const X0 = 0;                        // 起点：本地平面坐标（米），x 向东、y 向北
+  const Y0 = -60000;
+  const BOUND = { xmin: -260000, xmax: 260000, ymin: -180000, ymax: 200000 };
+  const COLORS = {
+    ink: '#1B2A35', N: '#C8452A', S: '#2364A8', E: '#3D5A66',
+    Nsoft: '#F6E0D9', Ssoft: '#DCE8F5', Esoft: '#E0E8EA',
+    ghost: '#7F8E98', gold: '#C8921F', gold2: '#F2B33D', card: '#FAF8F3', map: '#E6EDEF'
+  };
+
+  const state = { lat: 45, v: 40, heading: 90, t: 0, playing: true };
+  const ui = { hemi: 'N', accent: COLORS.N };
+  let model = null;
+  let holdT = 0;
+
+  function analyticPos(x0, y0, v, theta0, f, t) {
+    if (Math.abs(f) < 1e-13) {
+      return { x: x0 + v * Math.cos(theta0) * t, y: y0 + v * Math.sin(theta0) * t };
+    }
+    const R = v / f;
+    return {
+      x: x0 + R * (Math.sin(theta0) - Math.sin(theta0 - f * t)),
+      y: y0 + R * (Math.cos(theta0 - f * t) - Math.cos(theta0))
+    };
+  }
+  function analyticVel(v, theta0, f, t) {
+    const th = theta0 - f * t;
+    return { u: v * Math.cos(th), w: v * Math.sin(th) };
+  }
+  // 新坐标系 x 东、y 北；相对初速度方向，向右为正的侧向偏移
+  function lateralOffset(dx, dy, theta0) {
+    return dx * Math.sin(theta0) - dy * Math.cos(theta0);
+  }
+  function insideMap(x, y) {
+    return x > BOUND.xmin && x < BOUND.xmax && y > BOUND.ymin && y < BOUND.ymax;
+  }
+
+  // 求小球第一次离开地图的时间；若一个周期内都在地图内，则是闭合惯性圆
+  function buildModel(st) {
+    const lat = st.lat, v = st.v, theta0 = st.heading * DEG;
+    const f = 2 * OMEGA * Math.sin(lat * DEG);
+    const hasF = Math.abs(f) > 1e-12;
+    const period = hasF ? (2 * Math.PI) / Math.abs(f) : Infinity;
+    const tMax = hasF ? period : 800000 / v;
+    const STEPS = 2400;
+    let prev = 0, tExit = null;
+    for (let i = 1; i <= STEPS; i++) {
+      const t = (tMax * i) / STEPS;
+      const p = analyticPos(X0, Y0, v, theta0, f, t);
+      if (!insideMap(p.x, p.y)) {
+        let lo = prev, hi = t;
+        for (let k = 0; k < 44; k++) {
+          const mid = (lo + hi) / 2;
+          const pm = analyticPos(X0, Y0, v, theta0, f, mid);
+          if (insideMap(pm.x, pm.y)) lo = mid; else hi = mid;
+        }
+        tExit = lo;
+        break;
+      }
+      prev = t;
+    }
+    let closed = false;
+    if (tExit === null) { closed = true; tExit = tMax; }
+    return {
+      f: f, hasF: hasF, theta0: theta0, v: v, lat: lat,
+      R: hasF ? v / Math.abs(f) : Infinity, period: period,
+      tExit: tExit, closed: closed
+    };
+  }
+
+  /* ============================================================
+   * 2. 工具函数
+   * ============================================================ */
+  const $ = function (id) { return document.getElementById(id); };
+  const SVG_NS = $('mapSvg').namespaceURI;
+  function svgEl(tag, attrs, parent) {
+    const e = document.createElementNS(SVG_NS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function setAttrs(e, attrs) { for (const k in attrs) e.setAttribute(k, attrs[k]); }
+
+  const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  function supNum(n) { return String(n).split('').map(function (c) { return SUP[c] || c; }).join(''); }
+  function fmtSci(x, sig) {
+    if (!isFinite(x) || Math.abs(x) < 1e-15) return '0';
+    const sign = x < 0 ? '−' : '';
+    const ax = Math.abs(x);
+    let e = Math.floor(Math.log10(ax));
+    let m = ax / Math.pow(10, e);
+    m = Number(m.toFixed(sig - 1));
+    if (m >= 10) { m /= 10; e += 1; }
+    return sign + m.toFixed(sig - 1) + ' × 10' + supNum(e);
+  }
+  function fmtDist(km) {
+    if (km >= 10000) return (km / 10000).toFixed(2) + ' 万 km';
+    if (km >= 1000) return Math.round(km).toLocaleString('en-US') + ' km';
+    return Math.round(km) + ' km';
+  }
+  function fmtPeriod(hours) {
+    if (hours >= 48) return (hours / 24).toFixed(1) + ' 天';
+    return hours.toFixed(1) + ' h';
+  }
+  function latShort(lat) {
+    if (lat > 0) return lat + '°N';
+    if (lat < 0) return (-lat) + '°S';
+    return '0°';
+  }
+  function hemiOf(lat) { return lat > 0 ? 'N' : lat < 0 ? 'S' : 'E'; }
+  function cleanText(s) { return String(s).replace(/[<>"\r\n]/g, ' '); }
+
+  function headingInfo(deg) {
+    const b = ((90 - deg) % 360 + 360) % 360;
+    const names = ['正北', '东北', '正东', '东南', '正南', '西南', '正西', '西北'];
+    const idx = Math.floor(((b + 22.5) % 360) / 45);
+    const shown = Math.round(b) % 360;
+    return { bearing: b, text: names[idx] + ' ' + shown + '°' };
+  }
+
+  function headPoints(tipX, tipY, ux, uy, len, halfW) {
+    const bx = tipX - ux * len, by = tipY - uy * len;
+    return tipX.toFixed(2) + ',' + tipY.toFixed(2) + ' ' +
+      (bx - uy * halfW).toFixed(2) + ',' + (by + ux * halfW).toFixed(2) + ' ' +
+      (bx + uy * halfW).toFixed(2) + ',' + (by - ux * halfW).toFixed(2);
+  }
+  // 在视图坐标里画一条从 (x1,y1) 指向 (x2,y2) 的箭头
+  function setArrow(lineEl, headEl, x1, y1, x2, y2, color, width) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (len < 1.5) { lineEl.setAttribute('opacity', 0); headEl.setAttribute('opacity', 0); return; }
+    const ux = dx / len, uy = dy / len;
+    const hl = Math.min(7.2, len * 0.5), hw = hl * 0.56;
+    const bx = x2 - ux * hl, by = y2 - uy * hl;
+    setAttrs(lineEl, { x1: x1.toFixed(2), y1: y1.toFixed(2), x2: bx.toFixed(2), y2: by.toFixed(2), stroke: color, 'stroke-width': width, opacity: 1 });
+    setAttrs(headEl, { points: headPoints(x2, y2, ux, uy, hl, hw), fill: color, opacity: 1 });
+  }
+
+  /* ============================================================
+   * 3. 地图 SVG 静态层
+   *    视图坐标 = 世界坐标(km) 平移：X = x + 260，Y = 200 - y
+   * ============================================================ */
+  let ghostLine, ghostDot, fullPath, travelPath;
+  let handleUnder, handleLine, knobPulse, knob, knobCore, knobHit, knobLabel;
+  let ballGlow, ball, vLine, vHead, vLabel, aLine, aHead, aLabel;
+  let bDot, bLine1, bLine2, bSuffix;
+
+  function buildMap() {
+    // 网格（每格 40 km）
+    const grid = $('gridLayer');
+    for (let x = -240; x <= 240; x += 40) {
+      const major = (x === 0);
+      svgEl('line', { x1: 260 + x, y1: 0, x2: 260 + x, y2: 380, stroke: major ? '#A6BCC4' : '#C9D8DC', 'stroke-width': major ? 0.9 : 0.6 }, grid);
+    }
+    for (let y = -160; y <= 200; y += 40) {
+      const major = (y === 0);
+      svgEl('line', { x1: 0, y1: 200 - y, x2: 520, y2: 200 - y, stroke: major ? '#A6BCC4' : '#C9D8DC', 'stroke-width': major ? 0.9 : 0.6 }, grid);
+    }
+
+    // 无自转对照：虚线 + 对照点
+    const gl = $('ghostLayer');
+    ghostLine = svgEl('line', { x1: 260, y1: 260, x2: 260, y2: 0, stroke: COLORS.ghost, 'stroke-width': 1.1, 'stroke-dasharray': '4 4', 'stroke-linecap': 'round' }, gl);
+    ghostDot = svgEl('circle', { cx: 260, cy: 260, r: 2.1, fill: COLORS.ghost, 'fill-opacity': 0.9, stroke: COLORS.card, 'stroke-width': 0.7 }, gl);
+
+    // 轨迹
+    const tl = $('trajLayer');
+    fullPath = svgEl('polyline', { fill: 'none', stroke: COLORS.N, 'stroke-width': 2.4, 'stroke-opacity': 0.42, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', points: '' }, tl);
+    travelPath = svgEl('polyline', { fill: 'none', stroke: COLORS.N, 'stroke-width': 2.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', points: '' }, tl);
+
+    // 起点
+    const sl = $('startLayer');
+    svgEl('circle', { cx: 260, cy: 260, r: 3.1, fill: COLORS.card, stroke: COLORS.ink, 'stroke-width': 1.2 }, sl);
+    svgEl('circle', { cx: 260, cy: 260, r: 1.05, fill: COLORS.ink }, sl);
+    const stLabel = svgEl('text', { x: 249, y: 278, 'text-anchor': 'end', 'font-size': 5.8, fill: '#5C6B75', 'paint-order': 'stroke', stroke: COLORS.map, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, sl);
+    stLabel.textContent = '起点';
+
+    // 航向手柄（金色，可拖动）
+    const hl = $('handleLayer');
+    handleUnder = svgEl('line', { stroke: COLORS.card, 'stroke-width': 3.8, 'stroke-linecap': 'round', 'stroke-opacity': 0.9 }, hl);
+    handleLine = svgEl('line', { stroke: COLORS.gold, 'stroke-width': 1.5, 'stroke-linecap': 'round' }, hl);
+    knobPulse = svgEl('circle', { cx: 260, cy: 214, r: 4.6, fill: 'none', stroke: '#E0A93B', 'stroke-width': 1.2 }, hl);
+    svgEl('animate', { attributeName: 'r', values: '4.6;11', dur: '1.9s', repeatCount: 'indefinite' }, knobPulse);
+    svgEl('animate', { attributeName: 'opacity', values: '0.85;0', dur: '1.9s', repeatCount: 'indefinite' }, knobPulse);
+    knob = svgEl('circle', { id: 'knob', cx: 260, cy: 214, r: 4.1, fill: COLORS.gold2, stroke: '#FFFFFF', 'stroke-width': 1.3 }, hl);
+    knobCore = svgEl('circle', { cx: 260, cy: 214, r: 1.2, fill: '#8A5E0A' }, hl);
+    knobLabel = svgEl('text', { x: 245, y: 216, 'text-anchor': 'middle', 'font-size': 5.6, fill: '#8A5E0A', 'font-weight': 700, 'paint-order': 'stroke', stroke: COLORS.map, 'stroke-width': 1.9, 'stroke-linejoin': 'round' }, hl);
+    knobLabel.textContent = '拖动';
+    knobHit = svgEl('circle', { id: 'knobHit', cx: 260, cy: 214, r: 18, fill: 'transparent', tabindex: 0, role: 'slider', 'aria-label': '航向：拖动或用左右方向键调整', 'aria-valuemin': 0, 'aria-valuemax': 360, 'aria-valuenow': 90, style: 'cursor: grab; touch-action: none; outline: none;' }, hl);
+
+    // 小球与箭头
+    const bl = $('ballLayer');
+    aLine = svgEl('line', { id: 'coriolisArrow', stroke: COLORS.N, 'stroke-width': 2.0, 'stroke-linecap': 'round', opacity: 0 }, bl);
+    aHead = svgEl('polygon', { fill: COLORS.N, opacity: 0 }, bl);
+    vLine = svgEl('line', { id: 'velocityArrow', stroke: COLORS.ink, 'stroke-width': 2.0, 'stroke-linecap': 'round' }, bl);
+    vHead = svgEl('polygon', { fill: COLORS.ink }, bl);
+    ballGlow = svgEl('circle', { r: 5.2, fill: COLORS.N, 'fill-opacity': 0.16 }, bl);
+    ball = svgEl('circle', { id: 'ballDot', r: 2.7, fill: COLORS.N, stroke: '#FFFFFF', 'stroke-width': 1.1 }, bl);
+    vLabel = svgEl('text', { 'font-size': 6, 'font-weight': 700, fill: COLORS.ink, 'text-anchor': 'middle', 'paint-order': 'stroke', stroke: COLORS.map, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, bl);
+    vLabel.textContent = 'v';
+    aLabel = svgEl('text', { 'font-size': 6, 'font-weight': 700, fill: COLORS.N, 'text-anchor': 'middle', 'paint-order': 'stroke', stroke: COLORS.map, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, bl);
+    const ts1 = svgEl('tspan', {}, aLabel); ts1.textContent = 'a';
+    const ts2 = svgEl('tspan', { 'font-size': 4.2, dy: '1.5' }, aLabel); ts2.textContent = 'C';
+
+    // 指北针、比例尺、注记
+    const an = $('annotLayer');
+    const comp = svgEl('g', { transform: 'translate(494 31)' }, an);
+    svgEl('circle', { cx: 0, cy: 0, r: 17, fill: COLORS.card, 'fill-opacity': 0.9, stroke: '#BCCBD0', 'stroke-width': 0.8 }, comp);
+    svgEl('line', { x1: 4, y1: 9, x2: 4, y2: -2, stroke: COLORS.ink, 'stroke-width': 1.4, 'stroke-linecap': 'round' }, comp);
+    svgEl('polygon', { points: '4,-9.2 -1,-0.5 9,-0.5', fill: COLORS.ink }, comp);
+    const cn = svgEl('text', { x: -4, y: 3, 'text-anchor': 'end', 'font-size': 7, 'font-weight': 700, fill: COLORS.ink }, comp);
+    cn.textContent = '北';
+
+    const sb = svgEl('g', { transform: 'translate(18 364)' }, an);
+    svgEl('rect', { x: -5, y: -16, width: 116, height: 22, rx: 5.5, fill: COLORS.card, 'fill-opacity': 0.86, stroke: '#D3DDDF', 'stroke-width': 0.6 }, sb);
+    svgEl('line', { x1: 0, y1: 1, x2: 100, y2: 1, stroke: COLORS.ink, 'stroke-width': 1.1 }, sb);
+    svgEl('line', { x1: 0, y1: -2.5, x2: 0, y2: 4.5, stroke: COLORS.ink, 'stroke-width': 1.1 }, sb);
+    svgEl('line', { x1: 50, y1: -1, x2: 50, y2: 3, stroke: COLORS.ink, 'stroke-width': 0.8 }, sb);
+    svgEl('line', { x1: 100, y1: -2.5, x2: 100, y2: 4.5, stroke: COLORS.ink, 'stroke-width': 1.1 }, sb);
+    const sbt = svgEl('text', { x: 50, y: -5, 'text-anchor': 'middle', 'font-size': 5.4, fill: '#465864' }, sb);
+    sbt.textContent = '100 km';
+
+    const note = svgEl('text', { x: 508, y: 373, 'text-anchor': 'end', 'font-size': 5.4, fill: '#66757E', 'paint-order': 'stroke', stroke: COLORS.map, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, an);
+    note.textContent = '俯视图 · 每格 40 km';
+
+    // 左上角状态横幅
+    const bn = $('bannerLayer');
+    svgEl('rect', { x: 10, y: 10, width: 142, height: 49, rx: 9, fill: COLORS.card, 'fill-opacity': 0.94, stroke: '#DED7C8', 'stroke-width': 0.8 }, bn);
+    bDot = svgEl('circle', { cx: 23, cy: 25, r: 2.7, fill: COLORS.N }, bn);
+    bLine1 = svgEl('text', { x: 31, y: 23, 'font-size': 6.2, fill: '#465864' }, bn);
+    bLine2 = svgEl('text', { id: 'bannerDir', x: 31, y: 43, 'font-size': 10, 'font-weight': 700, fill: COLORS.N }, bn);
+    bSuffix = svgEl('text', { x: 79, y: 43, 'font-size': 5.2, fill: '#7C8B94' }, bn);
+  }
+
+  /* ============================================================
+   * 4. 地球示意小图（斜视示意：纬线画成下凸的半椭圆，两极都在边上）
+   * ============================================================ */
+  const GLOBE = { cx: 76, cy: 94, R: 50, k: 12 };
+  let globeRing, globeRingHead, globeMark;
+  function globePt(g, latDeg, relLonDeg) {
+    const p = latDeg * DEG, l = relLonDeg * DEG;
+    return [
+      g.cx + g.R * Math.cos(p) * Math.sin(l),
+      g.cy - g.R * Math.sin(p) + g.k * Math.cos(p) * Math.cos(l)
+    ];
+  }
+  function globeRingD(g, latDeg, l0, l1, seg) {
+    let d = '';
+    for (let i = 0; i <= seg; i++) {
+      const l = l0 + (l1 - l0) * i / seg;
+      const pt = globePt(g, latDeg, l);
+      d += (i === 0 ? 'M' : 'L') + pt[0].toFixed(2) + ' ' + pt[1].toFixed(2);
+    }
+    return d;
+  }
+  function buildGlobe() {
+    const svg = $('globeSvg'), g = GLOBE;
+    // 地轴
+    svgEl('line', { x1: g.cx, y1: 12, x2: g.cx, y2: 160, stroke: '#8FA9BA', 'stroke-width': 0.85, 'stroke-dasharray': '2.2 2.2' }, svg);
+    // 绕地轴的自转向箭头（北极上方看逆时针：正面自左向右）
+    const rax = g.cx, ray = 27, rrx = 24, rry = 6.8;
+    svgEl('path', { d: 'M ' + (rax - rrx) + ' ' + ray + ' A ' + rrx + ' ' + rry + ' 0 0 0 ' + (rax + rrx) + ' ' + ray, fill: 'none', stroke: COLORS.gold, 'stroke-width': 2.0, 'stroke-linecap': 'round' }, svg);
+    svgEl('polygon', { points: (rax + rrx - 0.3).toFixed(2) + ',' + (ray - 0.2).toFixed(2) + ' ' + (rax + rrx - 4.6).toFixed(2) + ',' + (ray + 3.8).toFixed(2) + ' ' + (rax + rrx - 5.8).toFixed(2) + ',' + (ray - 2.8).toFixed(2), fill: COLORS.gold }, svg);
+    // 球体
+    svgEl('circle', { cx: g.cx, cy: g.cy, r: g.R, fill: 'url(#globeGrad)', stroke: '#8FA9BA', 'stroke-width': 1.1 }, svg);
+    // 经纬网
+    const grid = svgEl('g', {}, svg);
+    for (const lat of [-60, -30, 0, 30, 60]) {
+      svgEl('path', { d: globeRingD(g, lat, -90, 90, 36), fill: 'none', stroke: lat === 0 ? '#7897AE' : '#A3BCCD', 'stroke-width': lat === 0 ? 0.8 : 0.5, opacity: lat === 0 ? 0.95 : 0.85 }, grid);
+    }
+    for (const lon of [-60, -30, 0, 30, 60]) {
+      let d = '';
+      for (let i = 0; i <= 36; i++) {
+        const la = -90 + 180 * i / 36;
+        const pt = globePt(g, la, lon);
+        d += (i === 0 ? 'M' : 'L') + pt[0].toFixed(2) + ' ' + pt[1].toFixed(2);
+      }
+      svgEl('path', { d: d, fill: 'none', stroke: '#A3BCCD', 'stroke-width': 0.5, opacity: 0.85 }, grid);
+    }
+    // 当前纬线（动态）
+    globeRing = svgEl('path', { id: 'globeRing', fill: 'none', stroke: COLORS.N, 'stroke-width': 2.0, 'stroke-linecap': 'round' }, svg);
+    globeRingHead = svgEl('polygon', { id: 'globeRingHead', fill: COLORS.N }, svg);
+    // 位置标记
+    globeMark = svgEl('circle', { id: 'globeMark', cx: g.cx, cy: g.cy, r: 3.3, fill: COLORS.N, stroke: '#FFFFFF', 'stroke-width': 1.2 }, svg);
+    // 极标
+    const t1 = svgEl('text', { x: 103, y: 29, 'font-size': 5.2, fill: '#5C6B75' }, svg); t1.textContent = '北极';
+    const t2 = svgEl('text', { x: 81, y: 157.5, 'font-size': 5.2, fill: '#5C6B75' }, svg); t2.textContent = '南极';
+  }
+  function updateGlobe(hemi, accent, lat) {
+    const g = GLOBE;
+    globeRing.setAttribute('stroke', accent);
+    globeRingHead.setAttribute('fill', accent);
+    globeMark.setAttribute('fill', accent);
+    if (Math.abs(lat) >= 89.5) {
+      globeRing.setAttribute('d', '');
+      globeRingHead.setAttribute('points', '');
+      const pole = globePt(g, lat > 0 ? 90 : -90, 0);
+      globeMark.setAttribute('cx', pole[0].toFixed(2));
+      globeMark.setAttribute('cy', pole[1].toFixed(2));
+    } else {
+      globeRing.setAttribute('d', globeRingD(g, lat, -90, 90, 40));
+      if (Math.abs(lat) > 80) {
+        globeRingHead.setAttribute('points', '');
+      } else {
+        const pA = globePt(g, lat, 30), pB = globePt(g, lat, 42);
+        const dx = pB[0] - pA[0], dy = pB[1] - pA[1];
+        const len = Math.hypot(dx, dy) || 1;
+        globeRingHead.setAttribute('points', headPoints(pB[0], pB[1], dx / len, dy / len, 5, 2.3));
+      }
+      const mk = globePt(g, lat, 0);
+      globeMark.setAttribute('cx', mk[0].toFixed(2));
+      globeMark.setAttribute('cy', mk[1].toFixed(2));
+    }
+    $('globeLat').textContent = lat === 0 ? '0°' : latShort(lat);
+  }
+
+  /* ============================================================
+   * 5. 河流两岸俯视示意（水流向上，面向下游：图左=左岸，图右=右岸）
+   * ============================================================ */
+  let erodeLine, depositG, bendPath, bendHead, leftStatus, rightStatus;
+  function buildRiver() {
+    const svg = $('riverSvg');
+    svgEl('rect', { x: 0.5, y: 0.5, width: 203, height: 167, rx: 10, fill: '#F3EEE3', stroke: '#E2D9C6', 'stroke-width': 1 }, svg);
+    // 河道（x 84..120）
+    svgEl('rect', { x: 84, y: 6, width: 36, height: 156, rx: 5, fill: 'url(#riverGrad)', stroke: '#7FA2B8', 'stroke-width': 1 }, svg);
+    // 水流方向箭头
+    const flow = svgEl('g', { stroke: '#3B6C8C', 'stroke-width': 1.8, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.85 }, svg);
+    for (const y of [150, 132]) {
+      svgEl('path', { d: 'M 97 ' + (y + 4) + ' L 102 ' + (y - 3) + ' L 107 ' + (y + 4) }, flow);
+    }
+    // 堆积岸条带（动态位置）
+    depositG = svgEl('g', {}, svg);
+    svgEl('rect', { x: 76, y: 16, width: 8, height: 140, rx: 2.5, fill: '#E6D2A6' }, depositG);
+    for (const y of [38, 68, 98, 128]) svgEl('circle', { cx: 80, cy: y, r: 1.0, fill: '#B48F4C' }, depositG);
+    // 岸线
+    svgEl('line', { x1: 84, y1: 6, x2: 84, y2: 162, stroke: '#7FA2B8', 'stroke-width': 1 }, svg);
+    svgEl('line', { x1: 120, y1: 6, x2: 120, y2: 162, stroke: '#7FA2B8', 'stroke-width': 1 }, svg);
+    // 侵蚀岸加粗线（动态）
+    erodeLine = svgEl('line', { x1: 120, y1: 14, x2: 120, y2: 154, stroke: COLORS.N, 'stroke-width': 3.2, 'stroke-linecap': 'round' }, svg);
+    // 水流偏转箭头（动态）
+    bendPath = svgEl('path', { fill: 'none', stroke: COLORS.N, 'stroke-width': 2.0, 'stroke-linecap': 'round' }, svg);
+    bendHead = svgEl('polygon', { fill: COLORS.N }, svg);
+    // 岸名与状态
+    const l1 = svgEl('text', { x: 34, y: 60, 'text-anchor': 'middle', 'font-size': 9.2, 'font-weight': 700, fill: COLORS.ink }, svg); l1.textContent = '左岸';
+    const r1 = svgEl('text', { x: 170, y: 60, 'text-anchor': 'middle', 'font-size': 9.2, 'font-weight': 700, fill: COLORS.ink }, svg); r1.textContent = '右岸';
+    leftStatus = svgEl('text', { x: 34, y: 77, 'text-anchor': 'middle', 'font-size': 8.2, 'font-weight': 700 }, svg);
+    rightStatus = svgEl('text', { x: 170, y: 77, 'text-anchor': 'middle', 'font-size': 8.2, 'font-weight': 700 }, svg);
+  }
+  function setBendArrow(ax, ay, cxp, cyp, bx, by, color) {
+    bendPath.setAttribute('d', 'M ' + ax + ' ' + ay + ' Q ' + cxp + ' ' + cyp + ' ' + bx + ' ' + by);
+    bendPath.setAttribute('stroke', color);
+    bendHead.setAttribute('fill', color);
+    let tx = bx - cxp, ty = by - cyp;
+    const len = Math.hypot(tx, ty) || 1;
+    tx /= len; ty /= len;
+    bendHead.setAttribute('points', headPoints(bx, by, tx, ty, 6, 2.7));
+  }
+  function updateRiver(hemi, accent) {
+    if (hemi === 'N') {
+      erodeLine.setAttribute('x1', 120); erodeLine.setAttribute('x2', 120);
+      erodeLine.setAttribute('stroke', accent); erodeLine.setAttribute('opacity', 1);
+      depositG.setAttribute('transform', 'translate(0,0)'); depositG.setAttribute('opacity', 1);
+      leftStatus.textContent = '堆积'; leftStatus.setAttribute('fill', '#9A7A3C');
+      rightStatus.textContent = '侵蚀'; rightStatus.setAttribute('fill', accent);
+      setBendArrow(102, 102, 102, 80, 114, 62, accent);
+      $('riverCap').textContent = '北半球：右岸侵蚀，左岸堆积';
+    } else if (hemi === 'S') {
+      erodeLine.setAttribute('x1', 84); erodeLine.setAttribute('x2', 84);
+      erodeLine.setAttribute('stroke', accent); erodeLine.setAttribute('opacity', 1);
+      depositG.setAttribute('transform', 'translate(44,0)'); depositG.setAttribute('opacity', 1);
+      leftStatus.textContent = '侵蚀'; leftStatus.setAttribute('fill', accent);
+      rightStatus.textContent = '堆积'; rightStatus.setAttribute('fill', '#9A7A3C');
+      setBendArrow(102, 102, 102, 80, 90, 62, accent);
+      $('riverCap').textContent = '南半球：左岸侵蚀，右岸堆积';
+    } else {
+      erodeLine.setAttribute('opacity', 0);
+      depositG.setAttribute('opacity', 0);
+      leftStatus.textContent = '相当'; leftStatus.setAttribute('fill', '#5C6B75');
+      rightStatus.textContent = '相当'; rightStatus.setAttribute('fill', '#5C6B75');
+      setBendArrow(102, 102, 102, 82, 102, 62, accent);
+      $('riverCap').textContent = '赤道：f = 0，两岸侵蚀程度相当';
+    }
+  }
+
+  /* ============================================================
+   * 6. 参数变化时：重算模型 + 更新静态读数/小图
+   * ============================================================ */
+  const latRange = $('latRange'), speedRange = $('speedRange');
+
+  function updateMapStatic(hemi, accent) {
+    const st = state, m = model, th = m.theta0;
+    fullPath.setAttribute('stroke', accent);
+    travelPath.setAttribute('stroke', accent);
+    ballGlow.setAttribute('fill', accent);
+    ball.setAttribute('fill', accent);
+    aLabel.setAttribute('fill', accent);
+
+    // 完整轨迹（淡色预览）
+    const N = 220;
+    let pts = '';
+    for (let i = 0; i <= N; i++) {
+      const p = analyticPos(X0, Y0, st.v, th, m.f, m.tExit * i / N);
+      pts += (i ? ' ' : '') + (260 + p.x / 1000).toFixed(2) + ',' + (200 - p.y / 1000).toFixed(2);
+    }
+    fullPath.setAttribute('points', pts);
+
+    // 无自转时的直线（终点取同一时刻 tExit）
+    const ge = analyticPos(X0, Y0, st.v, th, 0, m.tExit);
+    setAttrs(ghostLine, {
+      x1: 260, y1: 260,
+      x2: (260 + ge.x / 1000).toFixed(2), y2: (200 - ge.y / 1000).toFixed(2)
+    });
+
+    // 方向手柄
+    const c = Math.cos(th), s = Math.sin(th);
+    const kx = 260 + c * 46, ky = 260 - s * 46;
+    setAttrs(handleUnder, { x1: 260, y1: 260, x2: kx.toFixed(2), y2: ky.toFixed(2) });
+    setAttrs(handleLine, { x1: 260, y1: 260, x2: kx.toFixed(2), y2: ky.toFixed(2) });
+    setAttrs(knobPulse, { cx: kx.toFixed(2), cy: ky.toFixed(2) });
+    setAttrs(knob, { cx: kx.toFixed(2), cy: ky.toFixed(2) });
+    setAttrs(knobCore, { cx: kx.toFixed(2), cy: ky.toFixed(2) });
+    setAttrs(knobHit, { cx: kx.toFixed(2), cy: ky.toFixed(2), 'aria-valuenow': Math.round(st.heading) });
+    const lx = kx - s * 15.5, ly = ky - c * 15.5;   // 手柄左侧法线方向 15.5 km
+    setAttrs(knobLabel, { x: lx.toFixed(2), y: (ly + 2).toFixed(2) });
+
+    // 状态横幅
+    bDot.setAttribute('fill', accent);
+    bLine2.setAttribute('fill', accent);
+    if (hemi === 'N') {
+      bLine1.textContent = '北半球 · 北纬 ' + st.lat + '°';
+      bLine2.textContent = '向右偏转';
+      bSuffix.textContent = '面向运动方向';
+    } else if (hemi === 'S') {
+      bLine1.textContent = '南半球 · 南纬 ' + (-st.lat) + '°';
+      bLine2.textContent = '向左偏转';
+      bSuffix.textContent = '面向运动方向';
+    } else {
+      bLine1.textContent = '赤道 · 纬度 0°';
+      bLine2.textContent = '不发生偏转';
+      bSuffix.textContent = 'f = 0，无科氏力';
+    }
+    bSuffix.setAttribute('x', (31 + bLine2.textContent.length * 10 + 6).toFixed(1));
+  }
+
+  function rebuild() {
+    const st = state;
+    const hemi = hemiOf(st.lat);
+    const accent = COLORS[hemi];
+    ui.hemi = hemi;
+    ui.accent = accent;
+    model = buildModel(st);
+
+    document.documentElement.style.setProperty('--accent', accent);
+    document.documentElement.style.setProperty('--accent-soft', COLORS[hemi + 'soft'] || '#E0E8EA');
+
+    // 控制台读数
+    $('latOut').textContent = st.lat === 0 ? '0° 赤道' : latShort(st.lat);
+    $('speedOut').textContent = st.v + ' m/s';
+    const chips = document.querySelectorAll('.chip');
+    for (let i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('active', Number(chips[i].dataset.lat) === st.lat);
+    }
+    speedRange.style.setProperty('--p', (((st.v - 10) / 80) * 100).toFixed(1) + '%');
+    $('headOut').textContent = headingInfo(st.heading).text;
+    if (Number(latRange.value) !== st.lat) latRange.value = st.lat;
+
+    const f = model.f;
+    $('fOut').textContent = Math.abs(f) < 1e-12 ? '0' : fmtSci(f, 4);
+    const aMag = Math.abs(f) * st.v;
+    $('aOut').textContent = aMag < 1e-12 ? '0' : fmtSci(aMag, 3);
+    if (hemi === 'E') {
+      $('offDir').textContent = '不偏转';
+      $('turnDir').textContent = '不转向';
+      $('extraOut').textContent = 'f = 0：没有地转偏向力，轨迹保持直线';
+    } else {
+      $('offDir').textContent = hemi === 'N' ? '向右偏' : '向左偏';
+      $('turnDir').textContent = hemi === 'N' ? '向右转' : '向左转';
+      $('extraOut').textContent = '持续水平运动时轨迹为圆：半径 ' + fmtDist(model.R / 1000) + ' ｜ 周期 ' + fmtPeriod(model.period / 3600);
+    }
+
+    updateMapStatic(hemi, accent);
+    updateGlobe(hemi, accent, st.lat);
+    updateRiver(hemi, accent);
+  }
+
+  /* ============================================================
+   * 7. 每帧：小球、轨迹、箭头与实时读数
+   * ============================================================ */
+  function renderDynamic() {
+    const st = state, m = model;
+    if (!m) return;
+    const accent = ui.accent;
+    const t = Math.max(0, Math.min(st.t, m.tExit));
+
+    // 已走过的轨迹
+    if (t <= 0) {
+      travelPath.setAttribute('points', '');
+    } else {
+      const NSEG = 140;
+      let pts = '';
+      for (let i = 0; i <= NSEG; i++) {
+        const p = analyticPos(X0, Y0, st.v, m.theta0, m.f, t * i / NSEG);
+        pts += (i ? ' ' : '') + (260 + p.x / 1000).toFixed(2) + ',' + (200 - p.y / 1000).toFixed(2);
+      }
+      travelPath.setAttribute('points', pts);
+    }
+
+    // 无自转对照点（与小球同一时刻）
+    const gp = analyticPos(X0, Y0, st.v, m.theta0, 0, t);
+    const gIn = insideMap(gp.x, gp.y);
+    ghostDot.setAttribute('opacity', gIn ? 1 : 0);
+    if (gIn) {
+      ghostDot.setAttribute('cx', (260 + gp.x / 1000).toFixed(2));
+      ghostDot.setAttribute('cy', (200 - gp.y / 1000).toFixed(2));
+    }
+
+    // 小球
+    const p = analyticPos(X0, Y0, st.v, m.theta0, m.f, t);
+    const bX = 260 + p.x / 1000, bY = 200 - p.y / 1000;
+    setAttrs(ballGlow, { cx: bX.toFixed(2), cy: bY.toFixed(2) });
+    setAttrs(ball, { cx: bX.toFixed(2), cy: bY.toFixed(2) });
+
+    // 速度箭头（视图坐标 y 向下，故竖向分量取反）
+    const vel = analyticVel(st.v, m.theta0, m.f, t);
+    const vMag = Math.hypot(vel.u, vel.w) || 1;
+    const vux = vel.u / vMag, vuy = -vel.w / vMag;
+    const Lv = 24 + 0.3 * st.v;
+    const s0 = 4.6;
+    setArrow(vLine, vHead, bX + vux * s0, bY + vuy * s0, bX + vux * (s0 + Lv), bY + vuy * (s0 + Lv), COLORS.ink, 2.0);
+    setAttrs(vLabel, {
+      x: (bX + vux * (s0 + Lv + 6) - vuy * 2.6).toFixed(2),
+      y: (bY + vuy * (s0 + Lv + 6) + vux * 2.6 + 2.2).toFixed(2)
+    });
+
+    // 科氏加速度箭头：北半球指向运动方向右侧，南半球指向左侧
+    if (m.hasF) {
+      const sgn = m.f > 0 ? 1 : -1;
+      const aWx = sgn * vel.w / vMag, aWy = -sgn * vel.u / vMag;   // 世界坐标
+      const aux = aWx, auy = -aWy;                                 // 视图坐标
+      const La = 38 * Math.abs(Math.sin(st.lat * DEG));
+      if (La > 4) {
+        setArrow(aLine, aHead, bX + aux * s0, bY + auy * s0, bX + aux * (s0 + La), bY + auy * (s0 + La), accent, 2.0);
+        setAttrs(aLabel, {
+          x: (bX + aux * (s0 + La + 7.5) - auy * 3).toFixed(2),
+          y: (bY + auy * (s0 + La + 7.5) + aux * 3 + 2.2).toFixed(2)
+        });
+        aLine.setAttribute('opacity', 1); aHead.setAttribute('opacity', 1); aLabel.setAttribute('opacity', 1);
+      } else {
+        aLine.setAttribute('opacity', 0); aHead.setAttribute('opacity', 0); aLabel.setAttribute('opacity', 0);
+      }
+    } else {
+      aLine.setAttribute('opacity', 0); aHead.setAttribute('opacity', 0); aLabel.setAttribute('opacity', 0);
+    }
+
+    // 实时读数
+    const offKm = lateralOffset(p.x - X0, p.y - Y0, m.theta0) / 1000;
+    $('offVal').textContent = Math.abs(offKm).toFixed(1);
+    const turnDeg = (m.f * t) / DEG;      // 右转为正，解析上等于 f·t
+    $('turnVal').textContent = Math.abs(turnDeg).toFixed(1);
+  }
+
+  /* ============================================================
+   * 8. 动画循环与交互
+   * ============================================================ */
+  let lastTs = 0;
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (!(dt >= 0)) dt = 0;
+    if (dt > 0.1) dt = 0.1;
+    if (state.playing && model) {
+      if (holdT > 0) {
+        holdT -= dt;
+        if (holdT <= 0) { state.t = 0; holdT = 0; }
+      } else {
+        state.t += dt * (model.tExit / ANIM_SECONDS);
+        if (model.closed) {
+          if (state.t >= model.tExit) state.t = state.t % model.tExit;
+        } else if (state.t >= model.tExit) {
+          state.t = model.tExit;
+          holdT = HOLD_SECONDS;
+        }
+      }
+    }
+    renderDynamic();
+    requestAnimationFrame(frame);
+  }
+
+  function onParamChange() {
+    holdT = 0;
+    rebuild();
+    state.t = state.playing ? 0 : model.tExit * 0.62;
+    renderDynamic();
+    runVerify();
+  }
+
+  function updatePlayBtn() {
+    const playing = state.playing;
+    $('playIconPause').style.display = playing ? '' : 'none';
+    $('playIconPlay').style.display = playing ? 'none' : '';
+    $('playText').textContent = playing ? '暂停' : '继续';
+    $('playBtn').setAttribute('aria-pressed', playing ? 'true' : 'false');
+  }
+
+  function bindEvents() {
+    latRange.addEventListener('input', function () {
+      state.lat = Number(latRange.value);
+      onParamChange();
+    });
+    speedRange.addEventListener('input', function () {
+      state.v = Number(speedRange.value);
+      onParamChange();
+    });
+    const chips = document.querySelectorAll('.chip');
+    for (let i = 0; i < chips.length; i++) {
+      chips[i].addEventListener('click', function () {
+        state.lat = Number(chips[i].dataset.lat);
+        latRange.value = state.lat;
+        onParamChange();
+      });
+    }
+    $('playBtn').addEventListener('click', function () {
+      state.playing = !state.playing;
+      lastTs = 0;
+      updatePlayBtn();
+    });
+    $('replayBtn').addEventListener('click', function () {
+      state.t = 0;
+      holdT = 0;
+      state.playing = true;
+      lastTs = 0;
+      updatePlayBtn();
+      renderDynamic();
+    });
+
+    // 拖动金色手柄改变航向
+    let dragging = false;
+    function pointerWorld(e) {
+      const pt = mapSvg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const ctm = mapSvg.getScreenCTM();
+      if (!ctm) return null;
+      const sp = pt.matrixTransform(ctm.inverse());
+      return { x: sp.x - 260, y: 200 - sp.y };   // 世界坐标 km
+    }
+    knobHit.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      dragging = true;
+      try { knobHit.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      knobHit.style.cursor = 'grabbing';
+    });
+    knobHit.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      const w = pointerWorld(e);
+      if (!w) return;
+      const dx = w.x - 0, dy = w.y - (Y0 / 1000);
+      if (Math.hypot(dx, dy) < 4) return;
+      let deg = Math.atan2(dy, dx) / DEG;
+      deg = ((deg % 360) + 360) % 360;
+      state.heading = deg;
+      onParamChange();
+    });
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      knobHit.style.cursor = 'grab';
+      try { knobHit.releasePointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    }
+    knobHit.addEventListener('pointerup', endDrag);
+    knobHit.addEventListener('pointercancel', endDrag);
+    knobHit.addEventListener('keydown', function (e) {
+      let delta = 0;
+      if (e.key === 'ArrowLeft') delta = 5;
+      else if (e.key === 'ArrowRight') delta = -5;
+      if (delta) {
+        e.preventDefault();
+        state.heading = ((state.heading + delta) % 360 + 360) % 360;
+        onParamChange();
+      }
+    });
+  }
+  const mapSvg = $('mapSvg');
+
+  /* ============================================================
+   * 9. 自检契约：数值计算 + 画面一致性
+   * ============================================================ */
+  // 用四阶龙格-库塔积分水平运动方程，与解析解对照
+  function rk4Probe(latDeg, v, headingDeg, tEnd, steps) {
+    const f = 2 * OMEGA * Math.sin(latDeg * DEG);
+    const th = headingDeg * DEG;
+    let x = X0, y = Y0;
+    let u = v * Math.cos(th), w = v * Math.sin(th);
+    const h = tEnd / steps;
+    for (let i = 0; i < steps; i++) {
+      const k1x = u, k1y = w, k1u = f * w, k1w = -f * u;
+      const u2 = u + 0.5 * h * k1u, w2 = w + 0.5 * h * k1w;
+      const k2x = u2, k2y = w2, k2u = f * w2, k2w = -f * u2;
+      const u3 = u + 0.5 * h * k2u, w3 = w + 0.5 * h * k2w;
+      const k3x = u3, k3y = w3, k3u = f * w3, k3w = -f * u3;
+      const u4 = u + h * k3u, w4 = w + h * k3w;
+      const k4x = u4, k4y = w4, k4u = f * w4, k4w = -f * u4;
+      x += (h / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+      y += (h / 6) * (k1y + 2 * k2y + 2 * k3y + k4y);
+      u += (h / 6) * (k1u + 2 * k2u + 2 * k3u + k4u);
+      w += (h / 6) * (k1w + 2 * k2w + 2 * k3w + k4w);
+    }
+    const p = analyticPos(X0, Y0, v, th, f, tEnd);
+    return {
+      dx: x - X0, dy: y - Y0,
+      off: lateralOffset(x - X0, y - Y0, th),
+      offAnalytic: lateralOffset(p.x - X0, p.y - Y0, th),
+      speedEnd: Math.hypot(u, w)
+    };
+  }
+
+  window.__CONSTRAINTS__ = [
+    {
+      name: '北半球向右偏',
+      detail: '45°N、40 m/s 向北运动 3600 s：RK4 数值积分侧向偏移为正（向右），且与解析解一致',
+      check: function () {
+        const r = rk4Probe(45, 40, 90, 3600, 720);
+        const ok = r.off > 10000 && Math.abs(r.off - r.offAnalytic) < 1e-3 && Math.abs(r.speedEnd - 40) < 1e-6;
+        this.detail = '45°N 向北 3600 s：RK4 侧向偏移 ' + (r.off / 1000).toFixed(2) + ' km（向右），解析解 ' + (r.offAnalytic / 1000).toFixed(2) + ' km';
+        return ok;
+      }
+    },
+    {
+      name: '南半球向左偏',
+      detail: '45°S、40 m/s 向北运动 3600 s：RK4 数值积分侧向偏移为负（向左），且与解析解一致',
+      check: function () {
+        const r = rk4Probe(-45, 40, 90, 3600, 720);
+        const ok = r.off < -10000 && Math.abs(r.off - r.offAnalytic) < 1e-3 && Math.abs(r.speedEnd - 40) < 1e-6;
+        this.detail = '45°S 向北 3600 s：RK4 侧向偏移 ' + (r.off / 1000).toFixed(2) + ' km（向左），解析解 ' + (r.offAnalytic / 1000).toFixed(2) + ' km';
+        return ok;
+      }
+    },
+    {
+      name: '赤道不偏',
+      detail: '0° 时 f = 0，向北运动 3600 s 后侧向偏移为 0，速率不变',
+      check: function () {
+        const r = rk4Probe(0, 40, 90, 3600, 720);
+        const f0 = 2 * OMEGA * Math.sin(0);
+        const ok = Math.abs(r.off) < 1e-6 && Math.abs(r.offAnalytic) < 1e-9 && Math.abs(f0) < 1e-15 && Math.abs(r.speedEnd - 40) < 1e-6;
+        this.detail = '赤道 0° 向北 3600 s：侧向偏移 ' + (Math.abs(r.off) / 1000).toFixed(4) + ' km，f = 0';
+        return ok;
+      }
+    },
+    {
+      name: '科氏力垂直于速度不改变速率',
+      detail: '45°N、v = 40 m/s：a 与 v 点积为 0，大小等于 f·v，全程速率恒为 40 m/s',
+      check: function () {
+        const f = 2 * OMEGA * Math.sin(45 * DEG);
+        let maxSpeedErr = 0, maxDot = 0, maxMagErr = 0;
+        for (let t = 0; t <= 7200; t += 300) {
+          const vel = analyticVel(40, Math.PI / 2, f, t);
+          const ax = f * vel.w, ay = -f * vel.u;
+          maxSpeedErr = Math.max(maxSpeedErr, Math.abs(Math.hypot(vel.u, vel.w) - 40));
+          maxDot = Math.max(maxDot, Math.abs(ax * vel.u + ay * vel.w));
+          maxMagErr = Math.max(maxMagErr, Math.abs(Math.hypot(ax, ay) - Math.abs(f) * 40));
+        }
+        const ok = maxSpeedErr < 1e-9 && maxDot < 1e-9 && maxMagErr < 1e-9;
+        this.detail = '沿 7200 s 轨迹每隔 300 s 检查：速率误差 ' + maxSpeedErr.toExponential(1) + ' m/s，a 与 v 点积 ' + maxDot.toExponential(1) + '，|a| 与 |f|·v 一致';
+        return ok;
+      }
+    },
+    {
+      name: '科氏参数随纬度变化',
+      detail: 'f = 2Ω·sinφ：f(0) = 0，f(30°) = 7.292e-5，f(90°) = 1.458e-4 s⁻¹，f(−45°) = −f(45°)',
+      check: function () {
+        const fOf = function (d) { return 2 * OMEGA * Math.sin(d * DEG); };
+        const f30 = fOf(30), f45 = fOf(45), f60 = fOf(60), f90 = fOf(90);
+        const ok = Math.abs(fOf(0)) < 1e-15 &&
+          Math.abs(f30 - OMEGA) < 1e-12 &&
+          Math.abs(fOf(-45) + f45) < 1e-15 &&
+          Math.abs(f45) < Math.abs(f60) && Math.abs(f60) < Math.abs(f90) &&
+          Math.abs(f90 - 2 * OMEGA) < 1e-12;
+        this.detail = 'f(30°) = ' + fmtSci(f30, 4) + ' s⁻¹，f(90°) = ' + fmtSci(f90, 4) + ' s⁻¹，f(−45°) = ' + fmtSci(fOf(-45), 4) + ' s⁻¹';
+        return ok;
+      }
+    },
+    {
+      name: '当前模型与物理一致',
+      detail: '当前纬度：轨迹半程侧向偏移方向与半球一致（北正南负、赤道为 0），模型 f 等于 2Ω·sinφ，并与 RK4 数值解吻合',
+      check: function (st) {
+        const m = buildModel(st);
+        const th = st.heading * DEG;
+        const tProbe = m.tExit * 0.5;
+        const p = analyticPos(X0, Y0, st.v, th, m.f, tProbe);
+        const off = lateralOffset(p.x - X0, p.y - Y0, th);
+        let dirOk;
+        if (st.lat > 0) dirOk = off > 0; else if (st.lat < 0) dirOk = off < 0; else dirOk = Math.abs(off) < 1e-6;
+        const rk = rk4Probe(st.lat, st.v, st.heading, tProbe, 480);
+        const match = Math.abs(off - lateralOffset(rk.dx, rk.dy, th)) < 1e-2;
+        const fOk = Math.abs(m.f - 2 * OMEGA * Math.sin(st.lat * DEG)) < 1e-12;
+        const dirWord = off > 0 ? '向右 ' : off < 0 ? '向左 ' : '不偏转 ';
+        this.detail = '当前 ' + (st.lat === 0 ? '赤道 0°' : latShort(st.lat)) + '：半程侧向偏移 ' + dirWord + (Math.abs(off) / 1000).toFixed(1) + ' km，与 RK4 数值解' + (match ? '吻合' : '不符');
+        return dirOk && match && fOk;
+      }
+    },
+    {
+      name: '画面读数与规律一致',
+      detail: '横幅、河流卡片与 f 读数随当前纬度切换：北半球显示向右/右岸侵蚀，南半球显示向左/左岸侵蚀，赤道显示不偏转与 f = 0',
+      check: function (st) {
+        const banner = bLine2.textContent;
+        const river = $('riverCap').textContent;
+        const fText = $('fOut').textContent;
+        const f = 2 * OMEGA * Math.sin(st.lat * DEG);
+        let ok, fOk;
+        if (st.lat > 0) {
+          ok = banner.indexOf('向右偏转') >= 0 && river.indexOf('右岸侵蚀') >= 0;
+          fOk = Math.abs(f) > 0 && fText.length > 0 && fText.indexOf('10') > 0;
+        } else if (st.lat < 0) {
+          ok = banner.indexOf('向左偏转') >= 0 && river.indexOf('左岸侵蚀') >= 0;
+          fOk = Math.abs(f) > 0 && fText.length > 0 && fText.indexOf('−') === 0;
+        } else {
+          ok = banner.indexOf('不发生偏转') >= 0 && river.indexOf('相当') >= 0;
+          fOk = fText === '0';
+        }
+        this.detail = '当前横幅：' + banner + '；河流卡片：' + river + '；f 读数：' + fText;
+        return ok && fOk;
+      }
+    }
+  ];
+
+  function runVerify() {
+    const results = window.__CONSTRAINTS__.map(function (c) {
+      let pass = false;
+      try { pass = !!c.check(state); } catch (err) { pass = false; c.detail = '执行出错：' + (err && err.message ? err.message : '未知错误'); }
+      return { name: c.name, pass: pass, detail: cleanText(c.detail) };
+    });
+    let allOk = true;
+    for (let i = 0; i < results.length; i++) if (!results[i].pass) allOk = false;
+    const payload = {
+      ok: allOk,
+      checks: results,
+      state: {
+        lat: state.lat, v: state.v,
+        heading: Math.round(state.heading * 10) / 10,
+        t: Math.round(state.t),
+        playing: state.playing
+      }
+    };
+    document.body.dataset.verify = encodeURIComponent(JSON.stringify(payload));
+  }
+
+  /* ============================================================
+   * 10. 启动
+   * ============================================================ */
+  buildMap();
+  buildGlobe();
+  buildRiver();
+  bindEvents();
+  updatePlayBtn();
+  rebuild();
+  state.t = model.tExit * 0.62;   // 初始就从轨迹中段出发，第一眼即可看到完整弯曲轨迹
+  renderDynamic();
+  runVerify();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

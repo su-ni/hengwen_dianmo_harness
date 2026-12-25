@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 作文</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* writing · 有壳：页头 36 + 顶四格 84 + 年份行 40 + 主区 612（左写作纸 628 | 右批改结果 520） */
+    .page-head { height: 36px; }
+
+    /* ---------- 顶四格 84：本机题目 / 写过的稿 / 最高一次 / 这一篇（粉糖果） ---------- */
+    .wr-kpis { width: 1160px; height: 84px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 10px; margin-bottom: 10px; }
+    .wr-kpi {
+      height: 84px; padding: 7px 14px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-candy);
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .wr-kpi-top { height: 18px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wr-kpi-k { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .wr-kpi-val { margin-top: 3px; height: 30px; flex: none; display: flex; align-items: baseline; gap: 5px; }
+    .wr-kpi-val b { font-size: 26px; line-height: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .wr-kpi-val span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .wr-kpi-flag {
+      height: 20px; padding: 0 7px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+    }
+    .wr-kpi-bot {
+      margin-top: auto; height: 16px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 这一篇：背单词 / 英语 的粉糖果面 + 进度条 */
+    .wr-kpi-pink {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      color: var(--c-pink-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .wr-kpi-pink .wr-kpi-k, .wr-kpi-pink .wr-kpi-val b, .wr-kpi-pink .wr-kpi-val span, .wr-kpi-pink .wr-kpi-bot { color: var(--c-pink-d); }
+    .wr-kpi-mid { margin-top: 3px; height: 30px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .wr-kpi-mid .wr-kpi-val { margin-top: 0; flex: none; }
+    .wr-prog { flex: 1; min-width: 0; height: 10px; border-radius: 5px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); position: relative; overflow: hidden; }
+    .wr-prog b { display: block; height: 100%; width: 100%; border-radius: 5px; background: var(--accent-strong); }
+
+    /* ---------- 年份行 40：年份胶囊（左）+ 看旧稿（右） ---------- */
+    .wr-bar { width: 1160px; height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .wr-segs { flex-wrap: wrap;
+      height: 40px; flex: none;
+      display: flex; align-items: center; gap: 2px; padding: 3px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .wr-seg {
+      height: 34px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .wr-seg:hover { background: var(--surface-3); color: var(--ink); }
+    .wr-seg b {
+      height: 20px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .wr-seg.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--accent); }
+    .wr-seg.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .wr-seg.on b { background: var(--accent-soft); box-shadow: none; color: var(--accent-soft-ink); }
+    .wr-old { height: 34px; }
+    .wr-old .ico { width: 14px; height: 14px; color: var(--ink-2); }
+    .wr-old b {
+      min-width: 20px; height: 20px; padding: 0 6px; margin-left: 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 主区：左写作纸 628×566 | 右批改结果 520×566 ---------- */
+    .wr-main { width: 1160px; height: 612px; flex: none; display: grid; grid-template-columns: 628px 520px; column-gap: 12px; }
+
+    /* 写作纸：奶白 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .wr-paper {
+      width: 628px; height: 612px;
+      padding: 13px 18px 12px;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .wr-phead { height: 54px; flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .wr-phead-l { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .wr-kick {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .wr-title { font-size: 28px; line-height: 36px; font-weight: 900; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .wr-pills { flex: none; display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+    .wr-pill {
+      height: 24px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .wr-pill-hi { background: var(--c-pink-1); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-pink-d); }
+
+    /* 要点行 / 可用词行：左侧 mono 标签 + 内容 */
+    .wr-row { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .wr-row-points { margin-top: 8px; height: 26px; }
+    .wr-row-words { margin-top: 6px; height: 26px; }
+    .wr-lab {
+      height: 22px; flex: none; padding: 0 7px;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+    }
+    .wr-pts { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .wr-pt {
+      height: 26px; padding: 0 9px 0 4px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+    }
+    .wr-pt i {
+      width: 18px; height: 18px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--accent-strong); color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 1; font-weight: 700; font-style: normal;
+    }
+    .wr-words { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
+    .wr-word {
+      height: 26px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 13px; line-height: 18px; white-space: nowrap;
+    }
+    .wr-word b { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); }
+    .wr-word span { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+
+    /* 写作框：白底横线纸 + 实时词数角标 */
+    .wr-sheet {
+      position: relative;
+      margin-top: 8px; flex: 1; min-height: 0;
+      border-radius: 12px;
+      background-color: var(--surface-2);
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, var(--line) 25px, var(--line) 26px);
+      background-position: 0 8px;
+      box-shadow: inset 0 0 0 1px var(--line-2), inset 0 2px 6px -4px var(--line-2);
+      padding: 8px 14px 32px;
+      overflow: hidden;
+    }
+    .wr-sheet p { font-size: 14px; line-height: 26px; font-weight: 500; color: var(--ink); overflow-wrap: break-word; }
+    .wr-mk { color: var(--danger-text); text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
+    .wr-live {
+      position: absolute; right: 10px; bottom: 8px;
+      height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .wr-live .dot { width: 6px; height: 6px; }
+    .wr-live b { font-weight: 800; }
+
+    /* 纸脚：稿次时间（左）+ 批改（右） */
+    .wr-pfoot { margin-top: 8px; height: 38px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .wr-saved {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .wr-grade { height: 38px; padding: 0 18px; font-size: 14px; font-weight: 800; }
+    .wr-grade .ico { width: 16px; height: 16px; }
+
+    /* ---------- 右：批改结果 520×566 ---------- */
+    .wr-result {
+      width: 520px; height: 612px;
+      padding: 12px 16px 12px;
+      display: flex; flex-direction: column;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .wr-rhead { height: 22px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .wr-rtitle { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .wr-rtitle .ico { width: 16px; height: 16px; color: var(--ok); }
+    .wr-rmeta {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 结果四格：分数（绿糖果）/ 词数 / 要点 / 格式 */
+    .wr-stats { margin-top: 6px; height: 58px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 8px; }
+    .wr-stat {
+      height: 58px; padding: 6px 10px;
+      display: flex; flex-direction: column; justify-content: center; gap: 1px;
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      min-width: 0;
+    }
+    .wr-stat-k { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .wr-stat-v { display: flex; align-items: baseline; gap: 3px; height: 26px; white-space: nowrap; }
+    .wr-stat-v b { font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .wr-stat-v span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .wr-stat-v em { font-style: normal; font-size: 16px; line-height: 26px; font-weight: 800; color: var(--ink); }
+    .wr-stat-green {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .wr-stat-green .wr-stat-k, .wr-stat-green .wr-stat-v span { color: var(--c-green-d); }
+    .wr-stat-green .wr-stat-v b { color: var(--c-green-d); }
+
+    /* 四个维度条：语言 / 内容 / 结构 / 语法（2×2） */
+    .wr-dims { margin-top: 8px; flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 6px; }
+    .wr-dim { min-width: 0; }
+    .wr-dim-top { height: 18px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wr-dim-k { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .wr-dim-v { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .wr-track { height: 6px; margin-top: 3px; border-radius: 3px; background: var(--tick-rest); overflow: hidden; }
+    .wr-track b { display: block; height: 100%; border-radius: 3px; }
+    .wr-f-blue { background: var(--c-blue-d); }
+    .wr-f-green { background: var(--c-green-d); }
+    .wr-f-violet { background: var(--c-violet-d); }
+    .wr-f-accent { background: var(--accent); }
+
+    /* 挑出来的错 | 建议（左右并排） */
+    .wr-split { margin-top: 8px; flex: none; display: grid; grid-template-columns: 268px 1fr; column-gap: 12px; }
+    .wr-shead { height: 20px; display: flex; align-items: center; gap: 6px; }
+    .wr-shead h3 { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .wr-n {
+      height: 18px; padding: 0 6px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .wr-errs { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+    .wr-erow {
+      height: 24px; padding: 0 8px;
+      display: flex; align-items: center; gap: 5px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 13px; line-height: 18px; white-space: nowrap; overflow: hidden;
+    }
+    .wr-wrong { color: var(--danger-text); text-decoration: line-through; text-decoration-thickness: 1.5px; font-weight: 600; }
+    .wr-erow .ico { width: 12px; height: 12px; flex: none; color: var(--ink-3); }
+    .wr-right { color: var(--ok-text); font-weight: 700; }
+    .wr-etag { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .wr-advice { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+    .wr-arow {
+      height: 24px; padding: 0 8px;
+      display: flex; align-items: center; gap: 7px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden;
+    }
+    .wr-arow i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent); }
+
+    /* 范文：奶白横线块 */
+    .wr-model { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .wr-model-meta { margin-left: auto; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .wr-model-box {
+      margin-top: 4px; flex: 1; min-height: 0;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+      overflow: hidden;
+    }
+    .wr-model-box p { font-size: 12.5px; line-height: 17.5px; font-weight: 500; color: var(--ink-2); }
+    .wr-model-box p b { font-weight: 700; color: var(--ink); }
+
+    /* ---------- 我的作文（已批改存档）弹层 ---------- */
+    .wr-modal {
+      position: fixed; inset: 0; z-index: 95;
+      display: grid; place-items: center; padding: 28px;
+      background: rgba(28, 30, 28, .58);
+      animation: wr-m-in 180ms var(--mv-ease-out) both;
+    }
+    @keyframes wr-m-in { from { opacity: 0; } to { opacity: 1; } }
+    .wr-modal-card {
+      width: min(620px, 100%); max-height: 100%;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+      overflow: hidden;
+    }
+    .wr-modal-h { flex: none; padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+    .wr-modal-h h2 { font-size: 17px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+    .wr-modal-h .tag { margin-left: auto; }
+    .wr-modal-x { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+    .wr-modal-x:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+    .wr-modal-list { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+    .wr-mrow {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .wr-mrow:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .wr-mrow-score { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--c-green-1); color: var(--c-green-d); box-shadow: inset 0 0 0 1px var(--c-line); font-family: var(--mono); font-size: 18px; font-weight: 800; }
+    .wr-mrow-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .wr-mrow-tx b { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wr-mrow-tx span { font-size: 12px; line-height: 17px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wr-mrow-go { flex: none; font-size: 13px; font-weight: 800; color: var(--accent-strong); white-space: nowrap; }
+    .wr-modal-tip { padding: 0 18px 14px; font-size: 12px; line-height: 18px; color: var(--ink-3); }
+  </style>
+</head>
+<body data-face="writing" data-crumb="今日" data-leaf="作文">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <!-- 页头：面包屑 今日 / 作文 + 标题 + 返回今日 -->
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>作文</b></div>
+          <div class="ph-meta">2026-12-17 周四 · 英语 · 5 道题 · 3 篇已批改存档 · 最高 85 分</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 顶四格：本机题目 / 写过的稿 / 最高一次 / 这一篇 120 词（进度条） -->
+      <section class="wr-kpis" aria-label="作文概况">
+        <div class="wr-kpi">
+          <div class="wr-kpi-top"><span class="wr-kpi-k">本机题目</span></div>
+          <div class="wr-kpi-val"><b>5</b><span>道</span></div>
+          <div class="wr-kpi-bot">2025–2021 · 5 种题型</div>
+        </div>
+        <div class="wr-kpi">
+          <div class="wr-kpi-top"><span class="wr-kpi-k">写过的稿</span></div>
+          <div class="wr-kpi-val"><b>3</b><span>篇</span></div>
+          <div class="wr-kpi-bot">已批改 · 可随时回看</div>
+        </div>
+        <div class="wr-kpi">
+          <div class="wr-kpi-top"><span class="wr-kpi-k">最高一次</span></div>
+          <div class="wr-kpi-val"><b>85</b><span>分</span></div>
+          <div class="wr-kpi-bot">2025 · 应用文</div>
+        </div>
+        <div class="wr-kpi wr-kpi-pink">
+          <div class="wr-kpi-top"><span class="wr-kpi-k">这一篇</span><span class="wr-kpi-flag">达标</span></div>
+          <div class="wr-kpi-mid">
+            <div class="wr-kpi-val"><b>120</b><span>词</span></div>
+            <div class="wr-prog" role="img" aria-label="120 词，要求不少于 100 词"><b></b></div>
+          </div>
+          <div class="wr-kpi-bot">要求不少于 100 词</div>
+        </div>
+      </section>
+
+      <!-- 题目行：年份胶囊 2025 / 2024 / 2023 + 看旧稿 -->
+      <div class="wr-bar">
+        <nav class="wr-segs" aria-label="年份">
+          <a class="wr-seg on" href="writing.html" aria-current="page"><span>2025</span><b>应用文</b></a>
+          <a class="wr-seg" href="writing.html"><span>2024</span><b>议论文</b></a>
+          <a class="wr-seg" href="writing.html"><span>2023</span><b>通知</b></a>
+          <a class="wr-seg" href="writing.html"><span>2022</span><b>图表作文</b></a>
+          <a class="wr-seg" href="writing.html"><span>2021</span><b>演讲稿</b></a>
+        </nav>
+        <a class="btn btn-sec wr-old" href="writing.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+          <span>我的作文</span>
+          <b>3</b>
+        </a>
+      </div>
+
+      <!-- 主区：左 = 写作纸（主对象）｜右 = 批改结果 -->
+      <div class="wr-main">
+        <section class="wr-paper" aria-label="写作纸">
+          <div class="wr-phead">
+            <div class="wr-phead-l">
+              <div class="wr-kick">2025 · 应用文 · 100 分</div>
+              <h2 class="wr-title">写一封邀请信</h2>
+            </div>
+            <div class="wr-pills">
+              <span class="wr-pill wr-pill-hi">词数 120</span>
+              <span class="wr-pill">分值 100 分</span>
+              <span class="wr-pill">写过 1 稿</span>
+            </div>
+          </div>
+
+          <!-- 要点 -->
+          <div class="wr-row wr-row-points">
+            <span class="wr-lab">要点</span>
+            <div class="wr-pts">
+              <span class="wr-pt"><i>1</i>12-25 19:00 · 学校礼堂</span>
+              <span class="wr-pt"><i>2</i>英文歌 · 猜词 · 好书分享</span>
+              <span class="wr-pt"><i>3</i>12-20 前回复</span>
+            </div>
+          </div>
+
+          <!-- 可用词 -->
+          <div class="wr-row wr-row-words">
+            <span class="wr-lab">可用词</span>
+            <div class="wr-words">
+              <span class="wr-word"><b>invite</b><span>邀请</span></span>
+              <span class="wr-word"><b>hold</b><span>举行</span></span>
+              <span class="wr-word"><b>activity</b><span>活动</span></span>
+              <span class="wr-word"><b>attend</b><span>参加</span></span>
+              <span class="wr-word"><b>look forward to</b><span>期待</span></span>
+            </div>
+          </div>
+
+          <!-- 写作框：横线纸 + 实时词数 -->
+          <div class="wr-sheet" aria-label="写作框">
+            <p>Dear Tom,</p>
+            <p>I am <u class="wr-mk">writting</u> to invite you to our school's English Corner, which <u class="wr-mk">will hold</u> from 7:00 to 9:00 p.m. on December 25th in the school hall. The activity aims to help students improve their spoken English and make new friends. We will sing English songs, play word games and share our favorite books together. Since you are good at English, we would be very happy if you could come and give us some useful <u class="wr-mk">advices</u> on our pronunciation. What is more, every guest will receive a small gift. The party will last for about two hours. Please let me know whether you can attend by December 20th. I am looking forward to your reply.</p>
+            <p>Yours sincerely,</p>
+            <p>Li Hua</p>
+            <span class="wr-live"><i class="dot" aria-hidden="true"></i><b>120</b> 词</span>
+          </div>
+
+          <div class="wr-pfoot">
+            <span class="wr-saved">第 1 稿 · 2026-12-17 14:20 · 本机</span>
+            <button class="btn btn-primary wr-grade" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              <span>批改</span>
+            </button>
+          </div>
+        </section>
+
+        <aside class="wr-result" aria-label="批改结果">
+          <div class="wr-rhead">
+            <h2 class="wr-rtitle">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.6L16.2 9"/></svg>
+              <span>批改结果</span>
+            </h2>
+            <span class="wr-rmeta">2026-12-17 14:20</span>
+          </div>
+
+          <!-- 四格：分数 / 词数 / 要点 / 格式 -->
+          <div class="wr-stats">
+            <div class="wr-stat wr-stat-green">
+              <span class="wr-stat-k">分数</span>
+              <div class="wr-stat-v"><b>85</b><span>/ 100</span></div>
+            </div>
+            <div class="wr-stat">
+              <span class="wr-stat-k">词数</span>
+              <div class="wr-stat-v"><b>120</b><span>词</span></div>
+            </div>
+            <div class="wr-stat">
+              <span class="wr-stat-k">要点</span>
+              <div class="wr-stat-v"><b>3</b><span>/ 3</span></div>
+            </div>
+            <div class="wr-stat">
+              <span class="wr-stat-k">格式</span>
+              <div class="wr-stat-v"><em>齐全</em></div>
+            </div>
+          </div>
+
+          <!-- 四个维度条：语言 / 内容 / 结构 / 语法 -->
+          <div class="wr-dims" aria-label="四个维度">
+            <div class="wr-dim">
+              <div class="wr-dim-top"><span class="wr-dim-k">语言</span><span class="wr-dim-v">4 / 5</span></div>
+              <div class="wr-track"><b class="wr-f-blue" style="width:80%"></b></div>
+            </div>
+            <div class="wr-dim">
+              <div class="wr-dim-top"><span class="wr-dim-k">内容</span><span class="wr-dim-v">5 / 5</span></div>
+              <div class="wr-track"><b class="wr-f-green" style="width:100%"></b></div>
+            </div>
+            <div class="wr-dim">
+              <div class="wr-dim-top"><span class="wr-dim-k">结构</span><span class="wr-dim-v">5 / 5</span></div>
+              <div class="wr-track"><b class="wr-f-violet" style="width:100%"></b></div>
+            </div>
+            <div class="wr-dim">
+              <div class="wr-dim-top"><span class="wr-dim-k">语法</span><span class="wr-dim-v">3 / 5</span></div>
+              <div class="wr-track"><b class="wr-f-accent" style="width:60%"></b></div>
+            </div>
+          </div>
+
+          <!-- 挑出来的错 | 建议 -->
+          <div class="wr-split">
+            <div>
+              <div class="wr-shead"><h3>挑出来的错</h3><span class="wr-n">3 处</span></div>
+              <div class="wr-errs">
+                <div class="wr-erow">
+                  <s class="wr-wrong">writting</s>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <b class="wr-right">writing</b>
+                  <span class="wr-etag">拼写</span>
+                </div>
+                <div class="wr-erow">
+                  <s class="wr-wrong">will hold</s>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <b class="wr-right">will be held</b>
+                  <span class="wr-etag">语态</span>
+                </div>
+                <div class="wr-erow">
+                  <s class="wr-wrong">advices</s>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <b class="wr-right">advice</b>
+                  <span class="wr-etag">名词</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="wr-shead"><h3>建议</h3><span class="wr-n">2 条</span></div>
+              <div class="wr-advice">
+                <div class="wr-arow"><i aria-hidden="true"></i><span>活动意义再写一句</span></div>
+                <div class="wr-arow"><i aria-hidden="true"></i><span>被动语态全文统一</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 范文 -->
+          <div class="wr-model">
+            <div class="wr-shead"><h3>范文</h3><span class="wr-model-meta">邀请信 · 120 词</span></div>
+            <div class="wr-model-box">
+              <p><b>Dear Tom,</b><br>I am writing to invite you to our school's English Corner, which will be held from 7:00 to 9:00 p.m. on December 25th in the school hall. The activity aims to help students improve their spoken English and make new friends. We will sing English songs, play word games and share our favorite books together. Since you are good at English, we would be very happy if you could come and give us some useful advice on our pronunciation. What is more, every guest will receive a small gift. The party will last for about two hours. Please let me know whether you can attend by December 20th. I am looking forward to your reply.<br><b>Yours sincerely,</b><br><b>Li Hua</b></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

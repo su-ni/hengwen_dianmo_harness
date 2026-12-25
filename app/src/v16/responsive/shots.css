@@ -1,0 +1,410 @@
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+}
+
+/* ============================================================================
+   shots 响应式铺满：左栏 3 列大卡 + 纵向滚动（.sh-board 为唯一内部滚动区，
+   登记在 scroll/shots.json），右侧选中预览吃满高度；中宽收 2 列，窄窗单列。
+   ============================================================================ */
+.page-head { height: 36px; }
+
+.sh-bar { width: 100%; min-width: 0; }
+.sh-main {
+  width: 100%; min-width: 0; height: auto; flex: 1; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 424px;
+  column-gap: 16px;
+}
+.sh-left { width: auto; height: 100%; min-width: 0; min-height: 0; }
+.sh-selbar { width: 100%; min-width: 0; }
+.sh-board {
+  width: 100%; height: auto; flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden; /* 唯一内部滚动区（登记 scroll/shots.json） */
+}
+.sh-grid { flex: none; min-height: 0; align-content: start; }
+.sh-card { width: auto; min-width: 0; height: auto; }
+.sh-svg { width: 100%; height: 100%; }
+.sh-trow, .sh-tags, .sh-meta { min-width: 0; }
+
+.sh-lb { width: auto; height: 100%; min-width: 0; }
+/* 灯箱图至少 240px 高（放得下 212 高曲线图 + 上下留白），曲线图垂直居中不贴底被裁 */
+.sh-lb-pic { width: 100%; height: auto; flex: 1 1 0; min-height: 240px; }
+.sh-lb-plot { top: 50%; transform: translateY(-50%); }
+
+/* 桌面选中/悬停都保留橙环（压过 micro.css 的通用 hover 影子） */
+.sh-card.is-sel:hover {
+  box-shadow: inset 0 0 0 1px var(--line), 0 0 0 3px var(--accent), 3px 3px 0 color-mix(in srgb, var(--line-ink) 16%, transparent);
+}
+.sh-card.is-cur:hover {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 3px var(--accent), 3px 3px 0 color-mix(in srgb, var(--line-ink) 16%, transparent);
+}
+
+/* 中宽（≤1320）：左栏收 2 列大卡，工具行收紧避免顶出 */
+@media (max-width: 1320px) {
+  .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; row-gap: 10px; }
+  .sh-tools { gap: 6px; }
+  .sh-seg { padding: 0 8px; }
+  .sh-search { width: 124px; }
+  .sh-multi { padding: 0 10px; }
+}
+@media (max-width: 1180px) {
+  .sh-bar { flex-wrap: wrap; height: auto; row-gap: 8px; }
+  .sh-tools { flex-wrap: wrap; }
+}
+
+/* 超宽（≥1600）：卡片随主区放大，字阶与角标同步提一档，避免大图配小字 */
+@media (min-width: 1600px) {
+  .sh-card { padding: 10px 10px 11px; }
+  .sh-trow { height: 28px; margin-top: 7px; gap: 4px; }
+  .sh-title { font-size: 17px; line-height: 24px; }
+  .sh-zoom, .sh-del { width: 28px; height: 28px; }
+  .sh-tags { height: 24px; margin-top: 6px; gap: 6px; }
+  .sh-tags span { height: 22px; padding: 0 8px; font-size: 13px; }
+  .sh-meta { height: 18px; line-height: 18px; margin-top: 6px; font-size: 13px; }
+  .sh-flabel { left: 8px; top: 8px; height: 22px; padding: 0 7px; font-size: 13px; line-height: 18px; }
+  .sh-time { right: 8px; bottom: 8px; height: 22px; padding: 0 8px; font-size: 13px; line-height: 18px; }
+}
+
+/* 矮窗（如 1536×730）：收紧内边距与行距，仍保持大卡；右侧预览压缩但不出滚动 */
+@media (max-height: 820px) {
+  .sh-main { column-gap: 12px; }
+  .sh-selbar { height: 40px; margin-bottom: 6px; }
+  .sh-board { padding: 8px; }
+  .sh-grid { column-gap: 10px; row-gap: 8px; }
+  .sh-card { padding: 6px 7px 7px; }
+  .sh-pic { border-radius: 8px; }
+  .sh-trow { margin-top: 4px; height: 22px; }
+  .sh-title { font-size: 14px; line-height: 20px; }
+  .sh-zoom, .sh-del { width: 22px; height: 22px; }
+  .sh-tags { margin-top: 3px; height: 20px; }
+  .sh-tags span { height: 18px; padding: 0 5px; }
+  .sh-meta { margin-top: 3px; height: 14px; line-height: 14px; }
+  .sh-lb { padding: 12px; }
+  .sh-lb-pic { min-height: 0; }
+  .sh-lb-sp { flex: 0 0 0; }
+  .sh-lb-tags { height: 22px; margin-top: 6px; }
+  .sh-lb-note { height: 42px; margin-top: 6px; }
+  .sh-lb-rule { margin-bottom: 8px; }
+  .sh-lb-acts { height: 36px; }
+  .sh-lb-go { height: 36px; }
+  .sh-lb-save, .sh-lb-del { height: 34px; }
+  .sh-film { margin-top: 8px; height: 46px; }
+  .sh-fthumb { height: 46px; }
+  .sh-fthumb svg { height: 100%; width: 100%; }
+  .sh-lb-plot { width: 170px; height: 196px; top: 50%; }
+  .sh-lb-txt { top: 56px; }
+}
+
+/* 窄窗（≤1180，含 ≤1100 壳层断点）：主区折成单列（网格在上、预览在下），页面纵向滚动；
+   网格板成为有界滚动区、预览居中不再拉满整宽，选中条可换行 */
+@media (max-width: 1180px) {
+  .mv-layer[data-mv-file="shots.html"] > main.page { overflow-y: auto !important; overflow-x: hidden; }
+  .sh-main { grid-template-columns: minmax(0, 1fr); height: auto; flex: none; row-gap: 12px; }
+  .sh-left { height: auto; }
+  .sh-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* 提高一级特异性压过 shell.css 里 shots 的固定高度（.mv-layer[data-mv-file="shots.html"] .sh-*） */
+  main.page .sh-left .sh-board {
+    flex: none;
+    height: min(64vh, 560px);
+    min-height: 320px;
+    padding: 8px;
+  }
+  main.page .sh-left .sh-grid { column-gap: 10px; row-gap: 10px; }
+  main.page .sh-main > .sh-lb {
+    justify-self: center;
+    width: 100%;
+    max-width: 560px;
+    min-height: 0;
+  }
+  main.page .sh-main > .sh-lb .sh-lb-pic {
+    flex: none;
+    height: 300px;
+    min-height: 0;
+  }
+  main.page .sh-main > .sh-lb .sh-lb-sp { flex: 0 0 0; }
+  main.page .sh-main > .sh-lb .sh-film { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  main.page .sh-main > .sh-lb .sh-fthumb { width: 100%; }
+  main.page .sh-main > .sh-lb .sh-fthumb svg { width: 100%; height: 100%; }
+
+  .sh-selbar { flex-wrap: wrap; height: auto; min-height: 44px; padding: 6px 10px; row-gap: 6px; }
+  .sh-selbar .sh-sp { display: none; }
+  .sh-tagbox { flex: 1 1 120px; width: auto; }
+  .sh-tools { width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .sh-main { row-gap: 10px; }
+  main.page .sh-left .sh-board { height: min(60vh, 480px); }
+  /* 很窄窗：来源 chips / 操作按钮允许换行，不撑出横向滚动 */
+  .sh-src { flex: 1 1 100%; flex-wrap: wrap; height: auto; min-width: 0; border-radius: 16px; row-gap: 2px; }
+  .sh-search { flex: 1 1 110px; width: auto; }
+  .sh-lb-acts { flex-wrap: wrap; height: auto; }
+  .sh-lb-tags { flex-wrap: wrap; height: auto; row-gap: 4px; }
+  .sh-tagbox { flex: 1 1 140px; }
+}
+@media (max-width: 640px) {
+  main.page .sh-left .sh-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ---------- 交互反馈（shots）：多选切态 / 当前卡 / 关闭预览 / 空态 / 已存态 / 提示条 ---------- */
+.sh-multi[aria-pressed="false"] {
+  background: var(--surface); color: var(--ink-2);
+  border-color: var(--line-2); box-shadow: var(--sh-1);
+}
+.sh-card.is-cur {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 3px var(--accent);
+}
+.sh-main.lb-closed { grid-template-columns: minmax(0, 1fr); }
+.sh-main.lb-closed .sh-lb { display: none; }
+.sh-empty {
+  grid-column: 1 / -1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 220px; margin: 8px; padding: 24px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+  font-size: 15px; line-height: 22px; font-weight: 800; color: var(--ink-2);
+  text-align: center;
+}
+.sh-empty::before {
+  content: "";
+  width: 44px; height: 44px;
+  border-radius: 12px 12px 5px 12px;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23123D35' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='18' height='14' rx='3'/%3E%3Ccircle cx='12' cy='13' r='3.2'/%3E%3Cpath d='M8.5 6l1.2-2h4.6l1.2 2'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+}
+.sh-lb-save.is-on {
+  background: var(--c-green-1); color: var(--c-green-d);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 60; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* ============================================================================
+   截图库全屏灯箱（shots.js 挂到 #stage 的 .sh-lightbox 单例）：
+   纸面卡 + 墨线硬影；大图沿用缩略图 SVG 矢量放大（笔画按比例收细，保持清晰）。
+   ============================================================================ */
+.sh-lightbox {
+  position: fixed; inset: 0; z-index: 95;
+  display: grid; place-items: center;
+  padding: 24px;
+  background: rgba(10, 21, 39, .74);
+  animation: sh-lbx-fade calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out, cubic-bezier(.22, 1, .36, 1)) both;
+}
+@keyframes sh-lbx-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.sh-lbx-card {
+  width: min(1040px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex; flex-direction: column;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--line-ink), var(--sh-2), 0 30px 70px -32px rgba(10, 36, 32, .60);
+  overflow: hidden;
+  animation: sh-lbx-up calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out, cubic-bezier(.22, 1, .36, 1)) both;
+}
+@keyframes sh-lbx-up {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.sh-lbx-head {
+  height: 54px; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 14px 0 16px;
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.sh-lbx-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sh-lbx-title i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--accent); }
+.sh-lbx-title b {
+  font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sh-lbx-headr { flex: none; display: flex; align-items: center; gap: 10px; }
+.sh-lbx-idx {
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.sh-lbx-close {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface-3); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.sh-lbx-close:hover { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+
+.sh-lbx-stage {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center; gap: 12px;
+  padding: 16px 16px 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.sh-lbx-nav {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface-3); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.sh-lbx-nav:hover:not(:disabled) {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.sh-lbx-nav:disabled { opacity: .35; cursor: default; }
+
+/* 大图：与缩略图同画幅（158:94），按视口高宽取最大可用尺寸；矢量放大保持清晰 */
+.sh-lbx-art {
+  position: relative; justify-self: center;
+  width: min(100%, max(260px, calc((100vh - 312px) * 1.68)));
+  aspect-ratio: 158 / 94;
+  margin: 0; overflow: hidden;
+  border-radius: 14px;
+  border: 2px solid var(--line-ink);
+  background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 52%, var(--p-3) 100%);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.sh-lbx-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 放大后按画幅比例收细笔画（158 宽 viewBox 放大约 5 倍），避免线条糊成粗块 */
+.sh-lbx-svg .sh-gr { stroke-width: .35; }
+.sh-lbx-svg .sh-ax { stroke-width: .5; }
+.sh-lbx-svg .sh-bar { stroke-width: .5; }
+.sh-lbx-svg .sh-cv { stroke-width: 1.1; }
+.sh-lbx-svg .sh-fn { stroke-width: .8; }
+.sh-lbx-svg .sh-dash { stroke-width: .6; stroke-dasharray: 1.6 1.6; }
+.sh-lbx-svg .sh-pt { r: 1.1; }
+
+.sh-lbx-art .sh-flabel {
+  left: 14px; top: 14px;
+  height: 28px; padding: 0 11px;
+  border-radius: 7px;
+  font-size: 15px; line-height: 20px;
+  background: var(--p-chip);
+  box-shadow: inset 0 0 0 1px var(--p-line);
+}
+.sh-lbx-art .sh-time {
+  right: 14px; bottom: 14px;
+  height: 28px; padding: 0 11px;
+  border-radius: 7px;
+  font-size: 14px; line-height: 20px;
+}
+
+.sh-lbx-bar {
+  flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 16px 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.sh-lbx-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sh-lbx-name {
+  font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sh-lbx-sub {
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sh-lbx-tags { display: flex; align-items: center; gap: 5px; margin-top: 2px; overflow: hidden; }
+.sh-lbx-tags span {
+  height: 22px; padding: 0 8px; flex: none;
+  display: inline-flex; align-items: center;
+  border-radius: 6px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+}
+
+.sh-lbx-acts { flex: none; display: flex; align-items: center; gap: 8px; }
+.sh-lbx-act {
+  height: 40px; padding: 0 13px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--r-btn);
+  font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+}
+.sh-lbx-jump {
+  background: var(--accent-soft); color: var(--ink);
+  border: 2px solid var(--line-ink);
+  box-shadow: 2px 2px 0 var(--line-ink);
+}
+.sh-lbx-jump:hover { background: var(--c-yellow-1); }
+.sh-lbx-see {
+  height: 38px;
+  background: var(--surface); color: var(--ink);
+  border: 2px solid var(--line-ink);
+  box-shadow: var(--sh-btn-sm);
+}
+.sh-lbx-see:hover { background: var(--surface-3); }
+
+@media (max-width: 860px) {
+  .sh-lbx-bar { flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .sh-lbx-acts { width: 100%; }
+  .sh-lbx-act { flex: 1 1 auto; }
+}
+@media (max-width: 640px) {
+  .sh-lightbox { padding: 10px; }
+  .sh-lbx-card { max-height: calc(100vh - 20px); border-radius: 16px; }
+  .sh-lbx-head { height: 46px; padding: 0 10px 0 12px; }
+  .sh-lbx-stage { grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; padding: 10px 10px 8px; }
+  .sh-lbx-nav { width: 34px; height: 34px; }
+  .sh-lbx-bar { padding: 10px 12px 12px; }
+  .sh-lbx-name { font-size: 16px; }
+  .sh-lbx-art .sh-flabel { left: 10px; top: 10px; height: 24px; padding: 0 8px; font-size: 13px; }
+  .sh-lbx-art .sh-time { right: 10px; bottom: 10px; height: 24px; padding: 0 8px; font-size: 12px; }
+  .sh-lbx-act { font-size: 13px; padding: 0 10px; height: 38px; }
+}
+
+/* 减少动效：灯箱只做即时显隐（与 html.mv-reduce / 系统偏好一致） */
+html.mv-reduce .sh-lightbox,
+html.mv-reduce .sh-lbx-card { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-lightbox, .sh-lbx-card { animation: none; }
+}
+
+/* ---------- 真实数据接线补充：真实图片缩略图 / 大图 / 停用态 / 状态区 ---------- */
+.sh-status { flex: 1; min-height: 0; display: flex; }
+.sh-status[hidden] { display: none !important; }
+.sh-pic img.sh-svg { object-fit: cover; display: block; }
+.sh-lb-img {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%; object-fit: contain;
+  background: var(--surface-2);
+}
+.sh-lb-pic > .sh-lb-chip, .sh-lb-pic > .sh-lb-time { z-index: 2; }
+.sh-fthumb img { position: absolute; left: 0; top: 0; width: 92px; height: 52px; object-fit: cover; }
+.sh-film-empty { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; color: var(--p-ink-2); }
+.sh-lbx-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--surface-2); }
+.sh-del.is-armed, .sh-drop.is-armed, .sh-lb-del.is-armed {
+  background: var(--danger); color: var(--accent-ink); box-shadow: none;
+}
+.sh-lb-go.is-disabled, .sh-lbx-jump.is-disabled {
+  opacity: .5; cursor: not-allowed;
+}
+.sh-more { font-size: 12px; font-weight: 700; color: var(--ink-3); padding: 6px 0 2px; }
+.sh-tags span[data-v16-empty] { padding: 0 4px; }
+@media (max-height: 820px) {
+  .sh-fthumb img { height: 46px; }
+}

@@ -1,0 +1,34 @@
+/* shots.html · 资料 · 截图库 · v15 私有样式 */
+    .sh-page{gap:12px}
+    .sh-head{padding-top:0}
+    .sh-head .ph-l{gap:2px}
+    .sh-head .ph-r{padding-bottom:5px}
+
+    .sh-tools{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+    .sh-filter{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:rgba(25,25,25,.055)}
+    .sh-f{padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap;transition:.18s}
+    .sh-f:hover{color:var(--ink);background:rgba(255,255,255,.55)}
+    .sh-f.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(25,25,25,.06),inset 0 0 0 1px rgba(25,25,25,.04)}
+    .sh-tools-r{font-size:12.5px;font-weight:600;color:var(--ink3)}
+
+    .sh-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:14px}
+    .shot{display:flex;flex-direction:column;min-height:0;padding:8px 8px 0;border-radius:24px;background:#fff;
+      box-shadow:var(--sh),inset 0 0 0 1px rgba(25,25,25,.045);overflow:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+    .shot:hover{transform:translateY(-3px);box-shadow:var(--sh-h),inset 0 0 0 1px rgba(25,25,25,.06)}
+    .shot-thumb{position:relative;flex:1;min-height:0;border-radius:17px;overflow:hidden;padding:12px 14px}
+    .shot-thumb::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(25,25,25,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(25,25,25,.055) 1px,transparent 1px);background-size:30px 30px;opacity:.8}
+    .shot.t-mint .shot-thumb{background:linear-gradient(140deg,#D7F2E4 0%,#EAF8F1 58%,#FAFDFB 100%)}
+    .shot.t-butter .shot-thumb{background:linear-gradient(140deg,#FFF0C2 0%,#FFF7DE 58%,#FFFDF6 100%)}
+    .shot.t-sky .shot-thumb{background:linear-gradient(140deg,#DCE9FF 0%,#EAF1FF 58%,#FBFCFF 100%)}
+    .shot-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .shot-no{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;color:rgba(25,25,25,.46)}
+    .shot-lec{font-size:12px;font-weight:700;color:rgba(25,25,25,.42)}
+    .shot-time{position:absolute;left:14px;bottom:12px;font-family:var(--serif);font-size:52px;font-weight:700;line-height:.95;letter-spacing:-1px;
+      font-variant-numeric:tabular-nums;color:var(--ink);z-index:1}
+    .shot-glyph{position:absolute;right:14px;bottom:2px;font-family:var(--serif);font-size:74px;font-weight:700;line-height:1;
+      letter-spacing:-2px;color:rgba(25,25,25,.15);z-index:0}
+    .shot-cap{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px 12px 10px}
+    .shot-name{font-size:16.5px;font-weight:800;letter-spacing:.2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .shot-arrow{width:28px;height:28px;border-radius:50%;background:#F1F0EC;display:grid;place-items:center;flex:none;color:var(--ink);transition:.22s}
+    .shot-arrow svg{width:14px;height:14px}
+    .shot:hover .shot-arrow{background:var(--ink);color:#fff;transform:rotate(45deg)}

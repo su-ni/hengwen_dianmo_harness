@@ -1,0 +1,200 @@
+.mv-layer[data-mv-file="bootfail.html"] > .mv-full-page{ background-color: var(--bg); }
+.mv-layer[data-mv-file="bootfail.html"] > .mv-full-page::before{
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1000px 720px at 4% -10%, var(--glow-blue) 0%, var(--glow-blue-0) 70%),
+        radial-gradient(1080px 760px at 98% 110%, var(--glow-violet) 0%, var(--glow-violet-0) 70%);
+      background-repeat: no-repeat;
+    }
+.mv-layer[data-mv-file="bootfail.html"] > .mv-full-page::after{
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .bf-top {
+      position: absolute; z-index: 6;
+      top: 18px; left: 28px; right: 28px;
+      height: 34px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .bf-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .bf-crumb a { color: var(--ink-2); }
+    .bf-crumb a:hover { color: var(--ink); }
+    .bf-crumb i { font-style: normal; color: var(--line-2); }
+    .bf-crumb b { font-weight: 700; color: var(--ink); }
+    .bf-back { height: 34px; }
+
+    /* ---------- 中轴列 760：上条（态 A）+ 下卡（态 B） ---------- */
+    .bf-col {
+      position: absolute; z-index: 2;
+      left: 50%; top: 156px; transform: translateX(-50%);
+      width: 760px;
+      display: flex; flex-direction: column; gap: 26px;
+    }
+
+    /* 品牌锁合（两态共用） */
+    .bf-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+    .bf-brand-tx { display: flex; flex-direction: column; text-align: left; }
+    .bf-brand-tx b {
+      font-size: 20px; line-height: 22px; font-weight: 800;
+      letter-spacing: -.02em; color: var(--ink); white-space: nowrap;
+    }
+    .bf-brand-tx em {
+      font-style: normal;
+      font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700;
+      letter-spacing: .08em; color: var(--ink-3); white-space: nowrap;
+    }
+    .bf-mark-38 { width: 38px; height: 38px; font-size: 20px; border-radius: 11px; box-shadow: 3px 3px 0 var(--accent); }
+    .bf-mark-34 { width: 34px; height: 34px; font-size: 18px; border-radius: 10px; box-shadow: 3px 3px 0 var(--accent); }
+
+    /* ---------- 态 A · 读取中：课堂蓝糖果条 760×108 ---------- */
+    .bf-loading {
+      height: 108px; flex: none;
+      padding: 0 20px 0 22px;
+      display: flex; align-items: center; gap: 16px;
+      border-radius: var(--r-candy) var(--r-candy) 4px var(--r-candy);
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn);
+    }
+    .bf-loading .bf-brand-tx b,
+    .bf-loading .bf-brand-tx em { color: var(--c-blue-d); }
+    .bf-div { width: 1px; height: 36px; flex: none; background: var(--c-blue-d); opacity: .3; }
+    .bf-reading {
+      font-family: var(--mono); font-size: 16px; line-height: 24px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-blue-d); white-space: nowrap;
+    }
+    .bf-cells { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+    .bf-cell {
+      width: 96px; height: 72px; flex: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px 11px;
+      border-radius: var(--r-tile);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .bf-cell i { display: block; }
+    .bf-cell-ic { width: 22px; height: 22px; border-radius: 7px; background: var(--tick-rest); }
+    .bf-cell-bar { height: 8px; border-radius: 4px; background: var(--line-2); }
+    .bf-cell:nth-child(1) .bf-cell-bar { width: 60px; }
+    .bf-cell:nth-child(2) .bf-cell-bar { width: 44px; }
+    .bf-cell:nth-child(3) .bf-cell-bar { width: 52px; }
+    .bf-cell:nth-child(4) .bf-cell-bar { width: 38px; }
+
+    /* ---------- 态 B · 连不上本机服务：奶白主对象 760×506 ---------- */
+    .bf-fail {
+      width: 760px; flex: none;
+      padding: 32px 40px 36px;
+      display: flex; flex-direction: column; align-items: center;
+      background: var(--surface);
+      border-radius: var(--r-hero);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .bf-emblem {
+      margin-top: 26px;
+      width: 80px; height: 80px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 18px 18px 6px 18px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--accent);
+      color: var(--accent);
+    }
+    .bf-emblem svg { width: 42px; height: 42px; }
+    .bf-title {
+      margin-top: 22px;
+      font-size: var(--fs-hero);
+      line-height: 66px;
+      font-weight: 900;
+      letter-spacing: -.03em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .bf-addr {
+      margin-top: 18px;
+      height: 44px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0 16px 0 12px;
+      border-radius: var(--r-btn);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .bf-addr svg { width: 16px; height: 16px; color: var(--ink-2); }
+    .bf-addr span {
+      font-family: var(--mono); font-size: 20px; line-height: 1; font-weight: 700;
+      letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .bf-err {
+      margin-top: 14px;
+      width: 100%; height: 56px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--danger-text);
+    }
+    .bf-err svg { width: 16px; height: 16px; color: var(--danger); }
+    .bf-err span {
+      font-family: var(--mono); font-size: 16px; line-height: 1; font-weight: 700;
+      letter-spacing: .01em; white-space: nowrap;
+    }
+    .bf-err i { font-style: normal; font-family: var(--sans); font-weight: 800; margin: 0 1px; }
+    .bf-acts { margin-top: 26px; display: flex; align-items: center; gap: 12px; }
+    .bf-retry { height: 46px; padding: 0 18px 0 22px; font-size: 16px; gap: 8px; }
+    .bf-reload { height: 46px; padding: 0 16px; font-size: 16px; gap: 7px; background: var(--surface-2); }
+    .bf-reload:hover { background: var(--surface-3); }
+.mv-layer[data-mv-file="bootfail.html"] > .mv-full-page{
+  display: flex;
+  flex-direction: column;
+  padding: 18px 28px 0;
+}
+.bf-top {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  flex: none;
+}
+.bf-col {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  flex: 1;
+  min-height: 0;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: clamp(14px, 2.4vh, 26px);
+  padding-bottom: 18px;
+}
+.bf-loading { width: 100%; }
+.bf-fail { width: 100%; max-width: 760px; }
+
+/* ---------- 交互新状态：重新加载中 / 重试次数 ---------- */
+.bf-reload.v16-busy { opacity: .72; }
+.bf-reload.v16-busy .ico { animation: v16-bf-spin .8s linear infinite; }
+.bf-loading.v16-busy { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn), 0 0 0 3px var(--accent-soft); }
+.bf-loading.v16-busy .bf-cell { animation: v16-bf-pulse .8s ease-in-out infinite alternate; }
+.bf-err .bf-retry-n {
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+}
+.bf-err > span:first-of-type { min-width: 0; max-width: 520px; overflow: hidden; text-overflow: ellipsis; }
+.bf-err { padding: 0 12px; }
+@keyframes v16-bf-spin { to { transform: rotate(360deg); } }
+@keyframes v16-bf-pulse { from { opacity: .55; } to { opacity: 1; } }

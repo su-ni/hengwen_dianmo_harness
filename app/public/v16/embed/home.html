@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 首页</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* home · 级 0 首页（无壳）：左 280 暖燕麦列（含距考卡）+ 右 1160 整屏对话 */
+    .hm { display: flex; width: 1440px; height: 900px; }
+
+    /* ---------- 左栏 280 · 暖燕麦 + 2px 墨松线 ---------- */
+    .hm-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .hm-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .hm-brand-tx { display: flex; flex-direction: column; }
+    .hm-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .hm-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白底 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 巨型数字 + 橙线 */
+    .hm-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .hm-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .hm-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .hm-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .hm-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .hm-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    /* ＋新会话：奶白底 + 2px 墨线，不实底 */
+    .hm-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .hm-new:hover { background: var(--surface-3); }
+    .hm-new .ico { color: var(--ink); }
+
+    .hm-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .hm-menu a:hover { color: var(--ink); }
+
+    .hm-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .hm-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .hm-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .hm-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .hm-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .hm-sess a:hover { background: var(--hover); color: var(--ink); }
+    .hm-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .hm-sess a.on .ico { color: var(--accent); }
+    .hm-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    /* 工作区卡 64 */
+    .hm-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .hm-ws:hover { background: var(--surface-3); }
+    .hm-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .hm-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .hm-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .hm-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hm-ws-arr { color: var(--accent); }
+
+    .hm-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .hm-newws .ico { color: var(--ink-3); }
+    .hm-newws:hover { color: var(--ink); }
+    .hm-newws:hover .ico { color: var(--ink); }
+
+    /* 页脚：本地优先 + 首启引导 / 启动状态 */
+    .hm-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .hm-foot-row { height: 16px; display: flex; align-items: center; }
+    .hm-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .hm-foot-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .hm-foot-links a:hover { color: var(--ink); }
+
+    /* ---------- 右区 1160 ---------- */
+    .hm-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .hm-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .hm-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+    .hm-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 24px 28px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .hm-head { width: 1104px; height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+    .hm-date {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 对话列 800 = 右区 69.0%，垂直居中：气泡 46 + 12 + 执行过程 204 + 12 + 回执 138 = 412 */
+    .hm-thread { margin-top: 16px; width: 800px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+    .hm-col { display: flex; flex-direction: column; width: 800px; }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .hm-bubble {
+      position: relative;
+      align-self: flex-end;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+    }
+    .hm-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 执行过程卡 800×204：奶白底 + 2px 墨线 + 切角 + 4px 硬投影；四步节点横排 */
+    .hm-proc {
+      margin-top: 12px;
+      width: 800px; height: 204px; flex: none;
+      padding: 22px 24px;
+      display: flex; flex-direction: column;
+    }
+    .hm-proc-head { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+    .hm-proc-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .hm-steps { margin-top: 20px; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 18px; }
+    .hm-pstep { position: relative; min-width: 0; display: flex; flex-direction: column; }
+    .hm-pstep:not(:last-child)::after {
+      content: ""; position: absolute; top: 14px; left: 42px; right: -14px; height: 2px;
+      border-radius: 1px; background: var(--line-2);
+    }
+    .hm-node {
+      position: relative; z-index: 1;
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--bg);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ink);
+    }
+    .hm-node .ico { width: 14px; height: 14px; }
+    .hm-pstep-t { margin-top: 12px; font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .hm-pstep-d { margin-top: 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hm-pstep-code {
+      margin-top: 8px; align-self: flex-start;
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--ink-3); white-space: nowrap;
+    }
+
+    /* 助手回执卡 800×138：整张统计绿糖果面 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .hm-receipt {
+      margin-top: 12px;
+      width: 800px; height: 138px; flex: none;
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 22px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .hm-receipt-ico {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ink);
+    }
+    .hm-receipt-ico .ico { width: 16px; height: 16px; }
+    .hm-receipt-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .hm-receipt-h { font-size: var(--fs-xl); line-height: 36px; font-weight: 800; letter-spacing: -.02em; color: var(--c-green-d); white-space: nowrap; }
+    .hm-receipt-sub { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-green-d); white-space: nowrap; }
+    .hm-enter { flex: none; }
+
+    /* 输入框 800×64：奶白 + 2px 墨线 + 圆角 14 + 2px 硬影 */
+    .hm-input {
+      margin-top: 16px;
+      width: 800px; height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .hm-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .hm-add:hover { background: var(--surface-3); }
+    .hm-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .hm-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .hm-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .hm-tool {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .hm-tool:hover { background: var(--surface-3); color: var(--ink); }
+    .hm-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .hm-send {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .hm-send:hover { background: var(--accent-strong-2); }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <div class="hm">
+      <!-- 左栏 280：品牌 / 距考卡 / ＋新会话 / 全局菜单 / 会话 3 / 工作区 1 / 页脚 -->
+      <aside class="hm-side">
+        <a class="hm-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="hm-brand-tx">
+            <span class="hm-brand-name">衡文点墨</span>
+            <span class="hm-brand-tag">HARNESS</span>
+          </span>
+        </a>
+
+        <div class="hm-exam">
+          <div class="hm-exam-top"><span>距考</span><span>2027-03-15</span></div>
+          <div class="hm-exam-num"><b>88</b><span>天</span></div>
+          <i class="hm-exam-line"></i>
+        </div>
+
+        <a class="hm-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+
+        <nav class="hm-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+
+        <div class="hm-group"><span>会话</span><b>3</b></div>
+        <nav class="hm-sess" aria-label="会话">
+          <a class="on" href="home.html" aria-current="page">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>
+            <span>专升本计算机备考</span>
+          </a>
+          <a href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>
+            <span>定积分 · 换元积分法</span>
+          </a>
+          <a href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>
+            <span>英语 · 应用文邀请信</span>
+          </a>
+        </nav>
+
+        <div class="hm-group"><span>工作区</span><b>1</b></div>
+        <a class="hm-ws" href="today.html">
+          <span class="hm-ws-ava">演</span>
+          <span class="hm-ws-tx">
+            <b>演示 · 专升本备考</b>
+            <em>2027-03-15 · 距 88 天</em>
+          </span>
+          <svg class="ico ico-16 hm-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="hm-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+
+        <div class="hm-foot">
+          <div class="hm-foot-row">
+            <span class="hm-local"><i class="dot"></i><span>本地优先</span></span>
+          </div>
+          <div class="hm-foot-links">
+            <a href="onboard.html">首启引导</a>
+            <a href="bootfail.html">启动状态</a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右区 1160：整屏对话 800 居中 + 输入 800 -->
+      <main class="hm-main">
+        <div class="hm-body">
+          <div class="hm-head">
+            <div class="eyebrow">研学台助手</div>
+            <span class="hm-date">今天 · 2026-12-17 周四</span>
+          </div>
+
+          <div class="hm-thread">
+            <div class="hm-col">
+              <div class="hm-bubble">我要备考专升本计算机，2027 年 3 月考试，每天能学 120 分钟。</div>
+
+              <div class="hm-proc hero-card" aria-label="执行过程">
+                <div class="hm-proc-head">
+                  <div class="hm-proc-title">执行过程</div>
+                  <span class="tag">4 步</span>
+                </div>
+                <div class="hm-steps">
+                  <div class="hm-pstep">
+                    <span class="hm-node"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                    <div class="hm-pstep-t">搜到 4 门课</div>
+                    <div class="hm-pstep-d">高等数学 · 专升本</div>
+                    <span class="hm-pstep-code">bili_search</span>
+                  </div>
+                  <div class="hm-pstep">
+                    <span class="hm-node"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                    <div class="hm-pstep-t">逐讲核时长</div>
+                    <div class="hm-pstep-d">28 / 28 讲</div>
+                    <span class="hm-pstep-code">bili_pages</span>
+                  </div>
+                  <div class="hm-pstep">
+                    <span class="hm-node"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                    <div class="hm-pstep-t">入库 28 讲</div>
+                    <div class="hm-pstep-d">课程库 · 28 讲</div>
+                    <span class="hm-pstep-code">course_add</span>
+                  </div>
+                  <div class="hm-pstep">
+                    <span class="hm-node"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                    <div class="hm-pstep-t">排一周计划</div>
+                    <div class="hm-pstep-d">每天 120 分钟</div>
+                    <span class="hm-pstep-code">plan_from_sentence</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hm-receipt">
+                <span class="hm-receipt-ico">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                </span>
+                <div class="hm-receipt-tx">
+                  <div class="hm-receipt-h">工作区已建好：</div>
+                  <div class="hm-receipt-sub">演示 · 专升本备考 · 28 讲 · 每天 120 分钟</div>
+                </div>
+                <a class="btn btn-primary hm-enter" href="today.html">
+                  <span>进入工作区</span>
+                  <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="hm-input">
+            <a class="hm-add" href="airun.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="hm-field"><i class="hm-caret"></i></div>
+            <div class="hm-tools">
+              <button class="hm-tool hm-tool-at" type="button">@</button>
+              <button class="hm-tool" type="button">模式</button>
+              <button class="hm-tool" type="button">权限</button>
+              <button class="hm-tool" type="button">模型</button>
+              <button class="hm-tool" type="button" aria-label="麦克风">
+                <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <a class="hm-send" href="airun.html" aria-label="发送">
+              <svg class="ico ico-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </a>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script src="proto.js"></script>
+</body>
+</html>

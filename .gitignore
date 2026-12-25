@@ -101,3 +101,11 @@ design/
 workbench/
 *.mp4
 *.webm
+
+# v16 设计稿只把可重建的 HTML 源与清单放进公开仓库；截图/旧方向/录屏等本机资产不入库
+designs/*
+!designs/v16/
+designs/v16/*
+!designs/v16/*.html
+!designs/v16/screens.json
+!designs/v16/README.md

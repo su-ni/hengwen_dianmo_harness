@@ -1,0 +1,55 @@
+:root{color-scheme:light}
+    /* stats.html · 私有样式，前缀 st- */
+    .st-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;flex:none}
+    .st-kpi{padding:12px 18px 13px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+    .st-k1{background:var(--mint)}
+    .st-k2{background:var(--sky)}
+    .st-k3{background:var(--butter)}
+    .st-k4{background:#fff}
+    .st-kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:800;letter-spacing:.2px}
+    .st-kpi-ico{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.66);display:grid;place-items:center;flex:none}
+    .st-kpi-ico svg{width:15px;height:15px}
+    .st-kpi-num{display:flex;align-items:baseline;gap:2px;line-height:1}
+    .st-kpi-num .stat-num{font-size:42px}
+    .st-kpi-num i{font-style:normal;font-family:var(--serif);font-size:18px;font-weight:700}
+    .st-kpi-cap{font-size:12.5px;line-height:1.25;font-weight:600;color:var(--ink2);white-space:nowrap}
+
+    .st-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 516px;gap:16px}
+    .st-dist,.st-week{padding:17px 22px 14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+    .st-cardhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+    .st-cardhead .tile-head{font-size:15px;gap:10px}
+    .st-ico-mint{background:var(--mint)}
+    .st-ico-sky{background:var(--sky)}
+    .st-ico-butter{background:var(--butter)}
+    .st-ico-pink{background:var(--pink)}
+    .st-pill{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink2);background:#F1F0EC}
+
+    .st-dist-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-top:4px}
+    .st-lead{display:flex;align-items:center;gap:16px}
+    .st-lead-num{font-family:var(--serif);font-size:58px;font-weight:700;letter-spacing:-1px;line-height:.95;font-variant-numeric:tabular-nums}
+    .st-lead-num i{font-style:normal;font-size:24px;margin-left:2px}
+    .st-lead-txt{display:flex;flex-direction:column;gap:1px}
+    .st-lead-txt b{font-size:15px;font-weight:800}
+    .st-lead-txt span{font-size:12.5px;font-weight:600;color:var(--ink2)}
+    .st-dist-list{display:flex;flex-direction:column;gap:13px}
+    .st-dist-row{display:grid;grid-template-columns:76px minmax(0,1fr) 78px;align-items:center;gap:14px;--c:#2FA36B}
+    .st-dist-name{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;white-space:nowrap}
+    .st-dist-name i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+    .st-dist-track{height:20px;border-radius:99px;background:#F1F0EC;overflow:hidden;display:block}
+    .st-dist-track i{display:block;height:100%;border-radius:99px;background:var(--c)}
+    .st-dist-pct{font-family:var(--serif);font-size:26px;font-weight:700;line-height:1;text-align:right;font-variant-numeric:tabular-nums;color:var(--c)}
+    .st-row-1{--c:#2FA36B}.st-row-2{--c:#4C7BE8}.st-row-3{--c:#E0A100}.st-row-4{--c:#B5B1A8}
+    .st-dist-foot{flex:none;padding-top:10px;border-top:1px solid var(--line);font-size:12px;font-weight:600;color:var(--ink3)}
+
+    .st-chart{display:block;width:100%;flex:1;min-height:0;margin-top:2px}
+    .st-week-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink2)}
+    .st-week-foot b{font-weight:800;color:var(--ink)}
+
+    .st-links{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:none}
+    a.st-link{display:flex;align-items:center;gap:14px;padding:13px 18px;min-height:88px}
+    .st-link-ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none}
+    .st-link-ico svg{width:21px;height:21px}
+    .st-link-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .st-link-tx b{font-size:17px;font-weight:800;letter-spacing:.2px}
+    .st-link-tx span{font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+    .st-link .tile-arrow{margin-left:auto;flex:none}

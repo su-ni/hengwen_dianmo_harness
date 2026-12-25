@@ -1,0 +1,295 @@
+/* 微交互 · 墨引纸覆｜只管内容控件手感，转场与侧栏墨块归 shell.css。
+   时长统一 calc(var(--mv-k, 1) * 基准)：mv-slow=4 慢放，mv-reduce=0 即时。 */
+
+:root {
+  --mv-k: 1;
+  --mv-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --mv-ease-move: cubic-bezier(.16, 1, .3, 1);
+  --mv-ease-soft: cubic-bezier(.32, .72, 0, 1);
+  --mv-ease-in: cubic-bezier(.4, 0, 1, 1);
+}
+html.mv-slow { --mv-k: 4; }
+html.mv-reduce { --mv-k: 0; }
+
+/* -- 1 按压 */
+/* 回位 140ms；.mv-down 按下 100ms 下压 1px */
+.btn, .side-brand, .side-ws, .side-ai, .side-item,
+.tb-brand, .tb-pill, .tb-ava, .pill-link, .link-strong, .link-quiet,
+.pr-seg-p, .pr-filter, .pr-why, .pr-gen-b, .sh-seg, .nt-seg, .wr-seg,
+.cs-pill, .sr-cat, .ag-nav-item, .ag-switch, .v16-pop-item, .td-send, .td-sess, .td-tool,
+.vc-next, .pl-toggle, .vc-tier, .er-opt, .prr-opt, .cl-opt, .ex-opt, .tp-row, .sh-card,
+.cs-card, .sr-row {
+  transition: transform calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft),
+    box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+}
+
+/* 侧栏项的字色由 shell.css 的双层裁切决定（.mv-nav-base / .mv-nav-lit），
+   这里把 color 过渡关掉：留 160ms 的话，两层交界处会拖出一截过渡色。 */
+.side-item,
+.side-item .ico {
+  transition: transform calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft),
+    box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    color 0ms linear;
+}
+.mv-down { transform: translateY(1px); transition-duration: calc(var(--mv-k, 1) * 100ms); transition-timing-function: var(--mv-ease-out); }
+/* 硬影 3→1、2→1；无硬影控件只加深底色 */
+.btn-primary.mv-down { box-shadow: 1px 1px 0 var(--line-ink); }
+.btn-sec.mv-down, .side-ai.mv-down, .side-ws.mv-down {
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--line-ink) 28%, transparent);
+}
+.btn-ghost.mv-down, .side-item.mv-down, .tb-pill.mv-down, .pill-link.mv-down,
+.cs-pill.mv-down, .sr-cat.mv-down, .pr-filter.mv-down {
+  background-color: color-mix(in srgb, var(--line-ink) 10%, transparent);
+}
+
+/* 墨洗 / 墨波：JS 生成，绝对层 + 圆角继承，播完即删 */
+.btn, .side-ws, .side-ai, .tb-pill, .pill-link, .pr-seg-p, .pr-filter, .pr-why,
+.vc-tier, .er-opt, .prr-opt, .cl-opt, .tp-row, .sh-card, .cs-card, .sr-row,
+.v16-pop-item, .td-send, .vc-next { position: relative; }
+.mv-ink {                        /* 整块墨洗：默认隐藏，JS 用 WAAPI 收放 opacity */
+  position: absolute; inset: 0; z-index: 0; opacity: 0;
+  overflow: hidden; border-radius: inherit; pointer-events: none;
+  background: var(--mv-wash);
+  --mv-wash: color-mix(in srgb, var(--line-ink) 10%, transparent);
+  --mv-wave: color-mix(in srgb, var(--line-ink) 16%, transparent);
+}
+.mv-ink > i {          /* 从点击点扩散的墨波 */
+  position: absolute;
+  left: var(--mvx, 50%); top: var(--mvy, 50%);
+  width: var(--mvd, 240px); height: var(--mvd, 240px);
+  margin: calc(var(--mvd, 240px) / -2) 0 0 calc(var(--mvd, 240px) / -2);
+  border-radius: 50%; background: var(--mv-wave); opacity: 0;
+}
+/* 主按钮用浅奶白 0.22 墨洗，其余墨松 10–16%，不做发光 */
+.btn-primary .mv-ink, .td-send .mv-ink, .vc-next .mv-ink {
+  --mv-wash: color-mix(in srgb, var(--accent-ink) 18%, transparent);
+  --mv-wave: color-mix(in srgb, var(--accent-ink) 22%, transparent);
+}
+
+/* -- 2 hover */
+/* 只在 hover:hover + pointer:fine；按钮只加深硬影，卡片行 +1px */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover { box-shadow: 4px 4px 0 var(--line-ink); }
+  .btn-sec:hover, .side-ai:hover {
+    box-shadow: 3px 3px 0 color-mix(in srgb, var(--line-ink) 28%, transparent);
+  }
+  .vc-tier:not(.on):hover, .er-opt:not(.on):hover,
+  .prr-opt:not(.ok):not(.bad):hover {
+    box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 color-mix(in srgb, var(--line-ink) 28%, transparent);
+  }
+  .side-item:not(.on):hover { background-image: linear-gradient(90deg, var(--hover) 0%, transparent 82%); }
+  /* 可点卡片/行：硬影 +1px，不上抬 */
+  .sh-card:hover, .sr-row:hover {
+    box-shadow: inset 0 0 0 1px var(--line), 2px 2px 0 color-mix(in srgb, var(--line-ink) 16%, transparent); }
+}
+
+/* -- 3 选中 */
+/* 勾/徽标 .9→1 140ms；底色描边沿用各屏 .on/.sel，只补过渡。首屏不自播：micro.js 只在选中
+   变化时给 .vc-tier 加 .mv-picked */
+.vc-tier.mv-picked .vc-key { animation: mv-tick calc(var(--mv-k, 1) * 140ms) var(--mv-ease-out); }
+.er-cell, .cl-ticks i, .cl-lesson, .sk-card, .sc-col, .hf-tile, .st-cal i,
+.er-track i, .pr-prog i, .tp-row {
+  transition: background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+}
+
+/* -- 4 分段共享指示块（FLIP：transform + 宽高） */
+/* 容器：.pr-seg / .sh-src / .nt-segs / .wr-segs / .ag-nav。micro.js 加 .mv-has-ink 与唯一 .mv-seg-ink；
+   left/top:0 即内边距框原点，rect 差可直接用；无选中项 .mv-hide 淡出 */
+.mv-has-ink { position: relative; }
+.mv-seg-ink {
+  position: absolute; left: 0; top: 0; z-index: 0;
+  width: 0; height: 0;
+  transform: translate3d(var(--mv-seg-x, 0px), var(--mv-seg-y, 0px), 0);
+  border-radius: 10px; background: var(--line-ink); box-shadow: var(--sh-btn-sm);
+  pointer-events: none;
+  transition:
+    transform calc(var(--mv-k, 1) * 240ms) var(--mv-ease-move),
+    width calc(var(--mv-k, 1) * 240ms) var(--mv-ease-move),
+    height calc(var(--mv-k, 1) * 240ms) var(--mv-ease-move),
+    opacity calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+}
+/* 无选中项整块隐去；落位/减少动效用 .mv-instant 跳过过渡 */
+.mv-seg-ink.mv-hide { opacity: 0; }
+.mv-seg-ink.mv-instant { transition: none; }
+/* 子项压在指示块之上，指示块保持 absolute */
+.mv-has-ink > *:not(.mv-seg-ink) { position: relative; z-index: 1; }
+/* 原选中底色/橙条交给指示块，只保留文字色、字重与 aria 语义 */
+.pr-seg.mv-has-ink .pr-seg-p.on,
+.sh-src.mv-has-ink .sh-seg.on,
+.nt-segs.mv-has-ink .nt-seg.on,
+.wr-segs.mv-has-ink .wr-seg.on,
+.ag-nav.mv-has-ink .ag-nav-item.on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-ink);
+}
+.ag-nav.mv-has-ink .ag-nav-item.on::before { display: none; }
+/* 各组造型：圆胶囊 / 橙硬影 / 10px + 左缘橙缺口 */
+.pr-seg .mv-seg-ink, .sh-src .mv-seg-ink,
+.nt-segs .mv-seg-ink, .wr-segs .mv-seg-ink { border-radius: var(--r-pill); }
+.sh-src .mv-seg-ink, .nt-segs .mv-seg-ink, .wr-segs .mv-seg-ink { box-shadow: 2px 2px 0 var(--accent); }
+.ag-nav .mv-seg-ink { border-radius: 10px; box-shadow: 2px 2px 0 var(--accent); }
+.ag-nav .mv-seg-ink::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px;
+  width: 4px; border-radius: 0 2px 2px 0; background: var(--accent); }
+
+/* 新增分段容器：笔记单页 / 画布库 / 画布编辑 / 考场题量 —— 同一枚共享指示块（FLIP） */
+.nd-segs .mv-seg-ink, .cv-tabs .mv-seg-ink, .cv-grp .mv-seg-ink, .cv-chips .mv-seg-ink,
+.ce-seg .mv-seg-ink, .xm-seg .mv-seg-ink { border-radius: var(--r-pill); box-shadow: var(--sh-btn-sm); }
+.ce-seg .mv-seg-ink { border-radius: 6px; box-shadow: 2px 2px 0 var(--accent); }
+.nd-segs.mv-has-ink .nd-seg.on,
+.cv-tabs.mv-has-ink .cv-tab.on,
+.cv-grp.mv-has-ink .cv-pick.on,
+.cv-chips.mv-has-ink .cv-chip.on,
+.ce-seg.mv-has-ink .ce-seg-a.on,
+.xm-seg.mv-has-ink .xm-seg-p.on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-ink) !important;
+}
+.cv-grp.mv-has-ink > .cv-grp-k { position: relative; z-index: 1; }
+.cv-grp.mv-has-ink > .mv-seg-ink { top: 0; }
+/* 技能中心 / 课表周切换 / 光环模式：同一枚共享指示块 */
+.sk-tabs .mv-seg-ink, .sc-week .mv-seg-ink, .hf-modes .mv-seg-ink { border-radius: var(--r-pill); box-shadow: var(--sh-btn-sm); }
+.sk-tabs.mv-has-ink .sk-tab.on,
+.sc-week.mv-has-ink .sc-week-b.on,
+.hf-modes.mv-has-ink .hf-mode.on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-ink) !important;
+}
+/* 课堂：右卡本门目录 2×3 格 —— 共享指示块滑到当前讲，原蓝糖果选中底让位给墨块；键盘焦点仍保留描边 */
+.cl-lessons .mv-seg-ink { border-radius: var(--r-tile, 10px); box-shadow: 2px 2px 0 var(--accent); }
+.cl-lessons.mv-has-ink .cl-lesson.on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--accent-ink);
+}
+.cl-lessons.mv-has-ink .cl-lesson.on .n,
+.cl-lessons.mv-has-ink .cl-lesson.on .t { color: var(--accent-ink); }
+.cl-lessons.mv-has-ink .cl-lesson.on:focus-visible { box-shadow: var(--focus-ring) !important; }
+
+/* -- 4b tab 内容过渡 */
+/* micro.js 在 SEG 容器激活项切换后，给受影响面板加一次 .mv-tab-in（200ms、从新 tab 方向 6px 淡入）。
+   --mv-tab-dx/dy 由 JS 按新旧 tab 相对位置写入；播完 animationend 即摘类，连点摘类→重加不排队。 */
+.mv-tab-in { animation: mv-tab-in calc(var(--mv-k, 1) * 200ms) var(--mv-ease-out) backwards; }
+
+/* -- 5 开关 */
+/* 轨道/钮 220ms 无回弹；位移仍由各屏 .on 提供，只补过渡 */
+.ag-switch {
+  transition: background-color calc(var(--mv-k, 1) * 220ms) var(--mv-ease-soft),
+    box-shadow calc(var(--mv-k, 1) * 220ms) var(--mv-ease-soft);
+}
+.ag-switch::after {
+  transition: transform calc(var(--mv-k, 1) * 220ms) var(--mv-ease-out),
+    background-color calc(var(--mv-k, 1) * 220ms) var(--mv-ease-soft);
+}
+
+/* -- 6 折叠展开 */
+/* 可量高度的直接过渡 */
+.vc-spell { transition: height calc(var(--mv-k, 1) * 220ms) var(--mv-ease-out),
+  padding calc(var(--mv-k, 1) * 220ms) var(--mv-ease-out); }
+.vc-spell.is-collapsed { transition: height calc(var(--mv-k, 1) * 160ms) var(--mv-ease-in),
+  padding calc(var(--mv-k, 1) * 160ms) var(--mv-ease-in); }
+/* 只在打开的瞬间擦出：micro.js 给刚打开的内容加 .mv-reveal，结束自删；首屏不自播 */
+.mv-reveal { animation: mv-reveal calc(var(--mv-k, 1) * 220ms) var(--mv-ease-out) backwards; }
+.vc-spell-toggle .ico, details.sr-grp .sr-chev .ico {
+  transition: transform calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out);
+}
+
+/* -- 7 浮层 */
+/* JS 加 data-mv-pop="1"，按触发角写 --mv-pop-origin；关闭 100ms 更快 */
+.v16-pop[data-mv-pop="1"] {
+  transform-origin: var(--mv-pop-origin, top right);
+  animation: mv-pop-in calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out) backwards;
+}
+.v16-pop[data-mv-pop="out"] {
+  opacity: 0; transform: scale(.98); pointer-events: none;
+  transition: opacity calc(var(--mv-k, 1) * 100ms) var(--mv-ease-in),
+    transform calc(var(--mv-k, 1) * 100ms) var(--mv-ease-in);
+}
+
+/* -- 8 Toast / Note */
+/* 底部从 +8px 落签；is-on 每次重播入场，新节点由 JS 补 is-on */
+/* 轻提示统一落在顶部（顶栏下方居中）：不挡底部操作区，不压在输入坞/底栏上 */
+#stage > .v16-toast {
+  position: fixed !important;
+  left: 50% !important;
+  top: 68px !important;
+  bottom: auto !important;
+  z-index: 90 !important;
+  transform: translateX(-50%);
+}
+.v16-toast {
+  transition: opacity calc(var(--mv-k, 1) * 110ms) var(--mv-ease-in),
+    transform calc(var(--mv-k, 1) * 110ms) var(--mv-ease-in), visibility 0s linear calc(var(--mv-k, 1) * 110ms);
+}
+.v16-toast.is-on {
+  visibility: visible;
+  transition: opacity 0s, transform 0s, visibility 0s;
+  animation: mv-toast-in calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out) backwards;
+}
+.v16-toast.mv-out { opacity: 0; transform: translate(-50%, 8px); }
+.v16-note {
+  transition: opacity calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out),
+    transform calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out);
+}
+.v16-note.on { transform: none; transition-duration: calc(var(--mv-k, 1) * 110ms); }
+
+/* -- 9 输入聚焦 */
+/* 只加深描边 + 补下沿墨线；逐键过滤 0ms，不做打字机 */
+.sr-search, .ask-write, .ag-input, .sh-search, .sh-tagbox, .td-composer, .ap-composer {
+  transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out),
+    border-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out);
+}
+.sr-searchrow:focus-within .sr-search { box-shadow: 4px 4px 0 var(--line-ink), inset 0 -2px 0 var(--accent); }
+.ask-write:focus-within { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm), inset 0 -2px 0 var(--accent); }
+.ag-input:focus-within { box-shadow: 2px 2px 0 var(--line-ink), inset 0 -2px 0 var(--accent); }
+.sh-search:focus-within { box-shadow: inset 0 0 0 1px var(--line-ink), inset 0 -2px 0 var(--accent); }
+.sh-tagbox:focus-within { box-shadow: inset 0 0 0 1px var(--p-line), inset 0 -2px 0 var(--accent); }
+/* 输入坞：保留原橙色 focus 光环，只补下沿墨线 */
+.td-composer:focus-within, .ap-composer:focus-within {
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--sh-btn-sm), inset 0 -2px 0 var(--accent);
+}
+
+/* -- 10 数据反馈 */
+/* 首屏不动，只在状态变化时过渡；数字补间由 micro.js 做 */
+.vc-prog-track i, .vc-bar i, .td-prog b, .pr-why-bar b, .pr-prog i.on, .er-track i {
+  transition: width calc(var(--mv-k, 1) * 240ms) var(--mv-ease-move),
+    background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+}
+.vc-ring-arc, .td-ring .arc, .xr-ring .arc {
+  transition: stroke-dashoffset calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move);
+}
+
+/* -- 11 关键帧 */
+@keyframes mv-reveal {
+  from { opacity: 0; transform: translateY(-4px); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+@keyframes mv-tick { from { transform: scale(.9); } to { transform: none; } }
+@keyframes mv-tab-in {
+  from { opacity: 0; transform: translate3d(var(--mv-tab-dx, 0px), var(--mv-tab-dy, 4px), 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes mv-pop-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes mv-toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* -- 12 减少动效 */
+/* mv-reduce：--mv-k 归零 = 即时；再去除位移、墨波与展开动画 */
+html.mv-reduce :is(.mv-down, .vc-tier .vc-key, .v16-toast) { animation: none; transform: none; }
+html.mv-reduce .mv-ink { display: none !important; }
+html.mv-reduce :is(.v16-toast, .v16-pop[data-mv-pop], .mv-reveal, .vc-spell-body, .pl-full,
+  .cf-reason-panel.v16-open > *, .vc-spell-toggle .ico, details.sr-grp .sr-chev .ico, .mv-tab-in) { animation: none; }
+/* 系统减少动态兜底；显式类（mv-slow/mv-reduce/mv-reduce-off）优先 */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.mv-slow):not(.mv-reduce):not(.mv-reduce-off) { --mv-k: 0; }
+  html:not(.mv-slow):not(.mv-reduce):not(.mv-reduce-off) :is(.mv-down, .vc-tier .vc-key) { transform: none; }
+  html:not(.mv-slow):not(.mv-reduce):not(.mv-reduce-off) .mv-ink { display: none; }
+  html:not(.mv-slow):not(.mv-reduce):not(.mv-reduce-off)
+    :is(.v16-toast, .v16-pop[data-mv-pop], .vc-spell-body, .mv-tab-in) { animation: none; }
+}

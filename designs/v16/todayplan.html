@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 今日安排</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* todayplan · 有壳：页头 36 + 四格 KPI 156 + 两栏 640|504（高 534）+ 页脚 38 = 756 */
+    .page-head { height: 36px; }
+
+    /* ---------- 四格 KPI 156：3 张糖果面（统计绿 / 背单词粉 / 课堂蓝）+ 1 张白卡（绿数） ---------- */
+    .tp-kpis { width: 1160px; height: 156px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 16px; }
+    .tp-kpi {
+      display: flex; flex-direction: column;
+      height: 156px; padding: 16px 18px;
+      border-radius: var(--r-candy);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .tp-kpi:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .tp-kpi:focus-visible { box-shadow: var(--focus-ring); }
+    .tp-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .tp-kpi-plain:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .tp-kpi-top { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tp-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .tp-kpi-plain .tp-kpi-k { color: var(--ink-2); }
+    .tp-icob {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .tp-icob .ico { width: 16px; height: 16px; }
+    .tp-kpi-plain .tp-icob { background: var(--surface); }
+    .tp-kpi-val { margin-top: 8px; height: 48px; flex: none; display: flex; align-items: baseline; gap: 6px; }
+    .tp-kpi-val b { font-size: 44px; line-height: 48px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .tp-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .tp-kpi-val .tp-pct { margin-left: -3px; font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .tp-kpi-plain .tp-kpi-val { color: var(--ok-text); }
+    .tp-kpi-bot { margin-top: auto; height: 20px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tp-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-kpi-plain .tp-kpi-cap { color: var(--ink-3); }
+    .tp-meter { position: relative; display: block; width: 92px; height: 8px; flex: none; border-radius: 4px; background: var(--c-line); }
+    .tp-meter b { display: block; height: 100%; border-radius: 4px; background: currentColor; }
+    .tp-kpi-plain .tp-meter { background: var(--line); }
+    .tp-kpi-plain .tp-meter b { background: var(--ok); }
+    .tp-thr {
+      position: absolute; left: 50%; top: 50%;
+      width: 2px; height: 14px; margin: -7px 0 0 -1px;
+      border-radius: 1px; background: var(--line-ink);
+      box-shadow: 0 0 0 2px var(--surface-2);
+    }
+    .tp-words {
+      width: 92px; flex: none;
+      display: grid; grid-template-columns: repeat(12, 4px); column-gap: 4px; row-gap: 4px;
+    }
+    .tp-words i { width: 4px; height: 7px; border-radius: 2px; background: var(--c-pink-d); }
+
+    /* ---------- 两栏 640 | 16 | 504（高 488） ---------- */
+    .tp-cols { margin-top: 16px; width: 1160px; height: 534px; flex: none; display: grid; grid-template-columns: 640px 504px; column-gap: 16px; }
+
+    /* 左：今天先做这个（主对象 · 奶白 + 2px 墨线 + 切角 + 4px 硬投影） */
+    .tp-hero { height: 534px; padding: 24px 28px; display: flex; flex-direction: column; }
+    .tp-hero-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .tp-hero-title { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-subj {
+      margin-left: auto; height: 24px; padding: 0 10px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .tp-subj i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blue-d); flex: none; }
+
+    .tp-lesson { margin-top: 18px; flex: none; display: flex; gap: 14px; }
+    .tp-lesson-bar { width: 3px; flex: none; border-radius: 2px; background: var(--c-blue-d); }
+    .tp-lesson-t { font-size: var(--fs-2xl); line-height: 42px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .tp-lesson-m {
+      margin-top: 4px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 进度舱：暖中性内块，装 64px 时间 + 橙下划条 + 时间轨 */
+    .tp-deck {
+      margin-top: 18px; flex: 1; min-height: 0;
+      padding: 14px 20px;
+      border-radius: var(--r-card);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .tp-pos-l { height: 20px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .tp-pos-v { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 10px; }
+    .tp-pos-v b {
+      font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .tp-pos-v span {
+      font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .tp-uline { display: block; margin-top: 6px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+    .tp-track { position: relative; margin-top: 18px; height: 12px; flex: none; border-radius: 6px; background: var(--line-2); }
+    .tp-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 66.5%; border-radius: 6px; background: var(--c-blue-d); }
+    .tp-track b {
+      position: absolute; left: 66.5%; top: 50%;
+      width: 16px; height: 16px; margin: -8px 0 0 -8px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px var(--surface-3);
+    }
+    .tp-track-l {
+      margin-top: 8px; height: 16px; display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+
+    .tp-hero-foot { margin-top: 16px; height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .tp-start { height: 48px; min-width: 152px; padding: 0 22px; gap: 8px; font-size: 16px; font-weight: 800; }
+    .tp-start .ico { width: 16px; height: 16px; }
+    .tp-facts {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-facts b { font-weight: 700; color: var(--ink-2); }
+    .tp-facts i { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+
+    /* 右：今日编排（白卡 504×488） */
+    .tp-plan {
+      height: 534px; padding: 16px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .tp-plan-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .tp-plan-title { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-plan-head .tag { margin-left: auto; }
+
+    .tp-rows { margin-top: 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .tp-row {
+      flex: 1; min-height: 0;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .tp-row-hi {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+    }
+    .tp-num {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tp-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .tp-row-t { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-row-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-row-hi .tp-row-t, .tp-row-hi .tp-row-m { color: var(--c-blue-d); }
+    .tp-row-btn { flex: none; height: 36px; min-width: 68px; padding: 0 13px; }
+
+    /* ---------- 页脚 38 ---------- */
+    .tp-foot {
+      margin-top: 12px; height: 38px; flex: none;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .tp-foot-l { display: flex; align-items: center; gap: 12px; }
+    .tp-ticks { display: flex; align-items: center; gap: 4px; }
+    .tp-ticks i { width: 12px; height: 6px; border-radius: 2px; background: var(--tick-rest); }
+    .tp-ticks i.on { background: var(--line-ink); }
+    .tp-foot-t {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-foot-t b { font-weight: 700; color: var(--ink); }
+    .tp-foot-r {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-foot-r i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blue-d); flex: none; }
+  </style>
+</head>
+<body data-face="today" data-crumb="今日" data-leaf="今日安排">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>今日安排</b></div>
+          <div class="ph-meta">正在读取…</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+          <a class="pill-link" href="today.html">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>
+            <span>回去接着聊</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 四格 KPI（整格可点） -->
+      <div class="tp-kpis">
+        <a class="tp-kpi candy candy-green" href="today.html">
+          <div class="tp-kpi-top">
+            <span class="tp-kpi-k">今天真的投入</span>
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            </span>
+          </div>
+          <div class="tp-kpi-val"><b>—</b><span>分钟</span></div>
+          <div class="tp-kpi-bot">
+            <span class="tp-kpi-cap">正在读取…</span>
+            <i class="tp-meter" aria-hidden="true"><b style="width:0%"></b></i>
+          </div>
+        </a>
+
+        <a class="tp-kpi candy candy-pink" href="vocab.html">
+          <div class="tp-kpi-top">
+            <span class="tp-kpi-k">到期复习</span>
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 9.5h8M8 13.5h5"/></svg>
+            </span>
+          </div>
+          <div class="tp-kpi-val"><b>—</b><span>词</span></div>
+          <div class="tp-kpi-bot">
+            <span class="tp-kpi-cap">正在读取…</span>
+            <i class="tp-words" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <a class="tp-kpi candy candy-blue" href="courses.html">
+          <div class="tp-kpi-top">
+            <span class="tp-kpi-k">讲次</span>
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+            </span>
+          </div>
+          <div class="tp-kpi-val"><b>—</b><span class="tp-pct"></span></div>
+          <div class="tp-kpi-bot">
+            <span class="tp-kpi-cap">正在读取…</span>
+            <i class="tp-meter" aria-hidden="true"><b style="width:0%"></b></i>
+          </div>
+        </a>
+
+        <a class="tp-kpi tp-kpi-plain" href="practice.html">
+          <div class="tp-kpi-top">
+            <span class="tp-kpi-k">作答准确率</span>
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5 8.5 15 19 4.5a2 2 0 0 1 3 3L11.5 18 4 19.5z"/><path d="M14.6 6.4l3 3"/></svg>
+            </span>
+          </div>
+          <div class="tp-kpi-val"><b>—</b><span class="tp-pct"></span></div>
+          <div class="tp-kpi-bot">
+            <span class="tp-kpi-cap">正在读取…</span>
+            <i class="tp-meter" aria-hidden="true"><b style="width:0%"></b><em class="tp-thr"></em></i>
+          </div>
+        </a>
+      </div>
+
+      <!-- 两栏：左 今天先做这个（主对象） | 右 今日编排 -->
+      <div class="tp-cols">
+        <section class="tp-hero hero-card" aria-label="今天先做这个">
+          <div class="tp-hero-head">
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>
+            </span>
+            <h2 class="tp-hero-title">今天先做这个</h2>
+            <span class="tp-subj"><i></i>正在读取…</span>
+          </div>
+
+          <div class="tp-lesson">
+            <i class="tp-lesson-bar" aria-hidden="true"></i>
+            <div>
+              <h3 class="tp-lesson-t">正在读取…</h3>
+              <div class="tp-lesson-m">—</div>
+            </div>
+          </div>
+
+          <div class="tp-deck">
+            <div class="tp-pos-l">上次看到</div>
+            <div class="tp-pos-v"><b>—</b></div>
+            <i class="tp-uline" aria-hidden="true"></i>
+            <div class="tp-track" aria-hidden="true"><i style="width:0%"></i><b style="left:0%"></b></div>
+            <div class="tp-track-l"><span>0:00</span><span>—</span></div>
+          </div>
+
+          <div class="tp-hero-foot">
+            <a class="btn btn-primary tp-start" href="classroom.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.4v13.2L19.2 12z"/></svg>
+              <span>开始</span>
+            </a>
+            <div class="tp-facts">
+              <span>本讲笔记 <b>—</b> 条</span>
+              <i aria-hidden="true"></i>
+              <span>本讲截图 <b>—</b> 张</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="tp-plan" aria-label="今日编排">
+          <div class="tp-plan-head">
+            <span class="tp-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            </span>
+            <h2 class="tp-plan-title">今日编排</h2>
+            <span class="tag">正在读取…</span>
+          </div>
+
+          <div class="tp-rows">
+            <div class="tp-row tp-row-empty">
+              <span class="tp-num">—</span>
+              <div class="tp-row-tx">
+                <div class="tp-row-t">正在读取今日编排…</div>
+                <div class="tp-row-m">请稍候</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 页脚 -->
+      <footer class="tp-foot">
+        <div class="tp-foot-l">
+          <span class="tp-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="tp-foot-t">本讲练习 正在读取…</span>
+        </div>
+        <span class="tp-foot-r"><i aria-hidden="true"></i>—</span>
+      </footer>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

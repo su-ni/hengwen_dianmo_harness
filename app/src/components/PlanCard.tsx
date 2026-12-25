@@ -36,6 +36,7 @@ export function PlanCard({
   const [open, setOpen] = useState(false)
   const [body, setBody] = useState(doc.body || '')
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const st = ST[doc.status] || ST.draft
 
   /* 正文按需拉：一轮里可能有好几份方案，不该一次性全读进来 */
@@ -50,11 +51,19 @@ export function PlanCard({
   async function decide(status: string) {
     if (busy) return
     setBusy(true)
+    setErr('')
     try {
-      await fetch('/api/plan-doc/' + encodeURIComponent(doc.id) + '/status', {
+      const r = await fetch('/api/plan-doc/' + encodeURIComponent(doc.id) + '/status', {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ status }),
       })
+      const d = await r.json().catch(() => null)
+      /* 先看回执 d.ok：pid 不存在 / 非法 status / 服务异常时后端返回 {ok:false,error}，
+         这时绝不能当成已批准（不调 onDecide、不触发造物巡游），把原因显示出来 */
+      if (!r.ok || !d || d.ok !== true) {
+        setErr(String((d && (d.error || d.detail)) || ('保存失败（HTTP ' + r.status + '）')))
+        return
+      }
       onDecide?.(doc.id, status)
       /* 批准 = 开始执行。发信号让外层把对话缩成小窗、进工作区造物。
          丢弃（dropped）不触发。
@@ -114,6 +123,11 @@ export function PlanCard({
             算了
           </button>
           <span className="plancard-hint">批准之后它才会真的去改计划</span>
+        </div>
+      ) : null}
+      {err ? (
+        <div className="plancard-f" role="alert">
+          <span className="plancard-hint" style={{ color: '#c0392b' }}>没保存成功：{err}</span>
         </div>
       ) : null}
     </div>

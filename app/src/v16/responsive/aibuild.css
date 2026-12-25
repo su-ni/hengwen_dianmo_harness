@@ -1,0 +1,156 @@
+/* aibuild · 响应式铺满：壳内造物层随视口；标尺/舞台吃满页区，坐标与尺寸按 1196×824 设计面百分比映射，
+   矮窗口（≤820 高）切换到紧凑坐标，保证 1536×730 整块可造物层不裁不滚 */
+.page { padding: 0; }
+
+/* 壳侧栏：矮窗口下导航内部滚动（登记于 scroll/aibuild.json），避免把页脚顶出视口 */
+.side-nav {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.side-nav::-webkit-scrollbar { width: 4px; }
+.side-nav::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 2px; }
+
+/* 壳侧栏紧凑：16 项导航缩行高。自然高度需 860px，故 860 以下即切紧凑（与舞台紧凑断点分开） */
+@media (max-height: 860px) {
+  .side-ws { height: 38px; margin-top: 8px; }
+  .side-ai { height: 38px; margin-top: 8px; }
+  .side-nav { margin-top: 8px; gap: 2px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+}
+
+/* ========== 上标尺 20px：随页宽铺满，刻度按比例缩放 ========== */
+.bd-ruler-t { width: 100%; height: 20px; position: relative; z-index: 2; overflow: hidden; }
+.bd-ruler-t::before {
+  background-image:
+    repeating-linear-gradient(to right, var(--ink-3) 0 1.5px, transparent 1.5px 8.224%),
+    repeating-linear-gradient(to right, var(--line-2) 0 1px, transparent 1px 0.822%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 0 100%, 0 100%;
+  background-size: 100% 8px, 100% 4px;
+}
+.bd-ruler-t span:nth-child(1) { left: 0.247% !important; }
+.bd-ruler-t span:nth-child(2) { left: 8.470% !important; }
+.bd-ruler-t span:nth-child(3) { left: 16.694% !important; }
+.bd-ruler-t span:nth-child(4) { left: 24.918% !important; }
+.bd-ruler-t span:nth-child(5) { left: 33.142% !important; }
+.bd-ruler-t span:nth-child(6) { left: 41.365% !important; }
+.bd-ruler-t span:nth-child(7) { left: 49.589% !important; }
+.bd-ruler-t span:nth-child(8) { left: 57.813% !important; }
+.bd-ruler-t span:nth-child(9) { left: 66.037% !important; }
+.bd-ruler-t span:nth-child(10) { left: 74.260% !important; }
+.bd-ruler-t span:nth-child(11) { left: 82.484% !important; }
+.bd-ruler-t span:nth-child(12) { left: 90.707% !important; }
+.bd-ruler-t .bd-gmark { left: 72.039%; }
+.bd-ruler-t .bd-tmark { left: 39.474%; }
+
+/* ========== 标尺 + 舞台：高度吃满剩余页区 ========== */
+.bd-body { flex: 1; min-height: 0; display: flex; }
+.bd-ruler-l { width: 20px; height: 100%; flex: none; }
+.bd-ruler-l::before {
+  background-image:
+    repeating-linear-gradient(to bottom, var(--ink-3) 0 1.5px, transparent 1.5px 12.136%),
+    repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 1.214%);
+  background-repeat: no-repeat, no-repeat;
+  background-position: 100% 0, 100% 0;
+  background-size: 6px 100%, 4px 100%;
+}
+.bd-ruler-l span:nth-child(1) { top: 0.243% !important; }
+.bd-ruler-l span:nth-child(2) { top: 12.379% !important; }
+.bd-ruler-l span:nth-child(3) { top: 24.515% !important; }
+.bd-ruler-l span:nth-child(4) { top: 36.650% !important; }
+.bd-ruler-l span:nth-child(5) { top: 48.786% !important; }
+.bd-ruler-l span:nth-child(6) { top: 60.922% !important; }
+.bd-ruler-l span:nth-child(7) { top: 73.058% !important; }
+.bd-ruler-l span:nth-child(8) { top: 85.194% !important; }
+.bd-ruler-l .bd-lmark { top: calc(32.524% + 100px); }
+
+.bd-canvas { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+
+/* ========== 舞台上各块：按设计面（1196×824）百分比映射 ========== */
+.bd-title { left: 9.198%; top: 8.981%; }
+.bd-date { left: 9.198%; top: 21.602%; width: 58.528%; }
+
+.bd-g-bubble { left: 41.806%; top: 25.728%; width: 25.920%; height: 38px; }
+.bd-g-pills { left: 9.198%; top: 63.107%; width: 58.528%; height: 34px; }
+.bd-g-composer { left: 9.198%; top: 69.660%; width: 58.528%; height: 88px; }
+.bd-g-cards { left: 9.198%; top: 82.767%; width: 58.528%; height: 100px; }
+
+.bd-build, .bd-sel { left: 9.198%; top: 32.524%; width: 58.528%; height: 200px; }
+.bd-dash-v { left: 38.462%; top: 0; height: 32.524%; }
+.bd-dash-h { left: 0; top: calc(32.524% + 100px); width: 9.198%; }
+.bd-dim { left: 35.117%; top: calc(32.524% + 208px); }
+.bd-guide { left: 71.906%; top: 0; height: 69.660%; }
+.bd-mini { left: 68.396%; top: 69.660%; width: 30.100%; height: min(232px, calc(30.34% - 8px)); }
+
+/* 彩色光标：按比例重定位（覆盖 HTML 内联 left/top） */
+.bd-cur.bd-c1 { left: 5.519% !important; top: 28.155% !important; }
+.bd-cur.bd-c2 { left: 67.057% !important; top: 30.825% !important; }
+.bd-cur.bd-c3 { left: 12.542% !important; top: 71.845% !important; }
+.bd-cur.bd-c4 { left: 62.876% !important; top: 60.680% !important; }
+.bd-cur.bd-c5 { left: 77.759% !important; top: 28.155% !important; }
+.bd-cur.bd-c6 { left: 88.963% !important; top: 56.311% !important; }
+
+/* ========== 矮窗口（如 1536×730）：紧凑纵向节奏，所有块收进 654 高舞台 ==========
+   纵向顺序保持与设计稿一致：标题 54–124 → 日期 128–144 → 幽灵气泡 148–180 → 造物块 186–356
+   → 尺寸角标 364–384 → 幽灵条 392–422 → 幽灵输入 430–504 → 幽灵卡 514–598；小窗 346–578 并列右侧 */
+@media (max-height: 820px) {
+  .bd-title { top: 54px; }
+  .bd-title h1 { font-size: 34px; line-height: 38px; }
+  .bd-title i { margin-top: 4px; }
+  .bd-title .bd-meta { margin-top: 6px; }
+
+  .bd-date { top: 128px; }
+
+  .bd-g-bubble { top: 148px; height: 32px; }
+
+  .bd-build, .bd-sel { top: 186px; height: 170px; }
+  .bd-build { padding: 8px 12px; }
+  .bd-b-head { height: 22px; }
+  .bd-tasks { margin-top: 4px; gap: 4px; }
+  .bd-task { height: 36px; }
+  .bd-num { width: 22px; height: 22px; }
+
+  .bd-dash-v { height: 186px; }
+  .bd-dash-h { top: 271px; }
+  .bd-ruler-l .bd-lmark { top: 271px; }
+  .bd-dim { top: 364px; }
+  .bd-guide { height: 346px; }
+
+  .bd-g-pills { top: 392px; height: 30px; }
+  .bd-g-composer { top: 430px; height: 74px; }
+  .bd-g-cards { top: 514px; height: 84px; }
+  .bd-mini { top: 346px; height: 232px; }
+
+  .bd-cur.bd-c1 { left: 5.519% !important; top: 162px !important; }
+  .bd-cur.bd-c2 { left: 67.057% !important; top: 162px !important; }
+  .bd-cur.bd-c3 { left: 12.542% !important; top: 448px !important; }
+  .bd-cur.bd-c4 { left: 60% !important; top: 376px !important; }
+  .bd-cur.bd-c5 { left: 77.759% !important; top: 162px !important; }
+  .bd-cur.bd-c6 { left: 88.963% !important; top: 302px !important; }
+}
+
+/* ========== 交互补全状态（v16 interactive/aibuild.js） ========== */
+.bd-task { cursor: pointer; }
+.bd-cur { cursor: pointer; }
+.bd-cur.v16-on .bd-cur-tag {
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1.5px var(--cc), 2px 2px 0 var(--cc);
+}
+.bd-mini-field.v16-edit { outline: none; white-space: nowrap; overflow: hidden; }
+
+/* ========== 真实数据接入（v16 defs/aibuild.ts） ========== */
+.bd-canvas [hidden] { display: none !important; }
+.bd-hud-n.v16-idle { color: var(--accent-ink); opacity: .62; }
+.bd-task-m { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-task-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-mini-bubble { max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-mini-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-mini-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-cur-tag { white-space: nowrap; }
+

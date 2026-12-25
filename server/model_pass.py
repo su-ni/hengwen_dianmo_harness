@@ -44,14 +44,15 @@ _TMPL = """题源：{source}
 {{
   "judge": "为什么这个答案对，以及其它选项错在哪。只根据给定依据说话。",
   "fix": "学生选的那个错在哪；他没选错就写空字符串。",
-  "quotes": ["从依据里逐字抄下来的原句，最多 3 句"],
+  "quotes": ["从依据里逐字抄下来的原句，最多 5 句"],
   "insufficient": false
 }}
 
 要求：
 - quotes 里的每一句必须从上面的「给定依据」里逐字抄，不许改写、不许拼接、不许翻译。
+- 依据里若出现多个段落/场馆/类别，先看每句属于哪一段（句首带场馆/俱乐部名的句子是段落标题），不要把别段的信息安到题目对象上；逐项核对选项后再判断。
 - 学生没作答时 chosen 为空，fix 写空字符串。
-- 如果依据不足以判断，把 insufficient 写成 true，并在 judge 里说明缺什么。
+- 如果依据不足以判断，把 insufficient 写成 true，并在 judge 里说明缺什么；只要给出的依据足以核对答案和选项，就不要写依据不足。
 """
 
 
@@ -132,7 +133,7 @@ def enhance(doc, ev=None):
 
     last = {"ok": False, "reason": "没跑"}
     for attempt in range(config.EXPLAIN_MAX_RETRY + 1):
-        r = model_router.chat(_SYS, user)
+        r = model_router.chat(_SYS, user, temperature=0.2, max_tokens=700)
         if not r.get("ok"):
             last = {"ok": False, "reason": r.get("reason")}
             break

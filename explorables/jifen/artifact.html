@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定积分：把面积切成矩形</title>
+<style>
+  :root {
+    --paper: #f1ebde;
+    --card: #fbf8f1;
+    --ink: #22272b;
+    --ink-2: #3c4247;
+    --muted: #6e685c;
+    --line: rgba(34, 39, 43, 0.11);
+    --line-strong: rgba(34, 39, 43, 0.20);
+    --vermilion: #c4442b;
+    --vermilion-dark: #a3341f;
+    --teal: #1b7d8c;
+    --teal-dark: #125d69;
+    --gold: #c58a22;
+    --gold-dark: #855a0e;
+    --sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --serif: "Georgia", "Cambria Math", "Times New Roman", "Songti SC", "SimSun", serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--sans);
+    background:
+      radial-gradient(1100px 640px at 16% 4%, rgba(255, 252, 244, 0.95) 0%, rgba(255, 252, 244, 0) 62%),
+      radial-gradient(900px 620px at 94% 98%, rgba(226, 214, 190, 0.75) 0%, rgba(226, 214, 190, 0) 58%),
+      var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font-family: inherit; }
+  sub, sup { line-height: 0; }
+
+  .app {
+    height: 100vh;
+    width: 100vw;
+    padding: 16px 22px 18px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  /* ───────── 顶栏 ───────── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-width: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; min-width: 0; }
+  .seal {
+    width: 52px; height: 52px; flex: none;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #cf4d31 0%, #b0371f 100%);
+    color: #fff6e8;
+    font-family: "Songti SC", "STSong", "SimSun", serif;
+    font-size: 30px; font-weight: 700; line-height: 1;
+    box-shadow: 0 6px 16px rgba(176, 55, 31, 0.28), inset 0 0 0 2px rgba(255, 246, 232, 0.35);
+  }
+  .kicker {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.26em;
+    color: var(--vermilion); line-height: 1.2;
+  }
+  h1 {
+    margin: 3px 0 4px;
+    font-size: 29px; line-height: 1.1; font-weight: 800;
+    letter-spacing: 0.02em; color: var(--ink);
+  }
+  .sub { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+
+  .goal {
+    flex: none;
+    padding: 9px 20px 10px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 10px 24px rgba(60, 45, 25, 0.06);
+    text-align: right;
+  }
+  .goal-label {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.16em;
+    color: var(--gold-dark); line-height: 1.2;
+  }
+  .goal-formula {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 4px; margin: 2px 0 1px;
+    font-family: var(--serif); color: var(--ink);
+  }
+  .intg { font-size: 37px; line-height: 0.8; font-weight: 400; transform: translateY(1px); }
+  .lims {
+    display: inline-flex; flex-direction: column; justify-content: space-between;
+    height: 27px; margin: 0 3px 0 0;
+    font-size: 11.5px; font-weight: 700; line-height: 1;
+  }
+  .lims span:first-child { align-self: flex-start; }
+  .lims span:last-child { align-self: flex-end; }
+  .integrand { font-size: 22px; font-weight: 600; letter-spacing: 0.01em; }
+  .integrand sup { font-size: 0.66em; vertical-align: super; }
+  .eq { margin: 0 6px 0 10px; font-size: 22px; color: var(--muted); }
+  .goal-num { font-size: 32px; font-weight: 700; line-height: 1; color: var(--vermilion); }
+  .goal-note { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .goal-note sup { font-size: 0.72em; vertical-align: super; }
+
+  /* ───────── 舞台 ───────── */
+  .stage {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 408px;
+    gap: 16px;
+  }
+
+  .plot-card {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 12px 28px rgba(60, 45, 25, 0.07);
+  }
+  #plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .legend {
+    position: absolute; top: 14px; left: 18px; right: 18px;
+    display: flex; align-items: center; gap: 16px;
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2); line-height: 1.2;
+    white-space: nowrap; pointer-events: none;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-item sub { font-size: 0.74em; vertical-align: sub; }
+  .legend-item sup { font-size: 0.72em; vertical-align: super; }
+  .sw { display: inline-block; flex: none; }
+  .sw-gold {
+    width: 18px; height: 11px; border-radius: 3px;
+    background: rgba(226, 168, 62, 0.42);
+    border: 1px solid rgba(197, 138, 34, 0.65);
+  }
+  .sw-teal {
+    width: 18px; height: 11px; border-radius: 3px;
+    background: rgba(27, 125, 140, 0.28);
+    border: 1px solid rgba(18, 93, 105, 0.70);
+  }
+  .sw-line { width: 20px; height: 0; border-top: 3px solid var(--vermilion); border-radius: 2px; }
+  .legend-hint { margin-left: auto; font-weight: 500; font-size: 12px; color: var(--muted); }
+
+  /* ───────── 右侧面板 ───────── */
+  .panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 15px 18px 16px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 10px 24px rgba(60, 45, 25, 0.06);
+  }
+
+  /* 控制卡 */
+  .n-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .field-label { font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
+  .n-display { display: flex; align-items: baseline; gap: 6px; font-family: var(--serif); color: var(--teal-dark); }
+  .n-eq { font-size: 15px; font-weight: 600; color: var(--muted); }
+  #nValue { font-size: 28px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+
+  .slider {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; height: 24px;
+    margin: 6px 0 2px; padding: 0;
+    background: transparent; cursor: pointer;
+  }
+  .slider:focus { outline: none; }
+  .slider::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px;
+    background: linear-gradient(90deg,
+      var(--teal) 0%,
+      var(--teal) var(--fill, 3.52%),
+      rgba(27, 125, 140, 0.16) var(--fill, 3.52%),
+      rgba(27, 125, 140, 0.16) 100%);
+  }
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 22px; height: 22px; margin-top: -7px;
+    border-radius: 50%;
+    background: #fffdf8;
+    border: 2.5px solid var(--teal);
+    box-shadow: 0 2px 6px rgba(19, 95, 108, 0.30);
+    cursor: grab; transition: transform 0.12s ease;
+  }
+  .slider:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.08); }
+  .slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgba(27, 125, 140, 0.24), 0 2px 6px rgba(19, 95, 108, 0.30);
+  }
+  .slider::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(27, 125, 140, 0.16); }
+  .slider::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--teal); }
+  .slider::-moz-range-thumb {
+    width: 19px; height: 19px; border-radius: 50%;
+    background: #fffdf8; border: 2.5px solid var(--teal);
+    box-shadow: 0 2px 6px rgba(19, 95, 108, 0.30); cursor: grab;
+  }
+
+  .chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 4px; }
+  .chip {
+    padding: 5px 0; border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--ink-2);
+    font-family: var(--serif); font-size: 13px; font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .chip:hover { border-color: var(--teal); color: var(--teal-dark); background: #ffffff; }
+  .chip.active {
+    background: var(--teal); border-color: var(--teal); color: #ffffff;
+    box-shadow: 0 3px 8px rgba(27, 125, 140, 0.25);
+  }
+
+  .rule { height: 1px; background: var(--line); margin: 12px 0 11px; }
+  .seg-label { display: flex; align-items: baseline; gap: 8px; }
+  .field-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+
+  .mode-row { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
+  .seg {
+    flex: 1; display: flex; gap: 2px; padding: 3px;
+    background: rgba(34, 39, 43, 0.055); border-radius: 10px;
+  }
+  .seg-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 6px 2px; border: none; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-size: 13px; font-weight: 600; white-space: nowrap;
+    cursor: pointer; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .seg-btn svg { flex: none; }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--ink); color: #fbf6ea;
+    box-shadow: 0 2px 6px rgba(34, 39, 43, 0.25);
+  }
+  .auto-btn {
+    flex: none; display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 0 11px; border-radius: 10px;
+    border: 1px solid var(--teal);
+    background: rgba(27, 125, 140, 0.07);
+    color: var(--teal-dark);
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .auto-btn:hover { background: rgba(27, 125, 140, 0.14); }
+  .auto-btn svg { width: 12px; height: 12px; flex: none; }
+  .auto-btn .ic-pause { display: none; }
+  .auto-btn[data-running="true"] {
+    background: var(--vermilion); border-color: var(--vermilion); color: #fff8ee;
+  }
+  .auto-btn[data-running="true"] .ic-play { display: none; }
+  .auto-btn[data-running="true"] .ic-pause { display: inline-block; }
+  .auto-btn[data-running="true"]:hover { background: var(--vermilion-dark); border-color: var(--vermilion-dark); }
+
+  .chip:focus-visible, .seg-btn:focus-visible, .auto-btn:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px rgba(27, 125, 140, 0.30);
+  }
+
+  /* 读数卡 */
+  .stats { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .stat-label { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; line-height: 1.2; }
+  .stat-label sub { font-size: 0.74em; vertical-align: sub; }
+  .stat-value {
+    font-family: var(--serif); font-size: 33px; font-weight: 700; line-height: 1.05;
+    letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+  }
+  .stat-value.teal { color: var(--teal-dark); }
+  .stat-value.gold { color: var(--gold-dark); }
+  .stat.right { text-align: right; }
+
+  .err-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 11px; padding-top: 11px;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .err-label { font-size: 12.5px; color: var(--muted); }
+  .err-badge {
+    font-size: 13px; font-weight: 700;
+    padding: 4px 11px; border-radius: 999px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .err-badge.over { background: rgba(196, 68, 43, 0.11); color: var(--vermilion-dark); }
+  .err-badge.under { background: rgba(27, 125, 140, 0.11); color: var(--teal-dark); }
+
+  .meta-row {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    margin-top: 10px; font-size: 12.5px; color: var(--muted);
+  }
+  .meta-row b { font-family: var(--serif); font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #modeName { font-weight: 700; color: var(--ink-2); }
+
+  .close-form {
+    margin-top: 8px; padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(34, 39, 43, 0.045);
+    font-family: var(--serif); font-size: 13px; line-height: 1.35; color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .close-form sub { font-size: 0.72em; vertical-align: sub; }
+  .close-form sup { font-size: 0.72em; vertical-align: super; }
+
+  /* 收敛小图卡 */
+  .conv {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    padding-bottom: 10px;
+  }
+  .card-title { font-size: 14px; font-weight: 800; color: var(--ink); letter-spacing: 0.02em; line-height: 1.25; }
+  .card-sub { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .conv-wrap { position: relative; flex: 1; min-height: 110px; margin-top: 8px; }
+  #conv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ───────── 窄宽版式（嵌入讲题右栏约 900×740 时启用）：字阶整体上调一档，图例让位 ───────── */
+  @media (max-width: 1040px) {
+    .app { padding: 14px 20px 14px; gap: 12px; }
+    .kicker { font-size: 13px; }
+    .sub { font-size: 13.5px; }
+    .goal-label { font-size: 12.5px; }
+    .goal-note { font-size: 13px; }
+    .legend { font-size: 13.5px; gap: 12px; }
+    .legend-hint { display: none; }
+    .card { padding: 12px 15px 13px; }
+    .panel { gap: 10px; }
+    .field-label { font-size: 14.5px; }
+    .field-sub { font-size: 12.5px; }
+    .n-eq { font-size: 16px; }
+    .chip { font-size: 14px; }
+    .seg-btn, .auto-btn { font-size: 14px; }
+    .stat-label { font-size: 14px; }
+    .err-label { font-size: 14px; }
+    .err-badge { font-size: 14px; }
+    .meta-row { font-size: 14px; }
+    .meta-row b { font-size: 15.5px; }
+    .close-form { font-size: 14.5px; }
+    .card-title { font-size: 15px; }
+    .card-sub { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal" aria-hidden="true">积</div>
+      <div class="titles">
+        <div class="kicker">数学 · 定积分</div>
+        <h1>把面积切成矩形</h1>
+        <p class="sub">把区间 [0, 1] 等分成 n 份，用 n 个矩形的面积和逼近曲线 y = (2x+1)³ 下方的面积</p>
+      </div>
+    </div>
+    <div class="goal" aria-label="精确面积等于 10">
+      <div class="goal-label">精确面积 · 要逼近的目标</div>
+      <div class="goal-formula">
+        <span class="intg">∫</span>
+        <span class="lims"><span>1</span><span>0</span></span>
+        <span class="integrand">(2x+1)<sup>3</sup> dx</span>
+        <span class="eq">=</span>
+        <span class="goal-num">10</span>
+      </div>
+      <div class="goal-note">换元 u = 2x+1：½ · (3<sup>4</sup> − 1<sup>4</sup>) ÷ 4 = 10</div>
+    </div>
+  </header>
+
+  <section class="stage">
+    <div class="plot-card" id="plotCard">
+      <canvas id="plot" aria-label="曲线 y 等于 2x 加 1 的立方下方的真实面积与 n 个矩形"></canvas>
+      <div class="legend" aria-hidden="true">
+        <span class="legend-item"><i class="sw sw-gold"></i><span>真实面积 10</span></span>
+        <span class="legend-item"><i class="sw sw-teal"></i><span>n 个矩形之和 S<sub>n</sub></span></span>
+        <span class="legend-item"><i class="sw sw-line"></i><span>y = (2x+1)<sup>3</sup></span></span>
+        <span class="legend-hint">拖动滑块或切换取样点，画面实时变化</span>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <section class="card controls">
+        <div class="n-row">
+          <label class="field-label" for="nRange">把 [0, 1] 等分成几份</label>
+          <div class="n-display"><span class="n-eq">n =</span><span id="nValue">8</span></div>
+        </div>
+        <input id="nRange" class="slider" type="range" min="1" max="200" step="1" value="8" aria-label="切分份数 n">
+        <div class="chips" role="group" aria-label="常用份数">
+          <button type="button" class="chip" data-n="1">1</button>
+          <button type="button" class="chip" data-n="4">4</button>
+          <button type="button" class="chip" data-n="8">8</button>
+          <button type="button" class="chip" data-n="16">16</button>
+          <button type="button" class="chip" data-n="32">32</button>
+          <button type="button" class="chip" data-n="64">64</button>
+          <button type="button" class="chip" data-n="200">200</button>
+        </div>
+
+        <div class="rule"></div>
+
+        <div class="field-label seg-label">每个矩形取多高？<span class="field-sub">在每段内选一个取样点</span></div>
+        <div class="mode-row">
+          <div class="seg" role="group" aria-label="取样点位置">
+            <button type="button" class="seg-btn" data-mode="left" aria-pressed="false">
+              <svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+                <rect x="2.5" y="6" width="13" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="4.6" cy="6" r="1.9" fill="currentColor"/>
+              </svg>左端点
+            </button>
+            <button type="button" class="seg-btn" data-mode="mid" aria-pressed="false">
+              <svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+                <rect x="2.5" y="6" width="13" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="9" cy="6" r="1.9" fill="currentColor"/>
+              </svg>中点
+            </button>
+            <button type="button" class="seg-btn active" data-mode="right" aria-pressed="true">
+              <svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true">
+                <rect x="2.5" y="6" width="13" height="9" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="13.4" cy="6" r="1.9" fill="currentColor"/>
+              </svg>右端点
+            </button>
+          </div>
+          <button type="button" class="auto-btn" id="autoBtn" data-running="false" aria-pressed="false">
+            <svg class="ic-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.4v9.2c0 .5.5.8.9.5l7-4.6c.4-.2.4-.8 0-1L4.9 1.9c-.4-.3-.9 0-.9.5z" fill="currentColor"/></svg>
+            <svg class="ic-pause" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2.2" width="3.1" height="9.6" rx="1" fill="currentColor"/><rect x="7.9" y="2.2" width="3.1" height="9.6" rx="1" fill="currentColor"/></svg>
+            <span id="autoLabel">自动细分</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="card readout" aria-live="polite">
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">矩形面积和 S<sub id="sumIdx">8</sub></div>
+            <div class="stat-value teal" id="sumVal">11.6875</div>
+          </div>
+          <div class="stat right">
+            <div class="stat-label">精确面积</div>
+            <div class="stat-value gold" id="exactVal">10</div>
+          </div>
+        </div>
+        <div class="err-row">
+          <span class="err-label">误差 = 矩形和 − 10</span>
+          <span class="err-badge over" id="errBadge">偏大 +1.6875</span>
+        </div>
+        <div class="meta-row">
+          <span>步长 Δx = <b id="dxVal">1/8 = 0.125</b></span>
+          <span id="modeName">右端点取样</span>
+        </div>
+        <div class="close-form" id="closeForm">求和化简：S<sub>n</sub> = 10 + 13/n + 4/n<sup>2</sup></div>
+      </section>
+
+      <section class="card conv">
+        <div class="card-title">矩形和怎样逼近 10</div>
+        <div class="card-sub">横轴 n（1–200），纵轴 S<sub>n</sub>；金色虚线是 10，朱红圆点是当前 n</div>
+        <div class="conv-wrap" id="convWrap">
+          <canvas id="conv" aria-label="矩形和随 n 增大的收敛图"></canvas>
+        </div>
+      </section>
+    </aside>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     数学核心
+     f(x) = (2x+1)^3 = 8x^3 + 12x^2 + 6x + 1
+     ∫₀¹ f(x) dx = 2x^4 + 4x^3 + 3x^2 + x |₀¹ = 2 + 4 + 3 + 1 = 10
+     ========================================================= */
+  var EXACT = 10;
+  var N_MIN = 1;
+  var N_MAX = 200;
+  var MODES = ['left', 'mid', 'right'];
+  var MODE_LABEL = { left: '左端点取样', mid: '中点取样', right: '右端点取样' };
+  var CLOSED_HTML = {
+    left: '求和化简：S<sub>n</sub> = 10 − 13/n + 4/n<sup>2</sup>',
+    mid: '求和化简：S<sub>n</sub> = 10 − 2/n<sup>2</sup>',
+    right: '求和化简：S<sub>n</sub> = 10 + 13/n + 4/n<sup>2</sup>'
+  };
+
+  function f(x) {
+    var u = 2 * x + 1;
+    return u * u * u;
+  }
+
+  // 逐项数值求和：n 等分，每段取左端点 / 中点 / 右端点的函数值作高
+  function riemannSum(n, mode) {
+    var dx = 1 / n;
+    var acc = 0;
+    for (var k = 0; k < n; k++) {
+      var a = k * dx;
+      var xs = mode === 'left' ? a : (mode === 'mid' ? a + dx / 2 : a + dx);
+      acc += f(xs) * dx;
+    }
+    return acc;
+  }
+
+  // 把 f(x) = 8x^3 + 12x^2 + 6x + 1 代入求和公式化简得到的闭式
+  // 左端点：10 - 13/n + 4/n^2；右端点：10 + 13/n + 4/n^2；中点：10 - 2/n^2
+  function closedForm(n, mode) {
+    if (mode === 'left') return EXACT - 13 / n + 4 / (n * n);
+    if (mode === 'right') return EXACT + 13 / n + 4 / (n * n);
+    return EXACT - 2 / (n * n);
+  }
+
+  // 复合辛普森公式（用于独立校验精确值 10）
+  function simpson(fn, a, b, panels) {
+    var h = (b - a) / panels;
+    var s = fn(a) + fn(b);
+    for (var i = 1; i < panels; i++) {
+      s += (i % 2 === 1 ? 4 : 2) * fn(a + i * h);
+    }
+    return s * h / 3;
+  }
+
+  /* =========================================================
+     自检契约：每条 check 都真算，对任何合法状态都应通过
+     ========================================================= */
+  window.__CONSTRAINTS__ = [
+    {
+      name: '精确面积等于 10',
+      check: function () {
+        var bySimpson = simpson(f, 0, 1, 2000);
+        // 牛顿-莱布尼茨：8x^3 + 12x^2 + 6x + 1 的原函数是 2x^4 + 4x^3 + 3x^2 + x
+        var F = function (x) { return 2 * Math.pow(x, 4) + 4 * Math.pow(x, 3) + 3 * x * x + x; };
+        var byFTC = F(1) - F(0);
+        return Math.abs(bySimpson - 10) < 1e-6 && byFTC === 10;
+      },
+      detail: '对 2x+1 的立方在 0 到 1 上做 2000 段辛普森数值积分，与原函数求值结果一致，都是 10'
+    },
+    {
+      name: '矩形和与逐项求和及闭式一致',
+      check: function (s) {
+        var loop = riemannSum(s.n, s.mode);
+        var closed = closedForm(s.n, s.mode);
+        return Math.abs(loop - s.sum) < 1e-9 && Math.abs(loop - closed) < 1e-7;
+      },
+      detail: '按当前 n 与取样方式逐项累加函数值乘步长，结果与闭式公式以及画面显示的矩形和一致'
+    },
+    {
+      name: '误差方向符合单调递增函数',
+      check: function (s) {
+        var sum = riemannSum(s.n, s.mode);
+        if (s.mode === 'right') return sum - 10 > 1e-9;
+        return 10 - sum > 1e-9;
+      },
+      detail: '函数在 0 到 1 上递增且下凸：左端点与中点矩形和总小于 10，右端点总大于 10'
+    },
+    {
+      name: '细分后误差严格减小',
+      check: function (s) {
+        var ns = [1, 2, 4, 8, 16, 32, 64, 128, 200];
+        var prev = Infinity;
+        for (var i = 0; i < ns.length; i++) {
+          var err = Math.abs(riemannSum(ns[i], s.mode) - 10);
+          if (!(err < prev)) return false;
+          prev = err;
+        }
+        return true;
+      },
+      detail: 'n 取 1、2、4、8、16、32、64、128、200 时，矩形和与 10 的差的绝对值逐级变小'
+    },
+    {
+      name: 'n 等于 200 时三种取法都贴近 10',
+      check: function () {
+        return MODES.every(function (m) {
+          return Math.abs(riemannSum(200, m) - 10) < 0.07;
+        });
+      },
+      detail: 'n 取到 200 时，左端点、中点、右端点矩形和与 10 的偏差都小于 0.07'
+    },
+    {
+      name: 'n 等于 1 时退化为单个矩形',
+      check: function () {
+        return Math.abs(riemannSum(1, 'left') - 1) < 1e-12 &&
+               Math.abs(riemannSum(1, 'mid') - 8) < 1e-12 &&
+               Math.abs(riemannSum(1, 'right') - 27) < 1e-12;
+      },
+      detail: '只切 1 份时，左端点矩形面积为 1、中点为 8、右端点为 27'
+    },
+    {
+      name: '当前状态合法',
+      check: function (s) {
+        var validN = Math.floor(s.n) === s.n && s.n >= 1 && s.n <= 200;
+        var validMode = MODES.indexOf(s.mode) !== -1;
+        return validN && validMode && Math.abs(s.sum - riemannSum(s.n, s.mode)) < 1e-9;
+      },
+      detail: 'n 是 1 到 200 之间的整数，取样方式为左端点、中点、右端点之一，读数与逐项求和一致'
+    }
+  ];
+
+  /* =========================================================
+     状态与工具
+     ========================================================= */
+  var state = { n: 8, mode: 'right', auto: false };
+
+  // 支持用地址栏 hash 直接打开某个状态（如 #n=50&mode=mid）方便分享；无 hash 时用初始状态
+  function readHash() {
+    try {
+      var h = String(window.location.hash || '').replace(/^#/, '');
+      if (!h) return;
+      var parts = h.split('&');
+      var nextN = null, nextMode = null;
+      for (var i = 0; i < parts.length; i++) {
+        var kv = parts[i].split('=');
+        if (kv[0] === 'n') {
+          var v = parseInt(kv[1], 10);
+          if (!isNaN(v) && v >= N_MIN && v <= N_MAX) nextN = v;
+        } else if (kv[0] === 'mode' && MODES.indexOf(kv[1]) !== -1) {
+          nextMode = kv[1];
+        }
+      }
+      if (nextN !== null) state.n = nextN;
+      if (nextMode !== null) state.mode = nextMode;
+    } catch (e) { /* 忽略非法 hash */ }
+  }
+  readHash();
+
+  function fmt(x, dp) {
+    if (dp === undefined) dp = 5;
+    var rounded = Number(x.toFixed(dp));
+    if (Object.is(rounded, -0)) rounded = 0;
+    var s = rounded.toFixed(dp);
+    if (s.indexOf('.') !== -1) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s;
+  }
+  function fmtSigned(x, dp) {
+    if (dp === undefined) dp = 5;
+    if (Math.abs(x) < 0.5 * Math.pow(10, -dp)) return '0';
+    return (x > 0 ? '+' : '−') + fmt(Math.abs(x), dp);
+  }
+
+  var FONT_NUM = 'Georgia, "Times New Roman", "Songti SC", "SimSun", serif';
+  var $ = function (id) { return document.getElementById(id); };
+  var ui = {
+    plotCard: $('plotCard'),
+    plot: $('plot'),
+    convWrap: $('convWrap'),
+    conv: $('conv'),
+    range: $('nRange'),
+    nValue: $('nValue'),
+    chips: Array.prototype.slice.call(document.querySelectorAll('.chip')),
+    segBtns: Array.prototype.slice.call(document.querySelectorAll('.seg-btn')),
+    autoBtn: $('autoBtn'),
+    autoLabel: $('autoLabel'),
+    sumIdx: $('sumIdx'),
+    sumVal: $('sumVal'),
+    exactVal: $('exactVal'),
+    errBadge: $('errBadge'),
+    dxVal: $('dxVal'),
+    modeName: $('modeName'),
+    closeForm: $('closeForm')
+  };
+
+  /* =========================================================
+     自检结果写入 body[data-verify]
+     ========================================================= */
+  function writeVerify() {
+    var sum = riemannSum(state.n, state.mode);
+    var snap = { n: state.n, mode: state.mode, sum: sum, exact: EXACT, error: sum - EXACT };
+    var checks = window.__CONSTRAINTS__.map(function (c) {
+      var pass = false;
+      try { pass = !!c.check(snap); } catch (e) { pass = false; }
+      return { name: c.name, pass: pass, detail: c.detail };
+    });
+    var payload = {
+      ok: checks.every(function (c) { return c.pass; }),
+      checks: checks,
+      state: { n: state.n, mode: state.mode, sum: sum, exact: EXACT, error: sum - EXACT }
+    };
+    document.body.dataset.verify = encodeURIComponent(JSON.stringify(payload));
+  }
+
+  /* =========================================================
+     Canvas 基础
+     ========================================================= */
+  function fitCanvas(canvas) {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    var w = Math.max(1, Math.round(rect.width));
+    var h = Math.max(1, Math.round(rect.height));
+    if (!canvas._fit || canvas._fit.w !== w || canvas._fit.h !== h || canvas._fit.dpr !== dpr) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas._fit = { w: w, h: h, dpr: dpr };
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  /* =========================================================
+     主图：曲线下方真实面积 + n 个矩形
+     ========================================================= */
+  function drawPlot() {
+    var fit = fitCanvas(ui.plot);
+    var ctx = fit.ctx, w = fit.w, h = fit.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var L = 66, R = 30, T = 68, B = 60;
+    var PW = Math.max(10, w - L - R);
+    var PH = Math.max(10, h - T - B);
+    var X_MAX = 1.12, Y_MAX = 30.5;
+    var X = function (x) { return L + (x / X_MAX) * PW; };
+    var Y = function (y) { return T + ((Y_MAX - y) / Y_MAX) * PH; };
+    var baseY = T + PH;
+    var n = state.n, mode = state.mode, dx = 1 / n;
+    var yTicks = [0, 5, 10, 15, 20, 25];
+    var xTicks = [0, 0.25, 0.5, 0.75, 1];
+    var CURVE_STEPS = 260;
+    var i, k, xv, yv, px, py, a, xs, hVal, rx0, rx1, ryT, ryB;
+
+    // —— 网格 ——
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.07)';
+    for (i = 0; i < yTicks.length; i++) {
+      py = Math.round(Y(yTicks[i])) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + PW, py); ctx.stroke();
+    }
+    for (i = 0; i < xTicks.length; i++) {
+      px = Math.round(X(xTicks[i])) + 0.5;
+      ctx.beginPath(); ctx.moveTo(px, T); ctx.lineTo(px, baseY); ctx.stroke();
+    }
+    ctx.restore();
+
+    // —— 真实面积：曲线 y=(2x+1)^3 在 [0,1] 下方，积分值 10 ——
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    for (i = 0; i <= CURVE_STEPS; i++) {
+      xv = i / CURVE_STEPS;
+      ctx.lineTo(X(xv), Y(f(xv)));
+    }
+    ctx.lineTo(X(1), Y(0));
+    ctx.closePath();
+    var goldGrad = ctx.createLinearGradient(0, Y(27), 0, Y(0));
+    goldGrad.addColorStop(0, 'rgba(224, 160, 44, 0.46)');
+    goldGrad.addColorStop(1, 'rgba(236, 188, 88, 0.26)');
+    ctx.fillStyle = goldGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // —— n 个矩形 ——
+    ctx.save();
+    var dense = n > 96;
+    var midDense = n > 40;
+    ctx.fillStyle = dense ? 'rgba(24, 118, 134, 0.28)' : 'rgba(24, 118, 134, 0.20)';
+    ctx.strokeStyle = dense ? 'rgba(15, 88, 101, 0.42)' : (midDense ? 'rgba(15, 88, 101, 0.60)' : 'rgba(15, 88, 101, 0.85)');
+    ctx.lineWidth = dense ? 0.8 : 1.35;
+    for (k = 0; k < n; k++) {
+      a = k * dx;
+      xs = mode === 'left' ? a : (mode === 'mid' ? a + dx / 2 : a + dx);
+      hVal = f(xs);
+      rx0 = X(a); rx1 = X(a + dx); ryT = Y(hVal); ryB = Y(0);
+      ctx.beginPath();
+      ctx.rect(rx0, ryT, rx1 - rx0, ryB - ryT);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // —— 曲线 ——
+    ctx.save();
+    ctx.beginPath();
+    for (i = 0; i <= CURVE_STEPS; i++) {
+      xv = i / CURVE_STEPS;
+      px = X(xv); py = Y(f(xv));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#c4442b';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // —— 坐标轴、刻度、标签 ——
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.80)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(L, T - 8);
+    ctx.lineTo(L, baseY);
+    ctx.lineTo(L + PW, baseY);
+    ctx.stroke();
+
+    ctx.font = '600 13px ' + FONT_NUM;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.55)';
+    ctx.lineWidth = 1.2;
+    for (i = 0; i < yTicks.length; i++) {
+      yv = yTicks[i]; py = Y(yv);
+      ctx.beginPath(); ctx.moveTo(L - 5, py); ctx.lineTo(L, py); ctx.stroke();
+      ctx.fillStyle = '#5f625e';
+      ctx.fillText(String(yv), L - 11, py);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (i = 0; i < xTicks.length; i++) {
+      xv = xTicks[i]; px = X(xv);
+      ctx.beginPath(); ctx.moveTo(px, baseY); ctx.lineTo(px, baseY + 5); ctx.stroke();
+      ctx.fillStyle = '#5f625e';
+      ctx.fillText(String(xv), px, baseY + 10);
+    }
+    ctx.font = 'italic 700 16px ' + FONT_NUM;
+    ctx.fillStyle = '#3c4247';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('y', L + 11, T - 10);
+    ctx.fillText('x', L + PW - 3, baseY + 36);
+    ctx.restore();
+
+    // —— 取样点（n ≤ 32 时显示在曲线上）——
+    if (n <= 32) {
+      ctx.save();
+      for (k = 0; k < n; k++) {
+        a = k * dx;
+        xs = mode === 'left' ? a : (mode === 'mid' ? a + dx / 2 : a + dx);
+        px = X(xs); py = Y(f(xs));
+        ctx.beginPath();
+        ctx.arc(px, py, n <= 16 ? 3.4 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#fffaf1';
+        ctx.fill();
+        ctx.lineWidth = n <= 16 ? 1.9 : 1.5;
+        ctx.strokeStyle = '#c4442b';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // —— 第一段宽度 Δx 标注（n ≤ 12）——
+    if (n <= 12) {
+      var bx0 = X(0), bx1 = X(dx);
+      var yLine = baseY - 10;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 39, 43, 0.78)';
+      ctx.lineWidth = 1.3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx0 + 1.5, yLine); ctx.lineTo(bx1 - 1.5, yLine);
+      ctx.moveTo(bx0 + 1.5, yLine - 5); ctx.lineTo(bx0 + 1.5, yLine + 5);
+      ctx.moveTo(bx1 - 1.5, yLine - 5); ctx.lineTo(bx1 - 1.5, yLine + 5);
+      ctx.stroke();
+      var label = 'Δx = 1/' + n;
+      ctx.font = '700 12.5px ' + FONT_NUM;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      var tw = ctx.measureText(label).width;
+      var tx = bx0 + 4;
+      var ty = yLine - 8;
+      ctx.fillStyle = 'rgba(251, 248, 241, 0.88)';
+      ctx.beginPath();
+      ctx.rect(tx - 3, ty - 13, tw + 6, 17);
+      ctx.fill();
+      ctx.fillStyle = '#2a2f33';
+      ctx.fillText(label, tx, ty);
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     收敛小图：横轴 n = 1..200，纵轴矩形和 S_n
+     ========================================================= */
+  function drawConv() {
+    var fit = fitCanvas(ui.conv);
+    var ctx = fit.ctx, w = fit.w, h = fit.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var L = 38, R = 12, T = 14, B = 26;
+    var PW = Math.max(10, w - L - R);
+    var PH = Math.max(10, h - T - B);
+    var N0 = 1, N1 = 200, Y0 = 0, Y1 = 28.5;
+    var X = function (n) { return L + ((n - N0) / (N1 - N0)) * PW; };
+    var Y = function (v) { return T + ((Y1 - v) / (Y1 - Y0)) * PH; };
+    var baseY = T + PH;
+    var yTicks = [0, 10, 20];
+    var xTicks = [1, 50, 100, 150, 200];
+    var i, k, px, py;
+
+    ctx.save();
+
+    // 水平网格
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.08)';
+    for (i = 0; i < yTicks.length; i++) {
+      py = Math.round(Y(yTicks[i])) + 0.5;
+      ctx.beginPath(); ctx.moveTo(L, py); ctx.lineTo(L + PW, py); ctx.stroke();
+    }
+
+    // 目标线 y = 10
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#c58a22';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(L, Y(10));
+    ctx.lineTo(L + PW, Y(10));
+    ctx.stroke();
+    ctx.restore();
+
+    // S_n 折线（n = 1..200，用闭式取值；闭式与逐项求和一致由自检契约保证）
+    ctx.beginPath();
+    for (k = N0; k <= N1; k++) {
+      px = X(k); py = Y(closedForm(k, state.mode));
+      if (k === N0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = '#1b7d8c';
+    ctx.lineWidth = 2.3;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 坐标轴
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.60)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(L, T);
+    ctx.lineTo(L, baseY);
+    ctx.lineTo(L + PW, baseY);
+    ctx.stroke();
+
+    // y 刻度标签（10 用金色强调）
+    ctx.font = '600 12px ' + FONT_NUM;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (i = 0; i < yTicks.length; i++) {
+      var val = yTicks[i];
+      ctx.fillStyle = val === 10 ? '#855a0e' : '#666963';
+      ctx.fillText(String(val), L - 8, Y(val));
+    }
+
+    // x 刻度标签
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#666963';
+    for (i = 0; i < xTicks.length; i++) {
+      var xn = xTicks[i];
+      var lx = X(xn) + (xn === 1 ? 3 : (xn === 200 ? -4 : 0));
+      ctx.fillText(String(xn), lx, baseY + 8);
+    }
+
+    // 当前 n 的高亮圆点 + 垂线
+    var cn = state.n;
+    var cv = closedForm(cn, state.mode);
+    var cx = X(cn), cy = Y(cv);
+    ctx.strokeStyle = 'rgba(34, 39, 43, 0.30)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx, Math.min(cy + 5, baseY));
+    ctx.lineTo(cx, baseY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#c4442b';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fbf8f1';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* =========================================================
+     自动细分动画
+     ========================================================= */
+  var rafId = null, lastTs = 0, nFloat = 8;
+
+  function syncAuto() {
+    ui.autoBtn.dataset.running = state.auto ? 'true' : 'false';
+    ui.autoBtn.setAttribute('aria-pressed', state.auto ? 'true' : 'false');
+    ui.autoLabel.textContent = state.auto ? '停止细分' : '自动细分';
+  }
+
+  function stopAuto() {
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    if (state.auto) { state.auto = false; syncAuto(); }
+  }
+
+  function tick(ts) {
+    if (!state.auto) { rafId = null; return; }
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    // 每秒增加的份数随 n 增大而加快：约 8 秒从 1 走到 200
+    nFloat = Math.min(N_MAX, nFloat + (1.3 + 0.42 * nFloat) * dt);
+    var next = Math.max(N_MIN, Math.min(N_MAX, Math.round(nFloat)));
+    if (next !== state.n) {
+      state.n = next;
+      render();
+    }
+    if (nFloat >= N_MAX - 1e-6) {
+      state.auto = false;
+      rafId = null;
+      syncAuto();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startAuto() {
+    if (state.auto) return;
+    if (state.n >= N_MAX) {
+      state.n = N_MIN;
+      render();
+    }
+    nFloat = state.n;
+    lastTs = 0;
+    state.auto = true;
+    syncAuto();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* =========================================================
+     渲染总入口
+     ========================================================= */
+  function render() {
+    var n = state.n, mode = state.mode;
+    var sum = riemannSum(n, mode);
+    var err = sum - EXACT;
+    var i;
+
+    // 控件同步
+    ui.range.value = String(n);
+    ui.range.style.setProperty('--fill', (((n - 1) / (N_MAX - 1)) * 100).toFixed(2) + '%');
+    ui.nValue.textContent = String(n);
+    for (i = 0; i < ui.chips.length; i++) {
+      ui.chips[i].classList.toggle('active', Number(ui.chips[i].dataset.n) === n);
+    }
+    for (i = 0; i < ui.segBtns.length; i++) {
+      var on = ui.segBtns[i].dataset.mode === mode;
+      ui.segBtns[i].classList.toggle('active', on);
+      ui.segBtns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+
+    // 读数同步
+    ui.sumIdx.textContent = String(n);
+    ui.sumVal.textContent = fmt(sum, 5);
+    ui.exactVal.textContent = '10';
+    var over = err > 0;
+    ui.errBadge.textContent = (over ? '偏大 ' : '偏小 ') + fmtSigned(err, 5);
+    ui.errBadge.classList.toggle('over', over);
+    ui.errBadge.classList.toggle('under', !over);
+    ui.dxVal.textContent = '1/' + n + ' = ' + fmt(1 / n, 5);
+    ui.modeName.textContent = MODE_LABEL[mode];
+    ui.closeForm.innerHTML = CLOSED_HTML[mode];
+
+    drawPlot();
+    drawConv();
+    writeVerify();
+  }
+
+  /* =========================================================
+     事件绑定
+     ========================================================= */
+  ui.range.addEventListener('input', function () {
+    stopAuto();
+    var v = parseInt(ui.range.value, 10);
+    if (v === state.n) return;
+    state.n = v;
+    render();
+  });
+
+  ui.chips.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopAuto();
+      var v = parseInt(btn.dataset.n, 10);
+      if (v !== state.n) { state.n = v; render(); }
+    });
+  });
+
+  ui.segBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var m = btn.dataset.mode;
+      if (m === state.mode) return;
+      state.mode = m;
+      render();
+    });
+  });
+
+  ui.autoBtn.addEventListener('click', function () {
+    if (state.auto) stopAuto(); else startAuto();
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(function () { drawPlot(); drawConv(); });
+    ro.observe(ui.plotCard);
+    ro.observe(ui.convWrap);
+  }
+  window.addEventListener('resize', function () { drawPlot(); drawConv(); });
+
+  /* =========================================================
+     初始化：立即渲染并执行全部自检，写入 body[data-verify]
+     ========================================================= */
+  syncAuto();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 首启引导</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* onboard · 级 0 首页状态屏（无壳）：首页压暗作底，居中 456px 三步引导卡 */
+    .stage { background: var(--line-ink); }
+    .ob-bg {
+      position: absolute; inset: 0;
+      width: 1440px; height: 900px;
+      border: 0; display: block;
+      filter: blur(2.4px) saturate(.88);
+      pointer-events: none;
+    }
+    .ob-scrim {
+      position: absolute; inset: 0; z-index: 2;
+      background: var(--ink);
+      opacity: .48;
+      pointer-events: none;
+    }
+    .ob-scrim::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 68% 66% at 50% 50%, transparent 38%, var(--ink) 118%);
+      opacity: .58;
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .ob-top {
+      position: absolute; z-index: 6;
+      top: 18px; left: 28px; right: 28px;
+      height: 34px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ob-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ob-crumb a { color: var(--ink-2); }
+    .ob-crumb a:hover { color: var(--ink); }
+    .ob-crumb i { font-style: normal; color: var(--line-2); }
+    .ob-crumb b { font-weight: 700; color: var(--ink); }
+    .ob-back { height: 34px; }
+
+    /* ---------- 居中引导卡 456px：奶白 + 2px 墨线 + 切角 + 4px 硬影 + 模态大柔影 ---------- */
+    .ob-card {
+      position: absolute; z-index: 5;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 456px;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border-radius: var(--r-hero);
+      box-shadow: var(--sh-4), var(--sh-2);
+      overflow: hidden;
+    }
+
+    /* 卡头 72：墨标 + 衡文点墨 + 步骤号 1 / 3 + 跳过 */
+    .ob-head {
+      height: 72px; flex: none;
+      padding: 0 14px 0 18px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: inset 0 -1px 0 var(--line);
+    }
+    .ob-brand { display: flex; flex-direction: column; min-width: 0; }
+    .ob-brand b {
+      font-size: 20px; line-height: 22px; font-weight: 800;
+      letter-spacing: -.02em; color: var(--ink); white-space: nowrap;
+    }
+    .ob-brand em {
+      font-style: normal;
+      font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700;
+      letter-spacing: .08em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ob-stepno {
+      margin-left: 4px;
+      display: inline-flex; align-items: center;
+      height: 24px; padding: 0 9px;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ob-skip {
+      margin-left: auto;
+      display: inline-flex; align-items: center;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-ctl);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .ob-skip:hover { background: var(--surface-3); color: var(--ink); }
+
+    /* 卡身：三步 = 左 28 编号 + 竖连接线 + 右真实数据卡 */
+    .ob-body {
+      flex: none;
+      padding: 16px 18px 18px;
+      display: flex; flex-direction: column;
+    }
+    .ob-step {
+      position: relative;
+      display: grid; grid-template-columns: 28px 1fr; column-gap: 10px;
+      align-items: start;
+    }
+    .ob-step + .ob-step { margin-top: 14px; }
+    .ob-step:not(:last-child)::before {
+      content: "";
+      position: absolute; left: 13px; top: 28px; bottom: -14px;
+      width: 2px; border-radius: 1px;
+      background: var(--line-2);
+    }
+    .ob-num {
+      position: relative; z-index: 1;
+      width: 28px; height: 28px;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-col { min-width: 0; display: flex; flex-direction: column; }
+
+    /* ① 工作区卡：当前步——白卡 + 2px 墨线 + 甜橙硬影 */
+    .ob-ws {
+      height: 68px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px;
+      border-radius: 16px 16px 4px 16px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent);
+    }
+    .ob-ws-ava {
+      width: 40px; height: 40px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 16px; line-height: 1; font-weight: 800;
+    }
+    .ob-ws-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ob-ws-tx b {
+      font-size: 16px; line-height: 22px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--ink); white-space: nowrap;
+    }
+    .ob-ws-tx em {
+      font-style: normal;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-ws-tag {
+      margin-left: auto; flex: none;
+      display: inline-flex; align-items: center;
+      height: 24px; padding: 0 8px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ② 需求句气泡（墨松 + 右缘甜橙竖条）→ 统计绿回执卡 */
+    .ob-bubble {
+      position: relative;
+      align-self: flex-end;
+      max-width: 100%;
+      padding: 11px 16px 11px 14px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+    }
+    .ob-bubble::after {
+      content: "";
+      position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+    .ob-receipt {
+      margin-top: 10px;
+      height: 76px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 0 12px;
+      border-radius: 16px 16px 4px 16px;
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn);
+    }
+    .ob-check {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--c-green-d);
+    }
+    .ob-check svg { width: 16px; height: 16px; }
+    .ob-receipt-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ob-receipt-tx b {
+      font-size: 20px; line-height: 26px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--c-green-d); white-space: nowrap;
+    }
+    .ob-receipt-tx span {
+      font-size: 14px; line-height: 20px; font-weight: 600;
+      color: var(--c-green-d); white-space: nowrap;
+    }
+
+    /* ③ 搜课 → 核时长 → 入库：课堂蓝状态条卡 */
+    .ob-pipe {
+      height: 104px;
+      padding: 13px 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: 16px 16px 4px 16px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn);
+    }
+    .ob-pipe-row { height: 24px; display: flex; align-items: center; }
+    .ob-node { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+    .ob-node-ic {
+      width: 20px; height: 20px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--c-blue-d);
+    }
+    .ob-node-ic svg { width: 12px; height: 12px; }
+    .ob-node b {
+      font-size: 14px; line-height: 20px; font-weight: 800;
+      color: var(--c-blue-d); white-space: nowrap;
+    }
+    .ob-link { flex: 1; height: 2px; margin: 0 8px; border-radius: 1px; background: var(--c-blue-d); opacity: .32; }
+    .ob-pipe-div { height: 1px; flex: none; background: var(--c-line); }
+    .ob-result {
+      height: 36px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 0 12px;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+    }
+    .ob-result b {
+      font-size: 16px; line-height: 22px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--ink); white-space: nowrap;
+    }
+    .ob-time {
+      display: inline-flex; align-items: center;
+      height: 22px; padding: 0 7px;
+      border-radius: 6px;
+      background: var(--c-blue-1);
+      color: var(--c-blue-d);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ob-start {
+      margin-top: 10px; align-self: flex-end;
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 34px; padding: 0 11px 0 12px;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      font-size: 14px; line-height: 1; font-weight: 700;
+      color: var(--ink); white-space: nowrap;
+    }
+    .ob-start .ico { color: var(--accent-strong); }
+    .ob-start:hover { background: var(--surface-3); }
+
+    /* 卡脚 76：三个步骤圆点 + 上一步 + 下一步 */
+    .ob-foot {
+      height: 76px; flex: none;
+      padding: 0 16px 0 20px;
+      display: flex; align-items: center;
+      box-shadow: inset 0 1px 0 var(--line);
+    }
+    .ob-dots { display: flex; align-items: center; gap: 6px; }
+    .ob-dots i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--line-2); }
+    .ob-dots i.on { width: 22px; background: var(--accent); }
+    .ob-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .ob-prev {
+      height: 40px; padding: 0 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: var(--r-ctl);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap; cursor: default;
+    }
+    .ob-next { padding: 0 14px 0 16px; }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <iframe class="ob-bg" src="home.html" width="1440" height="900" tabindex="-1" aria-hidden="true"></iframe>
+    <div class="ob-scrim"></div>
+
+    <div class="ob-top">
+      <nav class="ob-crumb" aria-label="当前位置">
+        <a href="home.html">首页</a><i>/</i><b>首启引导</b>
+      </nav>
+      <a class="btn btn-sec ob-back" href="home.html">
+        <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span>返回 首页</span>
+      </a>
+    </div>
+
+    <section class="ob-card" aria-label="首启引导">
+      <header class="ob-head">
+        <span class="mark mark-30">墨</span>
+        <span class="ob-brand">
+          <b>衡文点墨</b>
+          <em>HARNESS</em>
+        </span>
+        <span class="ob-stepno">1 / 3</span>
+        <a class="ob-skip" href="home.html">跳过</a>
+      </header>
+
+      <div class="ob-body">
+        <!-- ① 工作区 -->
+        <div class="ob-step">
+          <span class="ob-num">01</span>
+          <div class="ob-col">
+            <div class="ob-ws">
+              <span class="ob-ws-ava">演</span>
+              <span class="ob-ws-tx">
+                <b>演示 · 专升本备考</b>
+                <em>2027-03-15 · 距 88 天</em>
+              </span>
+              <span class="ob-ws-tag">28 讲</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② 需求句 → 回执 -->
+        <div class="ob-step">
+          <span class="ob-num">02</span>
+          <div class="ob-col">
+            <div class="ob-bubble">我要备考专升本计算机，2027 年 3 月考试，<br>每天能学 120 分钟。</div>
+            <div class="ob-receipt">
+              <span class="ob-check">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              </span>
+              <div class="ob-receipt-tx">
+                <b>工作区已建好：</b>
+                <span>演示 · 专升本备考 · 28 讲 · 每天 120 分钟</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ③ 搜课 → 核时长 → 入库 -->
+        <div class="ob-step">
+          <span class="ob-num">03</span>
+          <div class="ob-col">
+            <div class="ob-pipe">
+              <div class="ob-pipe-row">
+                <span class="ob-node">
+                  <i class="ob-node-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></i>
+                  <b>搜课</b>
+                </span>
+                <i class="ob-link"></i>
+                <span class="ob-node">
+                  <i class="ob-node-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></i>
+                  <b>核时长</b>
+                </span>
+                <i class="ob-link"></i>
+                <span class="ob-node">
+                  <i class="ob-node-ic"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></i>
+                  <b>入库</b>
+                </span>
+              </div>
+              <i class="ob-pipe-div"></i>
+              <div class="ob-result">
+                <b>第 4 讲 · 定积分</b>
+                <span class="ob-time">48:20</span>
+              </div>
+            </div>
+            <a class="ob-start" href="home.html">
+              <span>开始用</span>
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="ob-foot">
+        <div class="ob-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+        <div class="ob-acts">
+          <button class="ob-prev" type="button" disabled>上一步</button>
+          <button class="btn btn-primary ob-next" type="button">
+            <span>下一步</span>
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

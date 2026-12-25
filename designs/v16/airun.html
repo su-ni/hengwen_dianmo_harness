@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · AI 执行 · 思考搜课</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* airun · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 进行中的一轮 */
+    .ar { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页同构） ========== */
+    .ar-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ar-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .ar-brand-tx { display: flex; flex-direction: column; }
+    .ar-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .ar-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 数字 + 橙线 */
+    .ar-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ar-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .ar-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .ar-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ar-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .ar-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .ar-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .ar-new:hover { background: var(--surface-3); }
+
+    .ar-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .ar-menu a:hover { color: var(--ink); }
+
+    .ar-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .ar-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .ar-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .ar-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ar-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .ar-sess a:hover { background: var(--hover); color: var(--ink); }
+    .ar-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ar-sess a.on .ico { color: var(--accent); }
+    .ar-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    .ar-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .ar-ws:hover { background: var(--surface-3); }
+    .ar-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .ar-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ar-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .ar-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ar-ws-arr { color: var(--accent); }
+
+    .ar-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .ar-newws .ico { color: var(--ink-3); }
+    .ar-newws:hover { color: var(--ink); }
+    .ar-newws:hover .ico { color: var(--ink); }
+
+    .ar-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .ar-foot-row { height: 16px; display: flex; align-items: center; }
+    .ar-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .ar-foot-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .ar-foot-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 点阵 ========== */
+    .ar-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .ar-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .ar-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .ar-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ar-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ar-crumb a { color: var(--ink-2); }
+    .ar-crumb a:hover { color: var(--ink); }
+    .ar-crumb i { font-style: normal; color: var(--line-2); }
+    .ar-crumb b { font-weight: 700; color: var(--ink); }
+    .ar-back { height: 34px; padding: 0 12px; }
+    .ar-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列居中 ---------- */
+    .ar-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .ar-thread {
+      width: 800px; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    /* 助手头行 32 */
+    .ar-head { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ar-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ar-ava .ico { width: 16px; height: 16px; }
+    .ar-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ar-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ar-bubble {
+      position: relative;
+      margin-top: 12px; flex: none;
+      align-self: flex-end;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .ar-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 进行中气泡 40：柠檬黄底 + 2px 墨线 + 3px 硬投影 + 三颗静态点 */
+    .ar-prog {
+      margin-top: 10px; flex: none;
+      align-self: flex-start;
+      height: 40px; padding: 0 14px 0 13px;
+      display: inline-flex; align-items: center; gap: 10px;
+      border-radius: 12px 12px 12px 4px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 700;
+      white-space: nowrap;
+    }
+    .ar-prog b { font-family: var(--mono); font-size: 14px; font-weight: 800; letter-spacing: 0; }
+    .ar-dots { display: inline-flex; align-items: center; gap: 3px; }
+    .ar-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+    .ar-dots i:nth-child(1) { opacity: .32; }
+    .ar-dots i:nth-child(2) { opacity: .62; }
+    .ar-dots i:nth-child(3) { opacity: 1; }
+
+    /* 展开思考块：左 2px 蓝线 + 中性奶底 */
+    .ar-think {
+      margin-top: 10px; width: 100%; flex: none;
+      padding: 10px 14px 12px 16px;
+      border-left: 2px solid var(--c-blue-d);
+      border-radius: 0 12px 12px 0;
+      background: var(--surface-3);
+    }
+    .ar-think-head { height: 24px; display: flex; align-items: center; gap: 6px; }
+    .ar-think-head .ico { width: 14px; height: 14px; color: var(--c-blue-d); }
+    .ar-think-head b { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: .01em; color: var(--c-blue-d); }
+    .ar-think-tok { margin-left: 2px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); }
+    .ar-think-body { margin-top: 4px; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--ink-2); }
+    .ar-caret { display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; border-radius: 1px; background: var(--c-blue-d); }
+
+    .ar-collapse {
+      margin-left: auto;
+      height: 26px; padding: 0 6px;
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 7px;
+      font-size: 12px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ar-collapse .ico { width: 12px; height: 12px; }
+    .ar-collapse:hover { background: var(--hover); color: var(--ink); }
+
+    /* 工具行 36：绿点 · 搜 B 站课程 · 参数 · 1200ms · 收起 */
+    .ar-tool {
+      margin-top: 10px; width: 100%; height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      white-space: nowrap;
+    }
+    .ar-tool-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .ar-tool-arg { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--ink-3); }
+    .ar-tool-ms { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); }
+    .ar-tool .ar-collapse { margin-left: 0; }
+
+    /* ---------- 搜到的课主面板：奶白 + 2px 墨线 + 切角 + 4px 硬投影 ---------- */
+    .ar-res {
+      margin-top: 12px; width: 800px; flex: none;
+      padding: 14px 16px 16px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .ar-res-head { height: 40px; display: flex; align-items: center; gap: 10px; }
+    .ar-res-ico {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .ar-res-ico .ico { width: 16px; height: 16px; }
+    .ar-res-t { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; letter-spacing: -.01em; }
+    .ar-res-main { font-size: 20px; line-height: 28px; font-weight: 800; color: var(--ink); }
+    .ar-res-kw { font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink-2); }
+    .ar-res-n { font-size: 20px; line-height: 28px; font-weight: 800; color: var(--ink); }
+    .ar-all {
+      margin-left: auto; flex: none;
+      height: 36px; padding: 0 14px; gap: 6px;
+    }
+    .ar-all .ico { width: 14px; height: 14px; }
+
+    .ar-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* 课卡 248×116：白卡 + 1px 淡边 + 轻影；第一门 = 课堂蓝糖果面 + 2px 墨线 + 硬影 */
+    .ar-card {
+      height: 116px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column;
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      color: var(--ink);
+    }
+    .ar-card-hi {
+      border-radius: 14px 14px 4px 14px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+
+    .ar-toprow { height: 58px; flex: none; display: flex; gap: 10px; }
+    .ar-cv {
+      position: relative; width: 92px; height: 58px; flex: none;
+      border-radius: 8px; overflow: hidden;
+      background: linear-gradient(155deg, var(--ink) 0%, var(--p-1) 100%);
+      color: var(--cv-ac, var(--accent));
+    }
+    .ar-cv-o { --cv-ac: var(--accent); }
+    .ar-cv-b { --cv-ac: var(--c-blue-2); }
+    .ar-cv-y { --cv-ac: var(--accent-soft); }
+    .ar-cv-v { --cv-ac: var(--c-violet-2); }
+    .ar-cv-g { --cv-ac: var(--c-green-2); }
+    .ar-cv-p { --cv-ac: var(--c-pink-2); }
+    .ar-cv-art { position: absolute; inset: 0; width: 100%; height: 100%; color: inherit; }
+    .ar-cv-label {
+      position: absolute; left: 7px; top: 4px;
+      font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: .01em;
+      color: var(--accent-ink); white-space: nowrap;
+    }
+    .ar-cv-dur {
+      position: absolute; right: 4px; bottom: 4px;
+      height: 16px; padding: 0 4px;
+      display: inline-flex; align-items: center;
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--sh-candy);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ar-cv-tag {
+      position: absolute; right: 4px; top: 4px;
+      height: 16px; padding: 0 4px;
+      display: inline-flex; align-items: center;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      box-shadow: inset 0 0 0 1px var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+
+    .ar-tx { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .ar-t {
+      height: 38px;
+      font-size: 14px; line-height: 19px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      word-break: break-word;
+    }
+    .ar-card-hi .ar-t { color: var(--c-blue-d); }
+    .ar-m {
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .01em;
+      color: var(--ink-3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ar-card-hi .ar-m { color: var(--c-blue-d); }
+
+    .ar-acts { margin-top: 8px; height: 30px; flex: none; display: flex; align-items: center; gap: 4px; }
+    .ar-prev {
+      height: 30px; padding: 0 7px 0 6px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 8px;
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ar-prev .ico { width: 14px; height: 14px; }
+    .ar-prev:hover { background: var(--surface-3); color: var(--ink); }
+    .ar-card-hi .ar-prev { color: var(--c-blue-d); }
+    .ar-card-hi .ar-prev:hover { background: var(--surface); color: var(--c-blue-d); }
+
+    .ar-use {
+      margin-left: auto;
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 700;
+      white-space: nowrap;
+    }
+    .ar-use .ico { width: 14px; height: 14px; }
+    .ar-use:hover { background: var(--surface-3); }
+
+    /* ---------- 底部状态条：本机服务指示（→ aioffline）+ 轮次 + 上下文环 ---------- */
+    .ar-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ar-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .ar-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .ar-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .ar-stat b { font-weight: 700; color: var(--ink-2); }
+    .ar-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .ar-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .ar-ring { width: 18px; height: 18px; flex: none; }
+    .ar-ring circle { fill: none; stroke-width: 3; }
+    .ar-ring .trk { stroke: var(--line-2); }
+    .ar-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：发送键换成红色停止键 ---------- */
+    .ar-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ar-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ar-add:hover { background: var(--surface-3); }
+    .ar-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .ar-caret-in { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .ar-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .ar-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ar-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .ar-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .ar-toolbtn .ico { width: 16px; height: 16px; }
+    .ar-stop {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--danger);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 15px; font-weight: 800; line-height: 1; letter-spacing: .02em;
+    }
+    .ar-stop:hover { background: var(--danger-text); }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <div class="ar">
+      <!-- 左栏 280：品牌 / 距考卡 / 新会话 / 全局菜单 / 会话 / 工作区 / 页脚（真实值由 airun.ts 填充） -->
+      <aside class="ar-side">
+        <a class="ar-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="ar-brand-tx">
+            <span class="ar-brand-name">衡文点墨</span>
+            <span class="ar-brand-tag">HARNESS</span>
+          </span>
+        </a>
+
+        <div class="ar-exam">
+          <div class="ar-exam-top"><span>距考</span><span>未设</span></div>
+          <div class="ar-exam-num"><b>—</b><span>天</span></div>
+          <i class="ar-exam-line"></i>
+        </div>
+
+        <a class="ar-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+
+        <nav class="ar-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+
+        <div class="ar-group"><span>会话</span><b>0</b></div>
+        <nav class="ar-sess" aria-label="会话">
+          <a href="home.html"><span>还没有会话</span></a>
+        </nav>
+
+        <div class="ar-group"><span>工作区</span><b>0</b></div>
+        <a class="ar-ws" href="today.html">
+          <span class="ar-ws-ava">—</span>
+          <span class="ar-ws-tx">
+            <b>—</b>
+            <em>—</em>
+          </span>
+          <svg class="ico ico-16 ar-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="ar-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+
+      </aside>
+
+      <!-- 右区：整屏对话，800 列居中（内容由 airun.ts 按 V16Data.agent 快照渲染） -->
+      <main class="ar-main">
+        <div class="ar-top">
+          <nav class="ar-crumb" aria-label="当前位置">
+            <a href="home.html">首页</a><i>/</i><b>AI 执行 · 思考搜课</b>
+          </nav>
+          <a class="btn btn-sec ar-back" href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 首页</span>
+          </a>
+        </div>
+
+        <div class="ar-body">
+          <div class="ar-thread">
+            <!-- 助手头行 -->
+            <div class="ar-head">
+              <span class="ar-ava" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              </span>
+              <span class="ar-name">研学台助手</span>
+              <span class="ar-date">今天</span>
+            </div>
+
+            <!-- 以下为初始占位：apply 会按真实快照重建 -->
+            <div class="ar-bubble">…</div>
+
+            <div class="ar-prog" role="status">
+              <span class="ar-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>第 <b>—</b> 轮 · 已查 <b>—</b> 条 · <b>—</b>s</span>
+            </div>
+
+            <section class="ar-think" aria-label="正在想">
+              <div class="ar-think-head">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                <b>正在想</b>
+                <span class="ar-think-tok mono">—</span>
+                <button class="ar-collapse" type="button">
+                  <span>收起</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+                </button>
+              </div>
+              <p class="ar-think-body">—</p>
+            </section>
+
+            <div class="ar-tool">
+              <i class="dot" aria-hidden="true"></i>
+              <span class="ar-tool-name">—</span>
+              <span class="ar-tool-arg mono"></span>
+              <span class="ar-tool-ms mono">—</span>
+              <button class="ar-collapse" type="button">
+                <span>收起</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+              </button>
+            </div>
+
+            <section class="ar-res" aria-label="搜到的课">
+              <div class="ar-res-head">
+                <span class="ar-res-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+                </span>
+                <h2 class="ar-res-t">
+                  <span class="ar-res-main">搜到的课</span>
+                  <span class="ar-res-kw"></span>
+                  <span class="ar-res-n">0 门</span>
+                </h2>
+                <button class="btn btn-primary ar-all" type="button" disabled>
+                  <span>全部入库</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+
+              <div class="ar-grid">
+                <article class="ar-card ar-card-empty"><span>正在读取…</span></article>
+              </div>
+            </section>
+          </div>
+
+          <!-- 底部状态条 -->
+          <div class="ar-stat">
+            <a class="ar-svc" href="aioffline.html">
+              <i class="dot" aria-hidden="true"></i>
+              <span>本机服务</span>
+              <span class="ar-svc-addr">—</span>
+            </a>
+            <span><b>0 轮 0 步</b> · — tok/s</span>
+            <i class="ar-stat-sep" aria-hidden="true"></i>
+            <span>空闲</span>
+            <span class="ar-stat-r">
+              <svg class="ar-ring" viewBox="0 0 18 18" aria-hidden="true">
+                <circle class="trk" cx="9" cy="9" r="7"/>
+                <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="0 43.98"/>
+              </svg>
+              <span>上下文 <b>—</b></span>
+            </span>
+          </div>
+
+          <!-- 输入坞：红色圆钮 跑着=停 / 空闲=发 -->
+          <div class="ar-composer">
+            <a class="ar-add" href="home.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="ar-field"><i class="ar-caret-in"></i></div>
+            <div class="ar-tools">
+              <button class="ar-toolbtn ar-tool-at" type="button" data-v16-tool="at">@</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="mode">模式</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="perm">权限</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="model">模型</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="mic" aria-label="麦克风">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <button class="ar-stop" type="button" aria-label="发送" title="发送">发</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

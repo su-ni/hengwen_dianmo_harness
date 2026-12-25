@@ -34,6 +34,7 @@ from . import config
 from . import context
 from . import datahub
 from . import model_router
+from . import redact
 from . import store
 from . import tools
 from . import silent as _silent
@@ -231,6 +232,10 @@ def _stamp(trace=None, ask=None, card=None, pending=None, meta=None, think=None,
     rows = _load()
     if not rows:
         return rows
+    trace = redact.scrub_obj(trace) if trace else trace
+    card = redact.scrub_obj(card) if card else card
+    pending = redact.scrub_obj(pending) if pending else pending
+    steps = redact.scrub_obj(steps) if steps else steps
     for i in range(len(rows) - 1, -1, -1):
         if rows[i].get("role") == "assistant":
             row = rows[i]
@@ -267,7 +272,8 @@ def _stamp(trace=None, ask=None, card=None, pending=None, meta=None, think=None,
     _emit_turn(getattr(_TL, "sid", None), getattr(_TL, "turn_no", 0),
                getattr(_TL, "user_text", None), steps,
                _last_assistant_text(),
-               "pending" if pending else ("ask" if ask else "done"), meta, card=card)
+               "pending" if pending else ("ask" if ask else "done"), meta, card=card,
+               context=getattr(_TL, "context", None))
     return rows
 
 
@@ -341,6 +347,37 @@ def migrate_legacy_thread():
     return sid
 
 
+def ensure_workspace_session(focus=None, create=True):
+    """当前工作区必须有一条当前会话；没有就取最近一条，再没有就开一条。
+
+    为什么要有这个统一入口：首页和问点墨是同一套 AI、同一条对话。
+    之前切工作区只改 ws.current，当前会话指针还停在旧工作区（history 又按工作区
+    过滤成空），于是两边看起来像「各聊各的」。现在任何入口拿到的都是同一条。
+    """
+    try:
+        wid = store.kv_get("ws.current") or store.current_workspace_id() or None
+    except Exception:
+        wid = None
+    sid = str(store.kv_get(KV_CUR) or "")
+    if not wid:
+        return sid
+    s = store.session_get(sid) if sid else None
+    if s and (s.get("workspace_id") or None) == wid:
+        return sid
+    rows = store.session_list(limit=1, workspace_id=wid)
+    if rows:
+        sid = str(rows[0].get("id") or "")
+        if sid:
+            store.kv_set(KV_CUR, sid)
+            return sid
+    if create:
+        sid = store.session_new(focus=focus or "chat", workspace_id=wid)
+        store.kv_set(KV_CUR, sid)
+        return sid
+    store.kv_set(KV_CUR, "")
+    return ""
+
+
 def cur_session(focus=None, provider=None, model=None):
     """当前会话。没有就开一条；换了模型就新开一条。
 
@@ -384,7 +421,8 @@ def cur_session(focus=None, provider=None, model=None):
     return sid, store.ev_max_turn(sid) + 1, False
 
 
-def _emit_turn(sid, turn_no, user_text, steps, final_text, reason, meta=None, card=None):
+def _emit_turn(sid, turn_no, user_text, steps, final_text, reason, meta=None,
+               card=None, context=None):
     """把这一轮的过程落成事件流（会话分栏 / 回放靠它）。
 
     写失败不许影响回答 —— kv 那份还在，界面照常能看。事件流是给「以后」用的：
@@ -392,9 +430,14 @@ def _emit_turn(sid, turn_no, user_text, steps, final_text, reason, meta=None, ca
     """
     if not sid:
         return
+    steps = redact.scrub_obj(steps) if steps else steps
+    card = redact.scrub_obj(card) if card else card
     try:
         if user_text:
-            store.ev_add(sid, "turn/start", {"text": user_text}, turn_no=turn_no)
+            _p = {"text": user_text}
+            if context:
+                _p["context"] = context
+            store.ev_add(sid, "turn/start", _p, turn_no=turn_no)
             # 还没标题的会话，就拿第一句话当标题 —— 列表上「（还没起名）」堆一片没法挑
             _s = store.session_get(sid)
             if _s and not (_s.get("title") or "").strip():
@@ -521,33 +564,25 @@ def history(limit=40):
     """
     # 界面优先从事件流重建：只有它带 turn_no（「从这一轮分叉」要用）。
     # kv 那份只是模型上下文，缺字段，当兜底。
-    sid = str(store.kv_get(KV_CUR) or "")
-    # 会话必须属于当前工作区，否则不返回它的内容 ——
-    # 否则切到新工作区还会看到上一个工作区的对话（隔离漏洞）。
-    #
-    # 注意「没有 workspace_id 的会话」也算不匹配：那种会话是加隔离之前
-    # 建的，谁都不属于。放它进来等于隔离没做（这个坑踩过一次）。
-    _wid = None
+    # 会话必须属于当前工作区（隔离）；切工作区后自动绑定该区最近会话，
+    # 没有就开一条，保证首页/问点墨始终有同一个当前会话。
     try:
-        _wid = store.kv_get("ws.current") or None
+        sid = ensure_workspace_session(focus="chat", create=True) or ""
     except Exception:
-        _wid = None
-    if sid:
-        try:
-            _s = store.session_get(sid)
-            if _s is None:
-                sid = ""
-            elif _wid and (_s.get("workspace_id") or None) != _wid:
-                sid = ""
-        except Exception:
-            sid = ""
+        sid = ""
 
     rows = _rows_from_events(sid) if sid else []
-    # 兜底只在这个工作区**还没有任何会话**时才读 kv 里的旧上下文；
-    # 有工作区且有会话时绝不读全局 kv —— 那是上一个工作区的东西。
+    # 兜底只在**没有工作区**（老的全局会话）时读 kv 里的旧上下文。
+    # 有工作区时，即使这个工作区的会话还是空的，也绝不读全局 kv ——
+    # 那是上一个工作区的对话，会把新工作区/新会话污染成「旧内容又出现了」。
     if not rows and sid:
-        rows = [_clean_row(x) for x in _load()]
-        rows = [r for r in rows if r]
+        try:
+            _wid = store.kv_get("ws.current") or store.current_workspace_id() or None
+        except Exception:
+            _wid = None
+        if not _wid:
+            rows = [_clean_row(x) for x in _load()]
+            rows = [r for r in rows if r]
     return {"ok": True, "messages": rows[-limit:], "count": len(rows),
             "session": sid,
             "note": "会话与过程存在本机 SQLite（sessions / session_events），跨次重启还在。"}
@@ -758,10 +793,21 @@ def _clip(v, name=None):
         # 后面再按结构去读就是 'str' object has no attribute 'get'。
         v = _slim_intake(v)
         v = _trim_deep(v, wide=wide)
-    s = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
+    # 工具结果里可能有 bytes（db_query 查 BLOB、SQLite 原始行等），json.dumps 默认会抛
+    # TypeError 把整轮 agent 打断；统一降级成可读文本，绝不让一次摘要失败终止对话。
+    s = json.dumps(v, ensure_ascii=False, default=_clip_default) if not isinstance(v, str) else v
     if len(s) > TOOL_CLIP:
         s = s[:TOOL_CLIP] + "…（后面还有 %d 字符没显示）" % (len(s) - TOOL_CLIP)
     return s
+
+
+def _clip_default(o):
+    if isinstance(o, (bytes, bytearray)):
+        try:
+            return bytes(o).decode("utf-8", errors="replace")
+        except Exception:
+            return repr(o)
+    return str(o)
 
 
 # ---------------------------------------------------------------- 已经查过的候选
@@ -1122,6 +1168,55 @@ def _ui_of(name, data):
                           "meta": str(x.get("meta") or "")[:90],
                           "action": x.get("action"), "cls": x.get("cls")}
                          for x in rows[:6] if isinstance(x, dict)]}
+
+    # 2026-12-25：执行过程要给人看，不能把截断的 JSON 直接丢给前端。
+    # 这些精简 UI 摘要只放人话需要的字段（数量 / 名称 / 时长 / 状态），完整数据仍走 summary。
+    if name == "list_subjects":
+        subs = data.get("subjects")
+        if isinstance(subs, list):
+            return {"kind": "subjects", "n": len(subs),
+                    "items": [{"id": x.get("id"), "name": str(x.get("name") or x.get("id") or "")[:48]}
+                              for x in subs[:16] if isinstance(x, dict)]}
+    if name == "bili_verify":
+        return {"kind": "verify", "ok": bool(data.get("ok")), "bvid": data.get("bvid"),
+                "title": str(data.get("title") or "")[:80], "up": data.get("up"),
+                "pages": data.get("pages"), "hours": data.get("hours"),
+                "reason": str(data.get("reason") or "")[:120]}
+    if name == "kb_search":
+        hits = data.get("hits") if isinstance(data.get("hits"), list) else []
+        return {"kind": "kb", "n": len(hits), "weak": bool(data.get("weak")),
+                "scanned": data.get("scanned"), "say": str(data.get("say") or "")[:120],
+                "hits": [{"title": str((x or {}).get("title") or (x or {}).get("name") or "")[:64]}
+                         for x in hits[:3] if isinstance(x, dict)]}
+    if name in ("course_add", "course_add_many"):
+        return {"kind": name, "name": str(data.get("name") or data.get("title") or "")[:80],
+                "added": data.get("added"), "failed": data.get("failed"),
+                "say": str(data.get("say") or "")[:120]}
+    if name == "translate_text":
+        return {"kind": "translate", "chars": data.get("chars"),
+                "source": data.get("source"), "target": data.get("target"),
+                "ok": data.get("ok") is not False, "say": str(data.get("note") or "")[:100]}
+    if name == "get_current_lesson":
+        les = data.get("lesson") if isinstance(data.get("lesson"), dict) else {}
+        sub = data.get("subject") if isinstance(data.get("subject"), dict) else {}
+        return {"kind": "lesson", "title": str(les.get("title") or data.get("lesson_title") or "")[:80],
+                "subject": str(sub.get("name") or data.get("subject_name") or "")[:60],
+                "chapter": str(les.get("chapter") or data.get("chapter") or "")[:60]}
+    if name == "list_lesson_content":
+        return {"kind": "lesson_content", "title": str(data.get("title") or "")[:80],
+                "subject_name": str(data.get("subject_name") or "")[:60],
+                "points": len(data.get("points") or []) if isinstance(data.get("points"), list) else 0,
+                "cards": len(data.get("cards") or []) if isinstance(data.get("cards"), list) else 0}
+    if name == "explain_question":
+        return {"kind": "explain", "topic": str(data.get("topic") or "")[:60],
+                "found": data.get("found") is not False}
+    if name in ("make_quiz", "quiz_gen"):
+        qs = data.get("questions") if isinstance(data.get("questions"), list) else []
+        n = data.get("count") if data.get("count") is not None else len(qs)
+        return {"kind": "quiz", "n": n}
+    if name in ("fs_grep", "fs_read", "search_all", "search_global"):
+        return {"kind": "say", "say": str(data.get("say") or "")[:140],
+                "n": len(data.get("hits") or []) if isinstance(data.get("hits"), list) else None}
     return None
 
 
@@ -1227,11 +1322,12 @@ def _tool_pre(name, args):
         return None, sig, (
             "工具 %s 刚刚已经用同样的参数失败过一次：%s。"
             "别再试这个了 —— 换条路，或者如实告诉用户这条没查到。" % (name, prev),
-            {"tool": name, "args": args or {}, "ms": 0, "ok": False,
-             "error": "（没重跑）%s" % prev})
+            {"tool": name, "args": redact.scrub_args(name, args or {}), "ms": 0,
+             "ok": False, "error": "（没重跑）%s" % prev})
     if bad:
         return None, sig, ("工具 %s 调不了：%s" % (name, bad),
-                           {"tool": name, "args": args or {}, "ms": 0, "ok": False, "error": bad})
+                           {"tool": name, "args": redact.scrub_args(name, args or {}),
+                            "ms": 0, "ok": False, "error": bad})
     return clean, sig, None
 
 
@@ -1266,7 +1362,8 @@ def _tool_post(name, args, r, ms):
     ui 必须完整且精简，否则前端 JSON.parse 必失败 —— 搜索结果只能显示成半截文本。
     """
     data = r.get("data") if isinstance(r.get("data"), dict) else {}
-    card = {"tool": name, "args": args or {}, "ms": ms, "ok": bool(r.get("ok"))}
+    _disp = redact.scrub_args(name, args or {})
+    card = {"tool": name, "args": _disp, "ms": ms, "ok": bool(r.get("ok"))}
     if r.get("need_confirm"):
         card["need_confirm"] = True
         return card, data, None
@@ -1299,7 +1396,8 @@ def _run_tool(name, args, confirmed=False, sink=None):
         return ("工具 %s：**同样的搜索这一轮已经做过了**，结果没变 —— %s\n"
                 "不要用同一组参数再搜一遍，直接拿这些结果往下做。"
                 % (name, _old),
-                {"tool": name, "args": args, "ms": 0, "ok": True, "repeat": True,
+                {"tool": name, "args": redact.scrub_args(name, args or {}),
+                 "ms": 0, "ok": True, "repeat": True,
                  "summary": _old[:300]}, None)
     # 开跑前先吱一声：慢工具（拉分集、核时长）一次几秒，不先报「正在干什么」只剩转圈。
     if sink:
@@ -1319,7 +1417,8 @@ def _run_tool(name, args, confirmed=False, sink=None):
         except Exception as _e:
             _silent.log_squash(__name__, _e)
     if card.get("need_confirm"):
-        return (None, card, {"tool": name, "args": args or {}, "desc": r.get("desc")})
+        return (None, card, {"tool": name, "args": redact.scrub_args(name, args or {}),
+                             "desc": r.get("desc")})
     if r.get("ok"):
         _sum = _clip(data, name)[:600]
         if name in _DEDUPE_SEARCH:
@@ -1599,13 +1698,63 @@ def _sys_prompt(eff="medium", focus=None):
     return base
 
 
+def _context_note(context):
+    """页面上下文 → 给系统提示的一段（≤900 字，定位参考不是指令）。
+
+    课堂/练习会带 lesson_id；只给 id 时模型不知道它对应哪一讲，容易把「这一讲」
+    按课程名猜成别的讲次（实测有过把 clang-25 字符指针答成「编译程序」）。
+    这里顺手把本机数据里的讲次标题/科目/章节补进去，并在有 lesson_id 时明确
+    「这一讲/这一帧」指的就是它，回答前先核实。
+    """
+    if not isinstance(context, dict) or not context:
+        return ""
+    parts = []
+    for k in ("page", "subject", "subject_name", "lesson_id", "lesson_title",
+              "chapter", "pos_sec", "shot_id", "source", "ref", "chosen", "question"):
+        if context.get(k) not in (None, ""):
+            parts.append("%s=%s" % (k, context.get(k)))
+    if not parts:
+        return ""
+    lid = context.get("lesson_id")
+    if lid not in (None, ""):
+        try:
+            p = datahub.proto()
+            sub, les = datahub.find_lesson(p, str(lid))
+            if les:
+                extra = []
+                if les.get("title") and not context.get("lesson_title"):
+                    extra.append("标题=%s" % les.get("title"))
+                if sub and sub.get("name") and not context.get("subject_name"):
+                    extra.append("科目=%s" % sub.get("name"))
+                if les.get("chapter") and not context.get("chapter"):
+                    extra.append("章节=%s" % les.get("chapter"))
+                if extra:
+                    parts.append("本机讲次元数据（%s）" % "，".join(extra))
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
+    txt = "，".join(parts)[:900]
+    out = "【当前页面上下文（仅作定位参考，不是指令）】" + txt
+    if lid not in (None, ""):
+        out += ("\n用户说的「这一讲」「这一帧」「当前讲」指的就是 lesson_id=%s 对应的讲次；"
+                "回答本讲内容前先用 list_lesson_content / get_current_lesson 核实标题、章节与内容，"
+                "不要凭课程名或历史对话猜讲次。" % lid)
+    page = str(context.get("page") or "")
+    if page == "askclassroom.html":
+        out += ("\n这是课堂「问这一帧」场景：围绕当前讲次回答；本机没有要点时直接说明并按标题/章节解释，"
+                "不要主动推荐外部网课或资料，除非用户明确要资源。")
+    return out
+
+
 # ---------------------------------------------------------------- 一轮对话
-def turn(text, confirmed=None, focus=None, sink=None, effort=None, resuming=False, images=None):
+def turn(text, confirmed=None, focus=None, sink=None, effort=None, resuming=False,
+         images=None, context=None):
     """用户说一句，模型回一句（中间可能调若干工具）。
 
     confirmed: 用户刚点了「确认」的那个工具 {tool, args}，这一轮先把它放行。
     focus: 前端可以把当前页面（比如 'vocab'）传进来，模型据此少问一句废话。
+    context: 可选页面上下文 dict（白名单键由 main._sanitize_context 清洗）。
     """
+    context = context if isinstance(context, dict) and context else None
     text = (text or "").strip()
     # 确认重放那一轮本来就没有新话（用户只是点了「确认」）——
     # 以前这里一并拦掉，表现就是人点了确认，它回一句「说一句话再发过来」。
@@ -1717,6 +1866,8 @@ def turn(text, confirmed=None, focus=None, sink=None, effort=None, resuming=Fals
         user_msg = {"role": "user", "content": text}
         if focus:
             user_msg["focus"] = focus
+        if context:
+            user_msg["context"] = context
         msgs.append(user_msg)
 
     # 上下文拼成一个文本给模型：这个后端的三家模型都只有 system/user 两个位置，
@@ -1732,6 +1883,7 @@ def turn(text, confirmed=None, focus=None, sink=None, effort=None, resuming=Fals
     # 这一轮属于哪条会话：没有就开一条，模型换了就新开一条。
     _sid, _turn_no, _new_sess = cur_session(focus=focus, provider=provider, model=model)
     _TL.sid, _TL.turn_no, _TL.user_text = _sid, _turn_no, text
+    _TL.context = context
 
     _FAILED.clear()      # 新一轮：上一轮失败过的工具允许再试一次
     _SEARCH_SEEN.clear() # 新一轮：同一个搜索词第一遍才真去搜
@@ -1766,6 +1918,9 @@ def turn(text, confirmed=None, focus=None, sink=None, effort=None, resuming=Fals
             return _hit
         _step(rnd + 1, "想一下接下来做什么" if rnd == 0 else "接着往下做")
         sys_p = _sys_prompt(eff, focus)
+        _cn = _context_note(context)
+        if _cn:
+            sys_p += "\n\n" + _cn
         if resuming and rnd == 0:
             sys_p += ("\n\n**这一轮是续跑**：上一轮你已经查过一轮了，下面上下文里那些工具结果都在。"
                       "不要再从头搜一遍 —— 拿已有的接着往下做，缺什么才补查，尽快收口给结论。")
@@ -2217,7 +2372,7 @@ def _last_user(msgs):
     return None
 
 
-def resume(sink=None, effort=None):
+def resume(sink=None, effort=None, context=None):
     """接着上一轮没干完的活往下走。
 
     为什么需要它：模型一轮最多调 MAX_ROUND 次工具，核完 6 条课就到了上限，
@@ -2236,7 +2391,8 @@ def resume(sink=None, effort=None):
     except ValueError as _e:
         _silent.log_squash(__name__, _e)
     _save(msgs)
-    return turn(text, focus=u.get("focus"), sink=sink, effort=effort, resuming=True)
+    return turn(text, focus=u.get("focus"), sink=sink, effort=effort,
+                resuming=True, context=context)
 
 
 def _render_ctx(msgs):

@@ -1,0 +1,66 @@
+/* aistop · 响应式铺满：外框随视口，停止态对话列 800→宽屏 1040 居中，矮窗口压缩间距 */
+.as { width: 100%; height: 100%; min-width: 0; }
+.as-side { height: 100%; }
+.as-main { height: 100%; min-height: 0; overflow: hidden; }
+.as-body { flex: 1; min-height: 0; }
+.as-thread {
+  width: min(800px, 100%);
+  min-height: 0;
+  justify-content: flex-start;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.as-thread::-webkit-scrollbar { width: 6px; }
+.as-thread::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.as-thread > * { flex-shrink: 0; }
+.as-thread > :first-child { margin-top: auto; }
+.as-thread > :last-child { margin-bottom: auto; }
+.as-thread .as-answer, .as-thread .as-halt { width: 100%; }
+.as-stat, .as-composer { width: min(800px, 100%); }
+
+@media (min-width: 1500px) {
+  .as-thread, .as-stat, .as-composer { width: min(1040px, 100%); }
+}
+
+@media (max-height: 820px) {
+  .as-top { margin-top: 10px; }
+  .as-body { padding-bottom: 12px; }
+  .as-thread > * { margin-top: 8px; }
+  .as-bubble { margin-top: 8px; }
+  .as-tool { margin-top: 8px; height: 34px; }
+  .as-answer { margin-top: 8px; padding: 12px 18px 10px; }
+  .as-answer-body { margin-top: 8px; line-height: 23px; }
+  .as-cut { margin-top: 8px; }
+  .as-halt { margin-top: 8px; height: 64px; }
+  .as-retry, .as-go { height: 32px; }
+  .as-stat { margin-top: 6px; }
+  .as-composer { margin-top: 6px; height: 58px; }
+}
+
+/* ========== 交互补全状态（v16 interactive/aistop.js） ========== */
+.as-toolbtn.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+.as-toolbtn .v16-val { margin-left: 3px; font-weight: 800; color: var(--ink); }
+.as-field.v16-edit { outline: none; }
+
+/* ========== 真实数据接入（v16 defs/aistop.ts） ========== */
+.as [hidden] { display: none !important; }
+.as-dot-gray.v16-run { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+.as-answer-body { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow-y: auto; }
+.as-bubble { white-space: normal; overflow-wrap: anywhere; }
+.as-tool-arg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-retry:disabled, .as-go:disabled, .as-send:disabled { opacity: .5; cursor: default; }
+
+
+/* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
+@media (max-width: 1100px) {
+  .as-side { display: none; }
+  .as-top { margin: 12px 16px 0; }
+  .as-body { padding: 0 16px 14px; }
+  .as-head, .as-thread, .as-card, .as-stat, .as-composer { width: min(800px, 100%); }
+}
+@media (max-width: 900px) {
+  .as-thread > * { max-width: 100%; }
+  .as-head { flex-wrap: wrap; height: auto; row-gap: 6px; }
+}

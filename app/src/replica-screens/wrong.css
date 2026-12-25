@@ -1,0 +1,61 @@
+/* 练习 · 错题 */
+    .wr-tabs .tab b{font-size:12px}
+    .wr-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+
+    .wr-list{padding:16px 22px 12px;display:flex;flex-direction:column;overflow:hidden}
+    .wr-head{flex:none;display:flex;align-items:center;gap:10px;padding:2px 4px 12px}
+    .wr-head .tile-ico{background:var(--pink);color:var(--pink-d);width:30px;height:30px;border-radius:10px}
+    .wr-head .tile-ico svg{width:16px;height:16px}
+    .wr-head h2{font-size:15.5px;font-weight:800;letter-spacing:.2px}
+    .wr-head .wr-head-note{margin-left:auto;font-size:12.5px;font-weight:600;color:var(--ink3)}
+
+    .wr-rows{flex:1;min-height:0;display:flex;flex-direction:column}
+    .wr-row{flex:1;min-height:0;display:flex;align-items:center;gap:16px;padding:10px 4px;border-top:1px dashed rgba(25,25,25,.11)}
+    .wr-row:first-child{border-top:0}
+    .wr-no{flex:none;width:66px;display:flex;align-items:baseline;justify-content:flex-start;gap:1px;color:var(--ink3);font-size:12.5px;font-weight:700;white-space:nowrap}
+    .wr-no b{font-family:var(--serif);font-size:30px;line-height:1;font-weight:700;color:var(--ink);letter-spacing:.2px}
+    .wr-body{flex:1;min-width:0}
+    .wr-stem{font-size:16.5px;font-weight:800;letter-spacing:.1px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .wr-meta{margin-top:7px;display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--ink3);white-space:nowrap}
+    .wr-meta .pill{font-size:12px}
+    .wr-k{color:var(--ink3)}
+    .wr-times{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--ink2)}
+    .wr-time{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--ink3)}
+    .wr-dot{width:3px;height:3px;border-radius:50%;background:rgba(25,25,25,.24);display:block}
+    .wr-acts{flex:none;display:flex;align-items:center;gap:12px}
+    .wr-redo{min-width:56px}
+    .wr-explain{display:inline-flex;align-items:center;gap:2px;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap;padding:5px 2px;border-bottom:1px solid transparent}
+    .wr-explain:hover{color:var(--ink);border-bottom-color:var(--ink)}
+
+    .wr-side{display:flex;flex-direction:column;min-height:0}
+    .wr-dist{padding:20px 20px 18px;display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:0}
+    .wr-dh{display:flex;align-items:center;gap:9px;flex:none}
+    .wr-dh .tile-ico{background:var(--pink);color:var(--pink-d);width:30px;height:30px;border-radius:10px}
+    .wr-dh .tile-ico svg{width:16px;height:16px}
+    .wr-dh h2{font-size:15.5px;font-weight:800}
+    .wr-dh span{margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink3)}
+
+    .wr-ring-wrap{display:flex;justify-content:center;flex:none}
+    .wr-ring{width:172px;height:172px;border-radius:50%;position:relative;display:grid;place-items:center;
+      background:conic-gradient(var(--pink) 0 40%,var(--sky) 40% 70%,var(--butter) 70% 90%,#E4E2DC 90% 100%)}
+    .wr-ring::before{content:"";position:absolute;inset:17px;border-radius:50%;background:#fff}
+    .wr-ring-c{position:relative;z-index:1;text-align:center;line-height:1.15}
+    .wr-ring-c b{display:block;font-family:var(--serif);font-size:42px;font-weight:700}
+    .wr-ring-c span{display:block;margin-top:2px;font-size:12px;font-weight:700;color:var(--ink3)}
+
+    .wr-legend{display:flex;flex-direction:column;gap:11px;flex:none}
+    .wr-lg{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+    .wr-lg i{width:10px;height:10px;border-radius:3px;flex:none}
+    .wr-lg b{margin-left:auto;font-family:var(--mono);font-size:12.5px;font-weight:800}
+    .wr-lg span{font-size:12px;font-weight:600;color:var(--ink3);margin-left:2px}
+    .wr-lg .c-pink{background:var(--pink)}
+    .wr-lg .c-sky{background:var(--sky)}
+    .wr-lg .c-butter{background:var(--butter)}
+    .wr-lg .c-rest{background:#E4E2DC}
+
+    .wr-all{padding:11px 16px;font-size:13.5px}
+    .wr-dnote{margin-top:9px;text-align:center;font-size:12px;font-weight:600;color:var(--ink3)}
+
+    .wr-pink{background:var(--pink);color:var(--pink-d)}
+    .wr-sky{background:var(--sky);color:var(--sky-d)}
+    .wr-butter{background:var(--butter);color:var(--butter-d)}

@@ -1,0 +1,218 @@
+/* canvasedit 响应式铺满：编辑板占满主区；舞台内导图按比例居中缩放，保留原 758×670 导图坐标与交互 */
+.shell { grid-template-rows: minmax(0, 1fr) !important; }
+
+.ce-board { width: 100%; height: auto; flex: 1; min-height: 0; }
+.ce-body { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.ce-left, .ce-stage, .ce-insp { min-height: 0; }
+.ce-stage { container-type: size; }
+
+/* 左栏大纲 / 右栏检查器 = 本屏两个内部滚动区（登记 scroll/canvasedit.json）；
+   大纲吃满“我的画布”与“挂 1 讲”之间的剩余高度，内容多时在栏内滚，固定块不被裁；
+   右侧/底部各留 4px，选中项的硬投影不被滚区裁掉。 */
+.ce-outline {
+  flex: 1 1 auto; min-height: 0;
+  margin-right: -4px; padding: 0 4px 4px 0;
+  overflow-y: auto; overflow-x: hidden;
+}
+.ce-pin { margin-top: 8px; }
+.ce-insp { overflow-y: auto; overflow-x: hidden; }
+
+/* 待办节点：原 62px 高装不下「标签行 + 两行待办」（内容 62 溢出 4px），收行距与上下内边距刚好放下 */
+.ce-node.ce-n-todo { padding: 3px 9px; gap: 1px; }
+
+/* 所有舞台直接子项共用同一缩放与画布内居中偏移，连线与节点仍严格对齐。
+   用户缩放走 --ce-user（不直接改 stage.zoom：CSS zoom 套在容器上会让 cqw/子项 zoom
+   与拖动坐标脱节，出现线错位/节点只能在小范围移动）。 */
+.ce-stage { --ce-user: 1; --ce-pan-x: 0px; --ce-pan-y: 0px; }
+.ce-stage > * {
+  --ce-fit: min(calc(100cqw / 758px), calc(100cqh / 670px));
+  --ce-s: calc(var(--ce-fit) * var(--ce-user));
+  zoom: var(--ce-s);
+  transform: translate(
+    calc((100cqw - 758px * var(--ce-s)) / (2 * var(--ce-s)) + var(--ce-pan-x) / var(--ce-s)),
+    calc((100cqh - 670px * var(--ce-s)) / (2 * var(--ce-s)) + var(--ce-pan-y) / var(--ce-s))
+  );
+}
+.ce-stage > .ce-wires { width: 758px; height: 670px; }
+.ce-stage.is-panning { cursor: grabbing; }
+
+/* 矮窗：压缩壳与头尾高度，导图改为纵向按舞台高度排布（字号保持原 12–16px，不缩小） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+
+  .ce-head { height: 48px; }
+  .ce-tools { height: 36px; }
+  .ce-foot { height: 24px; }
+
+  /* 左栏 / 检查器在矮窗内压缩，避免底部固定块被舞台裁掉 */
+  .ce-left { padding: 8px 8px 6px; overflow: hidden; }
+  .ce-sec-h { height: 18px; }
+  .ce-mines { margin-top: 4px; gap: 4px; }
+  .ce-mine { height: 32px; padding: 0 6px; gap: 6px; }
+  .ce-mine-ic { width: 22px; height: 22px; }
+  .ce-hr { margin: 6px 4px 4px; }
+  .ce-outline { margin-top: 2px; gap: 0; overflow-y: auto; overflow-x: hidden; }
+  .ce-oi { height: 22px; }
+  .ce-pin { padding: 5px 8px; gap: 0; }
+  .ce-pin-k, .ce-pin-m { line-height: 14px; }
+  .ce-pin-t { line-height: 17px; }
+
+  .ce-insp { padding: 8px 10px 8px; gap: 6px; overflow-y: auto; overflow-x: hidden; }
+  .ce-insp-h { height: 20px; }
+  .ce-insp-id { padding: 5px 6px; }
+  .ce-insp-ic { width: 24px; height: 24px; }
+  .ce-fld { gap: 3px; }
+  .ce-fld-h { height: 16px; }
+  .ce-type { height: 24px; }
+  .ce-text { min-height: 74px; height: auto; padding: 5px 7px; }
+  .ce-eq { line-height: 18px; }
+  .ce-color { height: 28px; }
+  .ce-stepp { height: 28px; }
+  .ce-stepp button { height: 26px; }
+  .ce-kvs { gap: 0; }
+  .ce-kv { height: 20px; }
+}
+
+/* 较窄但够高的矮窗：收窄左右栏，保证 758px 原导图宽度完整落在舞台内 */
+@media (max-height: 820px) and (min-width: 1360px) and (max-width: 1439px) {
+  .ce-body { grid-template-columns: 140px minmax(0, 1fr) 176px; }
+  .ce-left { padding-left: 6px; padding-right: 6px; }
+  .ce-insp { padding-left: 8px; padding-right: 8px; }
+  .ce-insp-id { gap: 5px; padding-left: 4px; padding-right: 4px; }
+  .ce-kv { gap: 4px; }
+}
+
+/* 矮窗且宽于 1360：导图不做等比缩小，纵向按舞台高度换算中心点，字号保持原 12–16px */
+@media (max-height: 820px) and (min-width: 1360px) {
+  .ce-stage > * {
+    --ce-fit: 1;
+    --ce-s: var(--ce-user);
+    zoom: var(--ce-s);
+    transform: translate(
+      calc((100cqw - 758px * var(--ce-s)) / (2 * var(--ce-s)) + var(--ce-pan-x) / var(--ce-s)),
+      calc(var(--ce-pan-y) / var(--ce-s))
+    );
+  }
+  .ce-stage > .ce-wires { width: 758px; height: 670px; }
+
+  /* 节点：纵向中心按原坐标等比映射到舞台高度，横坐标保持原像素 */
+  .ce-root { top: calc(53.5821% - 22px) !important; }
+  .ce-br-a { top: calc(19.5522% - 18px) !important; }
+  .ce-br-b { top: calc(53.5821% - 18px) !important; }
+  .ce-br-c { top: calc(79.2537% - 18px) !important; }
+  .ce-n-a1 { top: calc(5.0746% - 15px) !important; height: 30px; }
+  .ce-n-a2 { top: calc(16.4179% - 44px) !important; height: 88px; }
+  .ce-n-a2 .ce-tbl { line-height: 13px; }
+  .ce-n-img { top: calc(30.8955% - 31px) !important; height: 62px; }
+  .ce-n-formula { top: calc(43.5821% - 32px) !important; height: 64px; padding: 4px 8px; }
+  .ce-n-code { top: calc(55.5224% - 29px) !important; height: 58px; padding: 3px 8px; gap: 1px; }
+  .ce-n-code .ce-code { line-height: 13px; }
+  .ce-n-note { top: calc(65.5224% - 21px) !important; }
+  .ce-node.ce-n-formula { gap: 0; padding: 3px 8px; }
+  .ce-node.ce-n-todo { padding: 2px 9px; gap: 0; }
+  .ce-n-todo { top: calc(75.3731% - 29px) !important; height: 58px; }
+  .ce-n-c2 { top: calc(84.4776% - 18px) !important; height: 36px; }
+}
+
+/* ---------- 交互反馈（canvasedit）：大纲/节点点选、全屏预览、提示条 ---------- */
+.ce-oi { cursor: pointer; }
+.ce-node { cursor: pointer; }
+.ce-node.is-node-sel {
+  z-index: 5;
+  box-shadow: 4px 4px 0 var(--accent), 2px 2px 0 var(--line-ink);
+}
+
+.page.ce-full { z-index: 30; }
+.ce-board.is-full {
+  position: fixed; inset: 0; z-index: 45;
+  width: 100vw !important; height: 100vh !important;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 60; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* ---------- 缩放条 / 小地图：不再跟随导图舞台缩放与居中位移，始终贴舞台左下 / 右下 ---------- */
+.ce-stage > .ce-zoom, .ce-stage > .ce-mini { zoom: 1; transform: none; }
+.ce-zoom { left: 10px; bottom: 10px; }
+.ce-mini { right: 12px; left: auto; bottom: 12px; }
+
+/* ---------- 窄窗（≤960）：头尾与工具条折行，避免导出格式/底栏被裁 ---------- */
+@media (max-width: 960px) {
+  .ce-head { height: auto !important; min-height: 48px; flex-wrap: wrap; padding: 6px 10px; row-gap: 6px; }
+  .ce-acts { margin-left: 0; flex-wrap: wrap; row-gap: 6px; }
+  .ce-title-row { height: auto; flex-wrap: wrap; row-gap: 4px; }
+  .ce-tools { height: auto !important; flex-wrap: wrap; padding: 6px 10px; row-gap: 6px; }
+  .ce-exp { margin-left: 0 !important; flex-wrap: wrap; row-gap: 4px; }
+  .ce-foot { height: auto !important; flex-wrap: wrap; padding: 4px 10px; row-gap: 2px; white-space: normal; }
+  .ce-foot-l, .ce-foot-r { flex: 1 1 auto; min-width: 0; }
+  .ce-board { overflow-y: auto; }
+  .ce-body { min-height: 440px; }
+}
+
+/* ---------- 真实数据接线补充：状态区 / 动态节点通用样式 / 素材面板 ---------- */
+.ce-status { flex: 1; min-height: 0; display: flex; }
+.ce-status[hidden] { display: none !important; }
+.ce-node.is-root {
+  justify-content: center; padding: 0 10px;
+  background: var(--line-ink); color: var(--accent-ink); border-color: var(--line-ink);
+  box-shadow: 3px 3px 0 var(--accent); font-weight: 800;
+}
+.ce-node.is-root .ce-txt { color: inherit; font-weight: inherit; font-size: 15px; }
+.ce-node.is-branch {
+  justify-content: space-between; gap: 5px; padding: 0 8px 0 10px;
+  background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2)); color: var(--c-blue-d);
+  font-weight: 800;
+}
+.ce-node.is-branch b { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-node.is-branch i {
+  font-style: normal; height: 18px; min-width: 18px; padding: 0 4px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 5px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line);
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  color: var(--c-blue-d); font-variant-numeric: tabular-nums;
+}
+.ce-node .ce-tag { flex: none; }
+.ce-node .ce-txt { min-width: 0; }
+.ce-chip-save.is-dirty { background: var(--accent-soft); }
+.ce-picker {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 80; width: min(680px, calc(100vw - 48px)); max-height: min(520px, calc(100vh - 64px));
+  display: flex; flex-direction: column; padding: 12px;
+  border-radius: 16px; background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-4);
+}
+.ce-picker-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 8px; }
+.ce-picker-h b { font-size: 15px; font-weight: 800; color: var(--ink); }
+.ce-picker-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; align-content: start; }
+.ce-picker-empty { grid-column: 1 / -1; padding: 20px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.ce-picker-item {
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 0;
+  border-radius: 10px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); text-align: left;
+}
+.ce-picker-item:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.ce-picker-item img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 7px; display: block; background: var(--surface-3); }
+.ce-picker-item span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 2026-12-25 画布节点可拖到整个可见舞台（含 758×670 之外的网格留白）：
+   SVG 连线允许溢出原 viewBox 渲染，节点走颜色填充高对比。 */
+.ce-wires { overflow: visible; }
+.ce-node { transition: background-color .12s ease, color .12s ease; }

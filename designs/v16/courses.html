@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 课程库</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* courses · 有壳：页头 36 + 四格 KPI 100 + 14 + 两栏 800 | 16 | 344（高 642） */
+    .page-head { height: 36px; }
+
+    /* ---------- 四格 KPI 100：统计绿（学进度）+ 练习黄（题源）+ 2 张白卡 ---------- */
+    .cs-kpis { width: 1160px; height: 100px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 12px; }
+    .cs-kpi {
+      display: flex; flex-direction: column;
+      height: 100px; padding: 8px 16px;
+      border-radius: var(--r-candy);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .cs-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .cs-kpi-top { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cs-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .cs-kpi-plain .cs-kpi-k { color: var(--ink-2); }
+    .cs-icob {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .cs-icob .ico { width: 16px; height: 16px; }
+    .cs-kpi-val { height: 40px; flex: none; display: flex; align-items: baseline; gap: 5px; }
+    .cs-kpi-val b { font-size: 38px; line-height: 40px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .cs-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .cs-kpi-val .cs-pct { margin-left: -3px; font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; }
+    .cs-kpi-bot { margin-top: auto; height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cs-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .cs-kpi-plain .cs-kpi-cap { color: var(--ink-3); }
+    .cs-meter { display: block; width: 96px; height: 8px; flex: none; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+    .cs-meter b { display: block; height: 100%; border-radius: 4px; background: currentColor; }
+
+    /* ---------- 页头右侧筛选胶囊 ---------- */
+    .cs-filters { display: flex; align-items: center; gap: 8px; }
+    .cs-pill {
+      position: relative;
+      height: 34px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .cs-pill:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .cs-pill-n { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .cs-pill.on { padding-left: 19px; background: var(--line-ink); color: var(--accent-ink); font-weight: 700; box-shadow: var(--sh-btn-sm); }
+    .cs-pill.on .cs-pill-n { color: var(--accent-ink); }
+    .cs-pill.on::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; width: 4px; border-radius: 2px; background: var(--accent); }
+
+    /* ---------- 主体两栏 800 | 16 | 344（高 596） ---------- */
+    .cs-grid { margin-top: 14px; width: 1160px; height: 642px; flex: none; display: grid; grid-template-columns: 800px 344px; column-gap: 16px; }
+    .cs-left { display: flex; flex-direction: column; }
+    .cs-right { display: flex; flex-direction: column; gap: 12px; }
+
+    /* ---------- 主卡：高等数学 800×236（奶白 + 2px 墨线 + 切角 + 硬投影） ---------- */
+    .cs-hero {
+      width: 800px; height: 258px; flex: none;
+      padding: 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    /* 封面条 772×100：课堂蓝糖果面 */
+    .cs-cover {
+      position: relative; height: 100px; flex: none;
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px;
+      border-radius: 14px 14px 6px 14px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      overflow: hidden;
+    }
+    .cs-cover:hover { box-shadow: inset 0 0 0 2px var(--line-ink); }
+    .cs-cover-t { font-size: 28px; line-height: 36px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; }
+    .cs-cover-tags { display: flex; align-items: center; gap: 8px; }
+    .cs-ctag {
+      display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--c-blue-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .cs-art { margin-left: auto; width: 220px; height: 76px; flex: none; }
+    .cs-cover-go { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .cs-cover-go .ico { width: 14px; height: 14px; }
+    .cs-cover:hover .cs-cover-go { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* 主卡下半：64px 进度 + 橙线 + 轨 + 继续 */
+    .cs-hero-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: 18px; padding: 0 6px 0 4px; }
+    .cs-big { flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+    .cs-big-v { height: 64px; display: flex; align-items: baseline; gap: 2px; }
+    .cs-big-v b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .cs-big-v span { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+    .cs-uline { display: block; margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .cs-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    .cs-info-t { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .cs-info-t b { font-weight: 800; color: var(--ink); }
+    .cs-track { position: relative; width: 100%; height: 12px; border-radius: 6px; background: var(--line-2); }
+    .cs-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--c-blue-d); }
+    .cs-track b {
+      position: absolute; left: 73%; top: 50%;
+      width: 16px; height: 16px; margin: -8px 0 0 -8px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px var(--surface);
+    }
+    .cs-info-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .cs-continue { height: 46px; flex: none; padding: 0 22px; gap: 8px; font-size: 16px; font-weight: 800; }
+    .cs-continue .ico { width: 16px; height: 16px; }
+
+    /* ---------- 其余课程卡 394×108 ×4（2×2） ---------- */
+    .cs-cards { margin-top: 12px; display: grid; grid-template-columns: 394px 394px; column-gap: 12px; row-gap: 12px; }
+    .cs-card {
+      height: 120px; padding: 10px;
+      display: flex; align-items: center; gap: 12px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .cs-card:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .cs-card-cv {
+      width: 88px; height: 88px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(160deg, var(--surface-3), var(--bg));
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-2);
+    }
+    .cs-card-cv .ico { width: 30px; height: 30px; }
+    .cs-card:hover .cs-card-cv { color: var(--ink); }
+    .cs-card-in { flex: 1; min-width: 0; height: 100px; display: flex; flex-direction: column; }
+    .cs-card-top { height: 26px; flex: none; display: flex; align-items: center; gap: 6px; }
+    .cs-card-top b { font-size: 17px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .cs-card-go { margin-left: auto; width: 16px; height: 16px; color: var(--ink-3); }
+    .cs-card:hover .cs-card-go { color: var(--accent); }
+    .cs-card-m {
+      margin-top: 2px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cs-card-track { margin-top: auto; height: 6px; border-radius: 3px; background: var(--line); }
+
+    /* ---------- 虚线卡 800×108：＋ 从 B 站链接入库 ---------- */
+    .cs-add {
+      margin-top: 12px; width: 800px; height: 108px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      border-radius: var(--r-card);
+      border: 2px dashed var(--line-2);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--sh-1);
+    }
+    .cs-add:hover { border-color: var(--line-ink); background: var(--surface-3); }
+    .cs-add-plus {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--accent);
+    }
+    .cs-add-plus .ico { width: 18px; height: 18px; }
+    .cs-add-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+
+    /* ---------- 右栏：题源 236 + 本地资料 348 ---------- */
+    .cs-panel {
+      padding: 14px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .cs-src { height: 258px; flex: none; }
+    .cs-mats { height: 372px; flex: none; }
+    .cs-panel-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .cs-panel-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .cs-panel-head .tag { margin-left: auto; }
+
+    /* 题源列表：3 行，判分档 12px 胶囊 */
+    .cs-src-list { margin-top: 6px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+    .cs-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: var(--r-tile); }
+    .cs-row:hover { background: var(--surface-3); }
+    .cs-row-ic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+    .cs-row-ic .ico { width: 16px; height: 16px; }
+    .cs-row-n { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .cs-row-c {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .01em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .cs-judge {
+      margin-left: auto; flex: none;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+      border-radius: var(--r-pill);
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+      box-shadow: inset 0 0 0 1px var(--c-line);
+    }
+    .cs-judge-exact { background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2)); color: var(--c-green-d); }
+    .cs-judge-ai { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); color: var(--c-yellow-d); }
+
+    /* 本地资料列表：3 行 笔记 / 讲义 / 快照 */
+    .cs-mats-list { margin-top: 10px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .cs-mat { flex: 1; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 12px; border-radius: var(--r-ctl); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+    .cs-mat-ic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); }
+    .cs-mat-ic .ico { width: 22px; height: 22px; }
+    .cs-mat-t { flex: 1; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cs-mat-k {
+      flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--ink-2); white-space: nowrap;
+    }
+  </style>
+</head>
+<body data-face="courses" data-crumb="今日" data-leaf="课程库">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>课程库</b></div>
+          <div class="ph-meta">2027-03-15 · 距 88 天 · 每天 120 分钟</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+          <div class="cs-filters" role="group" aria-label="筛选">
+            <button class="cs-pill on" type="button" aria-pressed="true">全部<span class="cs-pill-n">11</span></button>
+            <button class="cs-pill" type="button">课程<span class="cs-pill-n">5</span></button>
+            <button class="cs-pill" type="button">题源<span class="cs-pill-n">3</span></button>
+            <button class="cs-pill" type="button">本地资料<span class="cs-pill-n">3</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 顶四格 KPI -->
+      <div class="cs-kpis">
+        <div class="cs-kpi cs-kpi-plain">
+          <div class="cs-kpi-top">
+            <span class="cs-kpi-k">课程</span>
+            <span class="cs-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+            </span>
+          </div>
+          <div class="cs-kpi-val"><b>5</b><span>门</span></div>
+          <div class="cs-kpi-bot"><span class="cs-kpi-cap">28 讲 · 9.3 小时</span></div>
+        </div>
+
+        <div class="cs-kpi candy candy-green">
+          <div class="cs-kpi-top">
+            <span class="cs-kpi-k">学进度</span>
+            <span class="cs-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            </span>
+          </div>
+          <div class="cs-kpi-val"><b>73</b><span class="cs-pct">%</span></div>
+          <div class="cs-kpi-bot">
+            <span class="cs-kpi-cap">已学 20 / 28 讲</span>
+            <i class="cs-meter" aria-hidden="true"><b style="width:73%"></b></i>
+          </div>
+        </div>
+
+        <div class="cs-kpi candy candy-yellow">
+          <div class="cs-kpi-top">
+            <span class="cs-kpi-k">题源</span>
+            <span class="cs-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="m9 13 2 2 4-4"/></svg>
+            </span>
+          </div>
+          <div class="cs-kpi-val"><b>3</b><span>个</span></div>
+          <div class="cs-kpi-bot"><span class="cs-kpi-cap">真题 781 题</span></div>
+        </div>
+
+        <div class="cs-kpi cs-kpi-plain">
+          <div class="cs-kpi-top">
+            <span class="cs-kpi-k">本地资料</span>
+            <span class="cs-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+            </span>
+          </div>
+          <div class="cs-kpi-val"><b>3</b><span>份</span></div>
+          <div class="cs-kpi-bot"><span class="cs-kpi-cap">笔记 · 讲义 · 快照</span></div>
+        </div>
+      </div>
+
+      <!-- 主体两栏 -->
+      <div class="cs-grid">
+        <div class="cs-left">
+          <!-- 主卡：高等数学 800×236 -->
+          <article class="cs-hero" aria-label="高等数学">
+            <a class="cs-cover" href="coursehome.html" aria-label="高等数学 · 课程主页">
+              <span class="cs-cover-t">高等数学</span>
+              <span class="cs-cover-tags">
+                <span class="cs-ctag">28 讲</span>
+                <span class="cs-ctag">专升本</span>
+                <span class="cs-ctag">100 分</span>
+              </span>
+              <svg class="cs-art" viewBox="0 0 220 76" aria-hidden="true">
+                <g fill="currentColor" opacity=".2">
+                  <rect x="6" y="56" width="22" height="14" rx="3"/>
+                  <rect x="32" y="48" width="22" height="22" rx="3"/>
+                  <rect x="58" y="38" width="22" height="32" rx="3"/>
+                  <rect x="84" y="26" width="22" height="44" rx="3"/>
+                  <rect x="110" y="12" width="22" height="58" rx="3"/>
+                </g>
+                <line x1="4" y1="70" x2="214" y2="70" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+                <path d="M6 66 C 44 64 104 50 190 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+                <circle cx="190" cy="8" r="5" fill="currentColor" opacity=".75"/>
+              </svg>
+              <span class="cs-cover-go">
+                <span>课程主页</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </a>
+
+            <div class="cs-hero-body">
+              <div class="cs-big">
+                <div class="cs-big-v"><b>73</b><span>%</span></div>
+                <i class="cs-uline" aria-hidden="true"></i>
+              </div>
+              <div class="cs-info">
+                <div class="cs-info-t">已学 <b>20</b> / 28 讲</div>
+                <div class="cs-track" aria-hidden="true"><i style="width:73%"></i><b></b></div>
+                <div class="cs-info-m">第 4 讲 · 定积分 · 已看到 32:10</div>
+              </div>
+              <a class="btn btn-primary cs-continue" href="classroom.html">
+                <span>继续</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </article>
+
+          <!-- 其余课程卡 2×2 -->
+          <div class="cs-cards">
+            <a class="cs-card" href="coursehome.html">
+              <span class="cs-card-cv" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>
+              </span>
+              <span class="cs-card-in">
+                <span class="cs-card-top">
+                  <b>计算机基础</b>
+                  <svg class="ico cs-card-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="cs-card-m">专升本 · 未开始</span>
+                <span class="cs-card-track" aria-hidden="true"></span>
+              </span>
+            </a>
+
+            <a class="cs-card" href="coursehome.html">
+              <span class="cs-card-cv" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C9.8 5 6.9 4.6 4 5v13c2.9-.5 5.8-.1 8 1.5"/><path d="M12 6.5c2.2-1.5 5.1-1.9 8-1.5v13c-2.9-.5-5.8-.1-8 1.5"/><path d="M12 6.5v13"/></svg>
+              </span>
+              <span class="cs-card-in">
+                <span class="cs-card-top">
+                  <b>英语</b>
+                  <svg class="ico cs-card-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="cs-card-m">专升本 · 未开始</span>
+                <span class="cs-card-track" aria-hidden="true"></span>
+              </span>
+            </a>
+
+            <a class="cs-card" href="coursehome.html">
+              <span class="cs-card-cv" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h11l-2.6 3.5L17 12H6"/></svg>
+              </span>
+              <span class="cs-card-in">
+                <span class="cs-card-top">
+                  <b>政治</b>
+                  <svg class="ico cs-card-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="cs-card-m">专升本 · 未开始</span>
+                <span class="cs-card-track" aria-hidden="true"></span>
+              </span>
+            </a>
+
+            <a class="cs-card" href="coursehome.html">
+              <span class="cs-card-cv" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13.2 5.5l-2.4 13"/></svg>
+              </span>
+              <span class="cs-card-in">
+                <span class="cs-card-top">
+                  <b>C 语言</b>
+                  <svg class="ico cs-card-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="cs-card-m">专升本 · 未开始</span>
+                <span class="cs-card-track" aria-hidden="true"></span>
+              </span>
+            </a>
+          </div>
+
+          <!-- 虚线卡：从 B 站链接入库 → 设置 -->
+          <a class="cs-add" href="agent.html">
+            <span class="cs-add-plus" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="cs-add-t">从 B 站链接入库</span>
+          </a>
+        </div>
+
+        <!-- 右栏：题源 + 本地资料 -->
+        <div class="cs-right">
+          <section class="cs-panel cs-src" aria-label="题源">
+            <div class="cs-panel-head">
+              <span class="cs-icob" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+              </span>
+              <h2 class="cs-panel-t">题源</h2>
+              <span class="tag">3 个</span>
+            </div>
+            <div class="cs-src-list">
+              <a class="cs-row" href="practice.html">
+                <span class="cs-row-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="m9 13 2 2 4-4"/></svg>
+                </span>
+                <span class="cs-row-n">真题</span>
+                <span class="cs-row-c">· 781 题</span>
+                <span class="cs-judge cs-judge-exact">精确判分</span>
+              </a>
+              <a class="cs-row" href="practice.html">
+                <span class="cs-row-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>
+                </span>
+                <span class="cs-row-n">计算机考点</span>
+                <span class="cs-row-c">· 505 题</span>
+                <span class="cs-judge cs-judge-ai">AI 判分·对答案</span>
+              </a>
+              <a class="cs-row" href="practice.html">
+                <span class="cs-row-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h11l-2.6 3.5L17 12H6"/></svg>
+                </span>
+                <span class="cs-row-n">政治常考要点</span>
+                <span class="cs-row-c">· 613 题</span>
+                <span class="cs-judge cs-judge-ai">AI 判分·看意思</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="cs-panel cs-mats" aria-label="本地资料">
+            <div class="cs-panel-head">
+              <span class="cs-icob" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+              </span>
+              <h2 class="cs-panel-t">本地资料</h2>
+              <span class="tag">3 份</span>
+            </div>
+            <div class="cs-mats-list">
+              <div class="cs-mat">
+                <span class="cs-mat-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+                </span>
+                <span class="cs-mat-t">第 4 讲 · 定积分</span>
+                <span class="cs-mat-k">笔记</span>
+              </div>
+              <div class="cs-mat">
+                <span class="cs-mat-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C9.8 5 6.9 4.6 4 5v13c2.9-.5 5.8-.1 8 1.5"/><path d="M12 6.5c2.2-1.5 5.1-1.9 8-1.5v13c-2.9-.5-5.8-.1-8 1.5"/><path d="M12 6.5v13"/></svg>
+                </span>
+                <span class="cs-mat-t">换元积分法</span>
+                <span class="cs-mat-k">讲义</span>
+              </div>
+              <div class="cs-mat">
+                <span class="cs-mat-ic" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+                </span>
+                <span class="cs-mat-t">2026-12-17</span>
+                <span class="cs-mat-k">快照</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

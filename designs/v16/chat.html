@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 问点墨</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* today · 有壳对话整屏页（无页头，直接用 804）：800 居中对话列 = 右区 69.0% */
+
+    /* ---------- 顶部一行：面包屑 + ← 返回首页 ---------- */
+    .td-top { width: 100%; height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+    .td-back { height: 34px; padding: 0 12px; }
+    .td-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 居中对话列 800 ---------- */
+    .td-col { width: 800px; margin: 12px auto 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+    /* 头行 40：头像 + 研学台助手 + 今日 + 上下文 | 会话 8 + 看今天的安排 */
+    .td-head { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .td-ava {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .td-ava .ico { width: 18px; height: 18px; }
+    .td-id { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .td-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .td-badge {
+      height: 24px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .td-ctx {
+      margin-left: 4px;
+      height: 28px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--ink-2);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .td-ctx:hover { box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .td-ctx .ico { width: 14px; height: 14px; color: var(--ink-3); }
+    .td-ctx b { font-weight: 700; color: var(--ink); }
+
+    .td-head-r { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+    .td-sess {
+      height: 34px; padding: 0 10px 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .td-sess:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .td-sess .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .td-sess-n {
+      min-width: 20px; height: 20px; padding: 0 5px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .td-going { height: 34px; }
+    .td-going .ico { width: 16px; height: 16px; color: var(--accent); }
+
+    /* ---------- 对话流：垂直居中 ---------- */
+    .td-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+
+    .td-date { height: 16px; flex: none; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .td-date i { flex: 1; height: 1px; background: var(--line); }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .td-bubble {
+      position: relative; align-self: flex-end; flex: none;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; line-height: 1.55; font-weight: 600;
+      box-shadow: var(--sh-candy);
+    }
+    .td-bubble::after { content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 2px; background: var(--accent); }
+
+    /* ---------- 今日编排主卡：练习黄糖果面 + 2px 墨线 + 切角 + 4px 硬投影 ---------- */
+    .td-plan {
+      width: 800px; flex: none;
+      padding: 16px 18px 18px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .td-plan-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .td-plan-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .td-plan-ico .ico { width: 16px; height: 16px; }
+    .td-plan-title { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .td-plan-meta {
+      margin-left: auto; height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--c-yellow-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .td-tasks { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .td-task {
+      height: 66px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 10px 0 12px;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    /* 第一项 = 继续上一讲：课堂蓝糖果面（与课堂「当前讲」同色） */
+    .td-task-hi {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+    }
+    .td-num {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .td-task-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .td-task-t { font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .td-task-m {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .td-task-hi .td-task-t, .td-task-hi .td-task-m { color: var(--c-blue-d); }
+    .td-prog { width: 80px; height: 4px; flex: none; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+    .td-prog b { display: block; width: 66.5%; height: 100%; border-radius: 2px; background: var(--c-blue-d); }
+    .td-act { flex: none; height: 36px; min-width: 68px; padding: 0 13px; }
+    .td-act .ico { width: 14px; height: 14px; }
+
+    /* 4 条建议 */
+    .td-sugg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
+    .td-sugg a {
+      height: 36px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .td-sugg a:hover { box-shadow: inset 0 0 0 2px var(--line-ink); color: var(--ink); }
+    .td-sugg .ico { width: 14px; height: 14px; color: var(--accent); }
+
+    /* ---------- 底部状态条：轮次 / tok/s / 上下文环 ---------- */
+    .td-stat {
+      margin-top: 12px; height: 24px; flex: none;
+      display: flex; align-items: center; gap: 14px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .03em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .td-stat b { font-weight: 700; color: var(--ink-2); }
+    .td-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .td-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .td-ring { width: 18px; height: 18px; flex: none; }
+    .td-ring circle { fill: none; stroke-width: 3; }
+    .td-ring .trk { stroke: var(--line-2); }
+    .td-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入坞 800×64：与首页同一套（奶白 + 2px 墨线 + 圆角 14 + 2px 硬影） ---------- */
+    .td-composer {
+      margin-top: 16px; width: 800px; height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .td-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .td-add:hover { background: var(--surface-3); }
+    .td-in { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .td-caret { width: 2px; height: 18px; margin-left: 2px; border-radius: 1px; background: var(--ink); flex: none; }
+    .td-in-sp { flex: 1; }
+    .td-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .td-tool {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border-radius: 8px;
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .td-tool:hover { background: var(--surface-3); color: var(--ink); }
+    .td-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .td-send {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .td-send:hover { background: var(--accent-strong-2); }
+    .td-send .ico { width: 18px; height: 18px; }
+    .td-tool-plus {
+      width: 30px; padding: 0;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .td-tool-plus:hover { background: var(--surface-3); }
+    .td-tool-plus .ico { width: 16px; height: 16px; }
+    .td-tool-mic { margin-left: auto; width: 30px; padding: 0; }
+    .td-tool-mic .ico { width: 16px; height: 16px; }
+  </style>
+</head>
+<body data-face="" data-crumb="问点墨" data-leaf="对话">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <!-- 顶部一行：面包屑 + 返回上一级 -->
+      <div class="td-top">
+        <div class="crumb"><a href="home.html">首页</a><i>/</i><b>问点墨</b></div>
+        <a class="btn btn-sec td-back" href="home.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>返回首页</span>
+        </a>
+      </div>
+
+      <div class="td-col">
+        <!-- 头行：研学台助手 · 今日 + 上下文 | 会话 8 + 看今天的安排 -->
+        <div class="td-head">
+          <span class="td-ava" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          </span>
+          <h1 class="td-id">
+            <span class="td-name">问点墨</span>
+            <span class="td-badge">对话</span>
+          </h1>
+          <a class="td-ctx" href="classroom.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+            <span>专升本备考 · 第 4 讲 · 定积分 · <b>32:10</b></span>
+          </a>
+          <div class="td-head-r">
+            <button class="td-sess" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>
+              <span>会话</span>
+              <span class="td-sess-n">8</span>
+            </button>
+            <a class="btn btn-sec td-going" href="todayplan.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <span>看今天的安排</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 对话流 -->
+        <div class="td-thread">
+          <div class="td-date"><i></i><span>今天 · 2026-12-17 周四</span><i></i></div>
+
+          <div class="td-bubble">帮我排今天的计划</div>
+
+          <section class="td-plan" aria-label="今日编排">
+            <div class="td-plan-head">
+              <span class="td-plan-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              </span>
+              <h2 class="td-plan-title">今日编排</h2>
+              <span class="td-plan-meta">3 项 · 每天 120 分钟</span>
+            </div>
+
+            <div class="td-tasks">
+              <div class="td-task td-task-hi">
+                <span class="td-num">01</span>
+                <div class="td-task-tx">
+                  <div class="td-task-t">继续上一讲 · 定积分</div>
+                  <div class="td-task-m">
+                    <span>第 4 讲 · 48:20 · 已看到 32:10</span>
+                    <i class="td-prog" aria-hidden="true"><b></b></i>
+                  </div>
+                </div>
+                <a class="btn btn-primary td-act" href="classroom.html">
+                  <span>开始</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+
+              <div class="td-task">
+                <span class="td-num">02</span>
+                <div class="td-task-tx">
+                  <div class="td-task-t">背一组词 · acquire</div>
+                  <div class="td-task-m">今日待复习 24 词 · /əˈkwaɪər/ v. 获得；习得</div>
+                </div>
+                <a class="btn btn-sec td-act" href="vocab.html">去背</a>
+              </div>
+
+              <div class="td-task">
+                <span class="td-num">03</span>
+                <div class="td-task-tx">
+                  <div class="td-task-t">练习 · 错因最重</div>
+                  <div class="td-task-m">错题 10 道 · 本讲练习 10 题 · 已做 3 题</div>
+                </div>
+                <a class="btn btn-sec td-act" href="practice.html">去练</a>
+              </div>
+            </div>
+          </section>
+
+          <nav class="td-sugg" aria-label="下一步建议">
+            <a href="schedule.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              <span>把这三项排进课表</span>
+            </a>
+            <a href="explain.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              <span>先讲第 3 题</span>
+            </a>
+            <a href="today.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              <span>这周进度怎么样</span>
+            </a>
+            <a href="notes.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              <span>回看这一讲笔记</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 底部状态条 -->
+        <div class="td-stat">
+          <span><b>3 轮 6 步</b> · 42.6 tok/s</span>
+          <i class="td-stat-sep" aria-hidden="true"></i>
+          <span>4,180 tok · 缓存命中 58%</span>
+          <span class="td-stat-r">
+            <svg class="td-ring" viewBox="0 0 18 18" aria-hidden="true">
+              <circle class="trk" cx="9" cy="9" r="7"/>
+              <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="9.68 43.98"/>
+            </svg>
+            <span>上下文 <b>22%</b></span>
+          </span>
+        </div>
+
+        <!-- 输入坞：与首页同一套单行样式（添加 / 输入 / 工具 / 发送） -->
+        <div class="td-composer">
+          <button class="td-add td-tool-plus" type="button" aria-label="添加">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <div class="td-in"><span class="td-in-sp"></span></div>
+          <div class="td-tools">
+            <button class="td-tool td-tool-at" type="button" data-v16-tool="at">@</button>
+            <button class="td-tool" type="button" data-v16-tool="mode">模式</button>
+            <button class="td-tool" type="button" data-v16-tool="perm">权限</button>
+            <button class="td-tool" type="button" data-v16-tool="model">模型</button>
+            <button class="td-tool td-tool-mic" type="button" data-v16-tool="mic" aria-label="麦克风">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+            </button>
+          </div>
+          <button class="td-send" type="button" aria-label="发送">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* 练习 · 背单词 */
+    .vc-tabs .tab b{font-size:12px}
+    .vc-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+    .vc-col{width:820px;display:flex;flex-direction:column;gap:16px}
+
+    .vc-prog{flex:none}
+    .vc-prog-top{display:flex;align-items:baseline;justify-content:space-between;padding:0 5px 8px;font-size:13px;font-weight:700;color:var(--ink2)}
+    .vc-prog-top b{font-family:var(--mono);font-size:15px;font-weight:800;color:var(--ink)}
+    .vc-prog-top .vc-streak{font-size:12.5px;font-weight:600;color:var(--ink3)}
+    .vc-prog-bar{height:10px;border-radius:99px;background:#E4E2DC;overflow:hidden}
+    .vc-prog-bar i{display:block;width:33.333%;height:100%;border-radius:99px;background:var(--mint-d)}
+
+    .vc-card{padding:30px 44px 30px;text-align:center;overflow:visible;position:relative;
+      background:radial-gradient(420px 250px at 100% 0%,rgba(255,240,194,.82),rgba(255,240,194,0) 70%),var(--cream)}
+    .vc-card::before{content:"";position:absolute;left:50%;top:-13px;width:92px;height:25px;border-radius:4px;
+      background:var(--butter);transform:translateX(-50%) rotate(-2deg);box-shadow:0 2px 5px rgba(25,25,25,.08)}
+    .vc-card-top{display:flex;align-items:center;justify-content:space-between;text-align:left}
+    .vc-card-top .mono{font-size:12px;font-weight:700;color:var(--ink3)}
+    .vc-word{font-family:var(--serif);font-size:60px;font-weight:700;line-height:1.15;letter-spacing:.6px;margin-top:18px}
+    .vc-phon{margin-top:2px;font-size:18px;font-weight:600;color:var(--ink2);letter-spacing:.02em}
+    .vc-def{margin-top:8px;font-size:21px;font-weight:800;color:var(--ink)}
+    .vc-pos{display:inline-block;margin-right:5px;font-family:var(--serif);font-style:italic;font-size:20px;font-weight:700;color:var(--ink3)}
+    .vc-ex{margin-top:24px;padding-top:18px;border-top:1px dashed rgba(25,25,25,.13)}
+    .vc-ex-label{display:inline-block;font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:.14em}
+    .vc-ex p{margin-top:8px;font-family:var(--serif);font-size:22px;font-weight:600;font-style:italic;line-height:1.5;letter-spacing:.1px}
+    .vc-ex p.vc-ex-cn{margin-top:4px;font-family:var(--sans);font-size:13px;font-weight:600;font-style:normal;letter-spacing:0;color:var(--ink3)}
+
+    .vc-acts{display:flex;justify-content:center;gap:16px}
+    .vc-btn{flex:1;max-width:330px;height:60px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      font-size:17px;font-weight:800;letter-spacing:1px;transition:.18s}
+    .vc-btn svg{width:18px;height:18px}
+    .vc-yes{background:var(--ink);color:#fff;box-shadow:0 10px 24px -14px rgba(25,25,25,.55)}
+    .vc-yes:hover{transform:translateY(-2px);box-shadow:0 14px 26px -12px rgba(25,25,25,.5)}
+    .vc-no{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(25,25,25,.14)}
+    .vc-no:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--ink),0 10px 24px -16px rgba(25,25,25,.3)}
+
+    .vc-next{display:flex;align-items:center;justify-content:center;gap:8px}
+    .vc-next-cap{font-size:12px;font-weight:700;color:var(--ink3);margin-right:2px}
+    .vc-next .chip{padding:7px 13px;background:rgba(255,255,255,.7)}
+    .vc-next .chip em{font-style:normal;color:var(--ink3);font-weight:600;margin-left:2px}
+    .vc-back{align-self:center;color:var(--ink2);font-size:12.5px}
+
+/* 低高度视口（如 1528×698）：把词卡高度收 11px，避免 6 行只差一点 */
+@media (max-height: 700px) {
+  .rp-static .vc-col { gap: 10px; }
+  .rp-static .vc-card { padding-top: 24px; padding-bottom: 24px; }
+  .rp-static .vc-word { font-size: 54px; margin-top: 12px; }
+  .rp-static .vc-ex { margin-top: 18px; padding-top: 14px; }
+  .rp-static .vc-btn { height: 54px; }
+}

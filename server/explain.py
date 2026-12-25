@@ -336,8 +336,12 @@ def _basis_lines(ev):
             shown = where
         else:
             shown = role + ("　·　" + where if where else "")
-        out.append({"kind": kind, "role": role, "text": b.get("text"),
-                    "where": shown, "verified": bool(b.get("verified"))})
+        item = {"kind": kind, "role": role, "text": b.get("text"),
+                "where": shown, "verified": bool(b.get("verified"))}
+        for k in ("ref_type", "source", "ref", "paper_id", "no"):
+            if b.get(k) is not None:
+                item[k] = b.get(k)
+        out.append(item)
     return out
 
 
@@ -465,8 +469,12 @@ def build(source, ref, chosen=None, style=STYLE_STANDARD):
         parts.append({"key": "context", "title": "参考",
                       "text": "下面这些不是这道题的依据，只是帮你理解这类考法。"
                               "引文对不上原题的时候，宁可不看。",
-                      "lines": [{"text": c.get("text"), "where": c.get("where"),
-                                 "verified": c.get("verified")} for c in ctx]})
+                      "lines": [dict({"text": c.get("text"), "where": c.get("where"),
+                                      "verified": c.get("verified")},
+                                     **{k: c.get(k) for k in
+                                        ("ref_type", "source", "ref", "paper_id", "no")
+                                        if c.get(k) is not None})
+                                for c in ctx]})
 
     if opts:
         absent = [o["opt"] for o in opts if o.get("pos") == "absent"]
@@ -516,14 +524,32 @@ def build(source, ref, chosen=None, style=STYLE_STANDARD):
     for g in ev.get("gaps") or []:
         parts[-1].setdefault("gaps", []).append(g)
 
+    refs, _seen_ref = [], set()
+    for part in parts:
+        for ln in (part.get("lines") or []):
+            if not isinstance(ln, dict) or not ln.get("ref"):
+                continue
+            key = (ln.get("ref_type"), ln.get("source"), str(ln.get("ref")))
+            if key in _seen_ref:
+                continue
+            _seen_ref.add(key)
+            refs.append({"ref_type": ln.get("ref_type"), "source": ln.get("source"),
+                         "ref": ln.get("ref"),
+                         "label": (part.get("title") or "") + " · " + (ln.get("where") or "")})
+
     return {
         "source": source, "ref": ref, "found": True,
-        "stem": ev.get("stem"), "opts": ev.get("opts"), "ans": ev.get("ans"),
+        "stem": ev.get("stem"), "material": ev.get("material") or "",
+        "material_label": ev.get("material_label") or "",
+        "opts": ev.get("opts"), "ans": ev.get("ans"),
         "ans_text": ev.get("ans_text"), "chosen": chosen,
         "verdict": verdict, "verdict_note": note,
         "confidence": conf, "model": "local-evidence",
         "verified": bool(bl) and all(b["verified"] for b in bl),
         "parts": parts, "gaps": ev.get("gaps") or [],
+        "refs": refs,
+        "topic": str((ev.get("topic") or {}).get("text") or ""),
+        "subject": ev.get("subject"),
         "evidence": ev,
     }
 
@@ -534,17 +560,43 @@ def explain(source, ref, chosen=None, style=STYLE_STANDARD, save=True, use_model
     use_model：None = 看 config.ENABLE_LLM（默认行为）；False = 强制只走本机证据版。
     两条路产出的结构完全一样，只有 model 字段不同 —— 所以同一个界面能并排演示
     「本机版」与「模型版」，这本身就是讲题准不准的证据。
+
+    同一题同一选择已有「模型参与且非依据不足」的存档时直接复用：
+    讲题记录本来就存在 explain 表里，重进同一题不该每次重新等模型，也不该看起来像没保存。
     """
-    doc = build(source, ref, chosen=chosen, style=style)
     want_model = config.ENABLE_LLM if use_model is None else bool(use_model)
+    if save and style == STYLE_STANDARD:
+        try:
+            cur = store.get_explain(source, ref, style)
+            b = (cur or {}).get("body")
+            if isinstance(b, dict) and b.get("found") and "material" in b                     and str(b.get("chosen") or "") == str(chosen or ""):
+                mp = b.get("model_pass") or {}
+                bad_basis = isinstance(mp, dict) and bool(mp.get("insufficient"))
+                old_model = str(b.get("model") or "local-evidence")
+                if not bad_basis and (not want_model or old_model != "local-evidence"):
+                    out = dict(b)
+                    out["cached"] = True
+                    out["saved"] = True
+                    out["saved_ts"] = cur.get("ts")
+                    return out
+        except Exception:
+            pass
+    doc = build(source, ref, chosen=chosen, style=style)
     if want_model and doc.get("found"):
         from . import model_pass
         doc = model_pass.enhance(doc, doc.get("evidence") or {})
+    saved, saved_ts = False, None
     if save and doc.get("found"):
         try:
-            store.save_explain(source, ref, style, doc, doc.get("evidence") or {},
-                               doc.get("confidence") or 0, doc.get("model"),
-                               doc.get("verified"))
+            row = store.save_explain(source, ref, style, doc, doc.get("evidence") or {},
+                                     doc.get("confidence") or 0, doc.get("model"),
+                                     doc.get("verified"))
+            saved = True
+            saved_ts = (row or {}).get("ts")
         except Exception:       # 留底失败不能连带讲解一起失败
             pass
+    if doc.get("found"):
+        doc["saved"] = saved
+        if saved_ts:
+            doc["saved_ts"] = saved_ts
     return doc

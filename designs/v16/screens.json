@@ -1,0 +1,998 @@
+{
+  "title": "v16 · 松果工作台",
+  "headline": "松果工作台",
+  "summary": "37 屏 · 全部可点 · 每屏原路返回",
+  "entry": "home.html",
+  "shellLinks": [
+    "home.html",
+    "today.html",
+    "classroom.html",
+    "courses.html",
+    "schedule.html",
+    "practice.html",
+    "vocab.html",
+    "notesall.html",
+    "canvas.html",
+    "shots.html",
+    "writing.html",
+    "exam.html",
+    "stats.html",
+    "skills.html",
+    "haloflux.html",
+    "agent.html",
+    "search.html"
+  ],
+  "chain": [
+    "home.html",
+    "airun.html",
+    "aiintake.html",
+    "aiask.html",
+    "aiconfirm.html",
+    "aiplan.html",
+    "aibuild.html",
+    "today.html",
+    "todayplan.html",
+    "classroom.html",
+    "practice.html",
+    "explain.html"
+  ],
+  "nav": [
+    {
+      "group": "开始",
+      "items": [
+        {
+          "file": "home.html",
+          "label": "首页",
+          "icon": "home"
+        },
+        {
+          "file": "today.html",
+          "label": "今日",
+          "icon": "today"
+        }
+      ]
+    },
+    {
+      "group": "学习",
+      "items": [
+        {
+          "file": "classroom.html",
+          "label": "课堂",
+          "icon": "classroom"
+        },
+        {
+          "file": "courses.html",
+          "label": "课程库",
+          "icon": "courses"
+        },
+        {
+          "file": "schedule.html",
+          "label": "课表",
+          "icon": "schedule"
+        },
+        {
+          "file": "practice.html",
+          "label": "练习",
+          "icon": "practice"
+        },
+        {
+          "file": "vocab.html",
+          "label": "背单词",
+          "icon": "vocab"
+        }
+      ]
+    },
+    {
+      "group": "资料",
+      "items": [
+        {
+          "file": "notesall.html",
+          "label": "笔记",
+          "icon": "notes"
+        },
+        {
+          "file": "canvas.html",
+          "label": "画布",
+          "icon": "canvas"
+        },
+        {
+          "file": "shots.html",
+          "label": "截图库",
+          "icon": "shots"
+        },
+        {
+          "file": "writing.html",
+          "label": "作文",
+          "icon": "writing"
+        }
+      ]
+    },
+    {
+      "group": "工作台",
+      "items": [
+        {
+          "file": "exam.html",
+          "label": "考场",
+          "icon": "exam"
+        },
+        {
+          "file": "stats.html",
+          "label": "统计",
+          "icon": "stats"
+        },
+        {
+          "file": "skills.html",
+          "label": "技能中心",
+          "icon": "skills"
+        },
+        {
+          "file": "haloflux.html",
+          "label": "光环",
+          "icon": "halo"
+        },
+        {
+          "file": "agent.html",
+          "label": "设置",
+          "icon": "settings"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "home",
+      "file": "home.html",
+      "name": "首页",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "",
+      "routeKeys": [
+        "index"
+      ],
+      "note": "级 0 首页：工作区列表与整屏对话"
+    },
+    {
+      "id": "onboard",
+      "file": "onboard.html",
+      "name": "首启引导",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "首启三步引导卡"
+    },
+    {
+      "id": "bootfail",
+      "file": "bootfail.html",
+      "name": "启动失败",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "启动失败与读取中状态"
+    },
+    {
+      "id": "today",
+      "file": "today.html",
+      "name": "今日",
+      "face": "today",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [
+        "today"
+      ],
+      "note": "工作区首页 · 今日总览（统计 + 问点墨建议 + 快捷入口）"
+    },
+    {
+      "id": "chat",
+      "file": "chat.html",
+      "name": "问点墨",
+      "face": "",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [
+        "chat"
+      ],
+      "note": "问点墨 · AI 对话页（从首页与「问点墨」入口进入）"
+    },
+    {
+      "id": "todayplan",
+      "file": "todayplan.html",
+      "name": "今日安排",
+      "face": "today",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "today.html",
+      "routeKeys": [
+        "today"
+      ],
+      "note": "今日四格 KPI 与今日编排"
+    },
+    {
+      "id": "airun",
+      "file": "airun.html",
+      "name": "AI 执行 · 思考搜课",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "执行中：思考、搜课与课卡"
+    },
+    {
+      "id": "aiintake",
+      "file": "aiintake.html",
+      "name": "AI 执行 · 核时长入库",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "执行中：核时长、入库与今日安排"
+    },
+    {
+      "id": "aiask",
+      "file": "aiask.html",
+      "name": "AI 提问卡",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "提问卡：模型要人拍板"
+    },
+    {
+      "id": "aiconfirm",
+      "file": "aiconfirm.html",
+      "name": "AI 需确认",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "需确认：这一步要改本机"
+    },
+    {
+      "id": "aiplan",
+      "file": "aiplan.html",
+      "name": "AI 方案文档",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "方案文档：待你决定"
+    },
+    {
+      "id": "aibuild",
+      "file": "aibuild.html",
+      "name": "AI 造物层",
+      "face": "today",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "today.html",
+      "routeKeys": [],
+      "note": "现场生成：造物层与施工条"
+    },
+    {
+      "id": "aioffline",
+      "file": "aioffline.html",
+      "name": "AI 断网 / 模型不可用",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "断网与模型不可用"
+    },
+    {
+      "id": "aistop",
+      "file": "aistop.html",
+      "name": "AI 停止",
+      "face": "",
+      "shell": false,
+      "group": "首页与对话",
+      "parent": "home.html",
+      "routeKeys": [],
+      "note": "已停止与半路接着干"
+    },
+    {
+      "id": "askpractice",
+      "file": "askpractice.html",
+      "name": "提问抽屉 · 练习",
+      "face": "practice",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "practice.html",
+      "routeKeys": [],
+      "note": "提问抽屉：来自练习第 3 题"
+    },
+    {
+      "id": "askclassroom",
+      "file": "askclassroom.html",
+      "name": "提问抽屉 · 课堂",
+      "face": "classroom",
+      "shell": true,
+      "group": "首页与对话",
+      "parent": "classroom.html",
+      "routeKeys": [],
+      "note": "提问抽屉：来自课堂 32:10"
+    },
+    {
+      "id": "courses",
+      "file": "courses.html",
+      "name": "课程库",
+      "face": "courses",
+      "shell": true,
+      "group": "课堂",
+      "parent": "today.html",
+      "routeKeys": [
+        "courses"
+      ],
+      "note": "课程库：课程卡与题源"
+    },
+    {
+      "id": "coursehome",
+      "file": "coursehome.html",
+      "name": "课程主页",
+      "face": "courses",
+      "shell": true,
+      "group": "课堂",
+      "parent": "courses.html",
+      "routeKeys": [
+        "home"
+      ],
+      "note": "课程主页：高等数学 · 28 讲"
+    },
+    {
+      "id": "classroom",
+      "file": "classroom.html",
+      "name": "课堂",
+      "face": "classroom",
+      "shell": true,
+      "group": "课堂",
+      "parent": "coursehome.html",
+      "routeKeys": [
+        "classroom"
+      ],
+      "note": "课堂：播放器与本讲三栏"
+    },
+    {
+      "id": "explain",
+      "file": "explain.html",
+      "name": "讲题",
+      "face": "practice",
+      "shell": true,
+      "group": "练习",
+      "parent": "practice.html",
+      "routeKeys": [],
+      "note": "讲题：01–04 四段与动手看"
+    },
+    {
+      "id": "practice",
+      "file": "practice.html",
+      "name": "练习",
+      "face": "practice",
+      "shell": true,
+      "group": "练习",
+      "parent": "today.html",
+      "routeKeys": [
+        "practice"
+      ],
+      "note": "练习：题纸与错题 10 道"
+    },
+    {
+      "id": "vocab",
+      "file": "vocab.html",
+      "name": "背单词",
+      "face": "vocab",
+      "shell": true,
+      "group": "练习",
+      "parent": "practice.html",
+      "routeKeys": [
+        "vocab"
+      ],
+      "note": "背单词：acquire 学习卡"
+    },
+    {
+      "id": "exam",
+      "file": "exam.html",
+      "name": "考场",
+      "face": "exam",
+      "shell": true,
+      "group": "练习",
+      "parent": "practice.html",
+      "routeKeys": [
+        "exam"
+      ],
+      "note": "考场：卷列表与做卷"
+    },
+    {
+      "id": "schedule",
+      "file": "schedule.html",
+      "name": "课表",
+      "face": "schedule",
+      "shell": true,
+      "group": "计划与数据",
+      "parent": "today.html",
+      "routeKeys": [
+        "schedule"
+      ],
+      "note": "课表：七天与本周合计"
+    },
+    {
+      "id": "stats",
+      "file": "stats.html",
+      "name": "统计",
+      "face": "stats",
+      "shell": true,
+      "group": "计划与数据",
+      "parent": "today.html",
+      "routeKeys": [
+        "stats"
+      ],
+      "note": "统计：四数、打卡与熟练度"
+    },
+    {
+      "id": "skills",
+      "file": "skills.html",
+      "name": "技能中心",
+      "face": "skills",
+      "shell": true,
+      "group": "计划与数据",
+      "parent": "today.html",
+      "routeKeys": [
+        "skills"
+      ],
+      "note": "技能中心：grill-me 说明"
+    },
+    {
+      "id": "haloflux",
+      "file": "haloflux.html",
+      "name": "光环",
+      "face": "",
+      "shell": false,
+      "group": "计划与数据",
+      "parent": "today.html",
+      "routeKeys": [
+        "haloflux"
+      ],
+      "note": "光环：整屏舞台与 8 面板"
+    },
+    {
+      "id": "notesall",
+      "file": "notesall.html",
+      "name": "笔记（全部课）",
+      "face": "notes",
+      "shell": true,
+      "group": "资料",
+      "parent": "today.html",
+      "routeKeys": [
+        "notesAll"
+      ],
+      "note": "笔记全部课：按天分组"
+    },
+    {
+      "id": "notes",
+      "file": "notes.html",
+      "name": "笔记（这一门课）",
+      "face": "notes",
+      "shell": true,
+      "group": "资料",
+      "parent": "notesall.html",
+      "routeKeys": [
+        "notes"
+      ],
+      "note": "笔记这一门课：按章分组"
+    },
+    {
+      "id": "shots",
+      "file": "shots.html",
+      "name": "截图库",
+      "face": "shots",
+      "shell": true,
+      "group": "资料",
+      "parent": "classroom.html",
+      "routeKeys": [
+        "shots"
+      ],
+      "note": "截图库：42 张与灯箱"
+    },
+    {
+      "id": "writing",
+      "file": "writing.html",
+      "name": "作文",
+      "face": "writing",
+      "shell": true,
+      "group": "资料",
+      "parent": "today.html",
+      "routeKeys": [
+        "writing"
+      ],
+      "note": "作文：写作纸与批改"
+    },
+    {
+      "id": "canvas",
+      "file": "canvas.html",
+      "name": "画布",
+      "face": "canvas",
+      "shell": true,
+      "group": "资料",
+      "parent": "classroom.html",
+      "routeKeys": [
+        "canvas"
+      ],
+      "note": "画布库：画布列表与图库墙"
+    },
+    {
+      "id": "canvasedit",
+      "file": "canvasedit.html",
+      "name": "画布 · 编辑",
+      "face": "canvas",
+      "shell": true,
+      "group": "资料",
+      "parent": "canvas.html",
+      "routeKeys": [
+        "canvas"
+      ],
+      "note": "画布编辑：导图舞台与工具条"
+    },
+    {
+      "id": "search",
+      "file": "search.html",
+      "name": "搜索",
+      "face": "",
+      "shell": true,
+      "group": "全局",
+      "parent": "today.html",
+      "routeKeys": [
+        "search"
+      ],
+      "note": "搜索：五路结果与最近搜过"
+    },
+    {
+      "id": "agent",
+      "file": "agent.html",
+      "name": "设置",
+      "face": "",
+      "shell": true,
+      "group": "全局",
+      "parent": "today.html",
+      "routeKeys": [
+        "agent"
+      ],
+      "note": "设置：8 分区与右抽屉"
+    },
+    {
+      "id": "examrun",
+      "file": "examrun.html",
+      "name": "考场 · 作答",
+      "face": "examrun",
+      "shell": false,
+      "group": "练习",
+      "parent": "exam.html",
+      "routeKeys": [
+        "exam"
+      ],
+      "note": "考场作答：全屏计时与答题卡"
+    },
+    {
+      "id": "practicerun",
+      "file": "practicerun.html",
+      "name": "练习 · 做题",
+      "face": "practicerun",
+      "shell": false,
+      "group": "练习",
+      "parent": "practice.html",
+      "routeKeys": [
+        "practice"
+      ],
+      "note": "全屏做题：判对错与错因"
+    },
+    {
+      "id": "examresult",
+      "file": "examresult.html",
+      "name": "考场 · 结果",
+      "face": "examresult",
+      "shell": false,
+      "group": "练习",
+      "parent": "examrun.html",
+      "routeKeys": [
+        "exam"
+      ],
+      "note": "交卷结果：得分、分题型与错题"
+    }
+  ],
+  "mustLink": [
+    {
+      "from": "home.html",
+      "to": "today.html",
+      "why": "「进入工作区 ›」进工作区，落到工作区首页今日（App.tsx:292-310）"
+    },
+    {
+      "from": "home.html",
+      "to": "airun.html",
+      "why": "发送需求 / 引子胶囊 → AI 执行中状态（说一句话全流程的起点）"
+    },
+    {
+      "from": "home.html",
+      "to": "onboard.html",
+      "why": "首页左栏页脚「首启引导」状态链接（无壳状态屏入口）"
+    },
+    {
+      "from": "home.html",
+      "to": "bootfail.html",
+      "why": "首页左栏页脚「启动状态」链接（无壳状态屏入口）"
+    },
+    {
+      "from": "home.html",
+      "to": "skills.html",
+      "why": "级 0 左栏全局菜单「技能中心」（Home.tsx:602-604）"
+    },
+    {
+      "from": "home.html",
+      "to": "agent.html",
+      "why": "级 0 左栏全局菜单「设置」（Home.tsx:605-607）"
+    },
+    {
+      "from": "onboard.html",
+      "to": "home.html",
+      "why": "「跳过 / 开始用」结束引导回首页（Onboarding.tsx:37-61）"
+    },
+    {
+      "from": "bootfail.html",
+      "to": "home.html",
+      "why": "「重试」成功后回首页（App.tsx:431-435）"
+    },
+    {
+      "from": "airun.html",
+      "to": "aiintake.html",
+      "why": "课卡「全部入库」/「用这门」→ 核时长与入库状态"
+    },
+    {
+      "from": "airun.html",
+      "to": "aistop.html",
+      "why": "红色停止键「停」→ 已停止状态（Chat.tsx:2204-2208）"
+    },
+    {
+      "from": "airun.html",
+      "to": "aioffline.html",
+      "why": "底部状态条本机服务指示 → 断网 / 模型不可用状态"
+    },
+    {
+      "from": "aiintake.html",
+      "to": "aiask.html",
+      "why": "「还差考试日期」→ 提问卡状态（intent.py:282-288）"
+    },
+    {
+      "from": "aiask.html",
+      "to": "aiconfirm.html",
+      "why": "提问卡「发出去」续跑后写盘前 → 需确认状态"
+    },
+    {
+      "from": "aiconfirm.html",
+      "to": "aiplan.html",
+      "why": "需确认卡「执行」→ 计划模式的方案文档（PlanCard）"
+    },
+    {
+      "from": "aiplan.html",
+      "to": "aibuild.html",
+      "why": "方案卡「按这个来」→ 现场生成造物层（PlanCard.tsx:63-79；App.tsx:405-424）"
+    },
+    {
+      "from": "aistop.html",
+      "to": "airun.html",
+      "why": "黄卡「接着干」→ 回执行中（resume，Chat.tsx:1476-1577）"
+    },
+    {
+      "from": "aioffline.html",
+      "to": "agent.html",
+      "why": "红气泡「设置」→ 设置 › 模型接入（修不可用模型）"
+    },
+    {
+      "from": "aioffline.html",
+      "to": "airun.html",
+      "why": "「重试 / 接着干」→ 回执行中"
+    },
+    {
+      "from": "today.html",
+      "to": "todayplan.html",
+      "why": "「看今天的安排」切卡片看板（Today.tsx:151-156）"
+    },
+    {
+      "from": "todayplan.html",
+      "to": "classroom.html",
+      "why": "「今天先做这个」主按钮「开始」→ 课堂第 4 讲（Today.tsx:91,117）"
+    },
+    {
+      "from": "todayplan.html",
+      "to": "vocab.html",
+      "why": "KPI「到期复习」/「去背」→ 背单词（Today.tsx:54,117）"
+    },
+    {
+      "from": "todayplan.html",
+      "to": "practice.html",
+      "why": "KPI「作答准确率」/「去练」→ 练习（Today.tsx:71,117）"
+    },
+    {
+      "from": "todayplan.html",
+      "to": "stats.html",
+      "why": "KPI「今天真的投入」→ 统计（Today.tsx:49）"
+    },
+    {
+      "from": "todayplan.html",
+      "to": "courses.html",
+      "why": "KPI「讲次」→ 课程库（Today.tsx:59）"
+    },
+    {
+      "from": "askpractice.html",
+      "to": "today.html",
+      "why": "「整屏对话」→ 今日工作区对话整屏页"
+    },
+    {
+      "from": "askpractice.html",
+      "to": "practice.html",
+      "why": "关闭抽屉 → 回练习页（回来源页）"
+    },
+    {
+      "from": "askclassroom.html",
+      "to": "today.html",
+      "why": "「整屏对话」→ 今日工作区对话整屏页"
+    },
+    {
+      "from": "askclassroom.html",
+      "to": "shots.html",
+      "why": "「截图库」→ 截图库（32:10 截帧）"
+    },
+    {
+      "from": "askclassroom.html",
+      "to": "classroom.html",
+      "why": "关闭抽屉 → 回课堂 32:10"
+    },
+    {
+      "from": "practice.html",
+      "to": "explain.html",
+      "why": "「讲这题」→ 讲题页（Practice.tsx:510-512）"
+    },
+    {
+      "from": "practice.html",
+      "to": "askpractice.html",
+      "why": "题旁「问助手」→ 提问抽屉（来自：练习 · 第 3 题）"
+    },
+    {
+      "from": "practice.html",
+      "to": "exam.html",
+      "why": "「去考场」→ 考场（补现状练习页无去考场入口，3-学习页面 4.1-8）"
+    },
+    {
+      "from": "practice.html",
+      "to": "classroom.html",
+      "why": "「回课堂」→ 课堂第 4 讲"
+    },
+    {
+      "from": "explain.html",
+      "to": "practice.html",
+      "why": "「← 返回练习」回练习（BRIEF §1 子页有返回）"
+    },
+    {
+      "from": "explain.html",
+      "to": "classroom.html",
+      "why": "依据出处「课堂 32:10 截帧」→ 课堂（BRIEF §2.4）"
+    },
+    {
+      "from": "explain.html",
+      "to": "shots.html",
+      "why": "依据出处「2025 真题第 3 题 / 截帧」→ 截图库（BRIEF §2.4）"
+    },
+    {
+      "from": "vocab.html",
+      "to": "today.html",
+      "why": "「回今日看看该学什么」→ 今日（Vocab.tsx:289）"
+    },
+    {
+      "from": "vocab.html",
+      "to": "practice.html",
+      "why": "面包屑「练习」→ 练习（背单词的上一级）"
+    },
+    {
+      "from": "exam.html",
+      "to": "practice.html",
+      "why": "「← 返回练习」面包屑 → 练习（练习面的子页）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "practice.html",
+      "why": "当堂测「去练习页看汇总 →」→ 练习（Classroom.tsx:1085-1086）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "explain.html",
+      "why": "当堂测「这题为什么错」→ 讲题页（Classroom.tsx:1072-1075）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "askclassroom.html",
+      "why": "播放器 32:10 旁「问这一帧」→ 提问抽屉（来自：课堂 · 32:10）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "notes.html",
+      "why": "顶栏视图胶囊「笔记」→ 这一门课的笔记（routes.ts:65；Shell.tsx:169-171）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "canvas.html",
+      "why": "右栏「这一讲的笔记」卡 /「新建本讲笔记」→ 画布（Classroom.tsx:684-685,700-707）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "shots.html",
+      "why": "右栏「这一讲的截图」→ 截图库（Classroom.tsx:710-786）"
+    },
+    {
+      "from": "classroom.html",
+      "to": "coursehome.html",
+      "why": "讲台面包屑「课程主页」→ 课程主页"
+    },
+    {
+      "from": "courses.html",
+      "to": "coursehome.html",
+      "why": "课程卡 → 课程主页（下一级；纠正 Courses.tsx:111 直达课堂绕过主页）"
+    },
+    {
+      "from": "courses.html",
+      "to": "classroom.html",
+      "why": "课程卡「继续 →」直达课堂（Courses.tsx:111）"
+    },
+    {
+      "from": "courses.html",
+      "to": "agent.html",
+      "why": "虚线卡「＋ 从 B 站链接入库」→ 设置（Courses.tsx:136）"
+    },
+    {
+      "from": "coursehome.html",
+      "to": "classroom.html",
+      "why": "「继续看 →」/ 章节行 → 课堂（CourseHome.tsx:218-255）"
+    },
+    {
+      "from": "coursehome.html",
+      "to": "practice.html",
+      "why": "题源行「去练 →」→ 练习（CourseHome.tsx:280）"
+    },
+    {
+      "from": "coursehome.html",
+      "to": "courses.html",
+      "why": "面包屑「课程库」→ 返回课程库"
+    },
+    {
+      "from": "schedule.html",
+      "to": "classroom.html",
+      "why": "点某个块 → 先 pick_lesson 再进课堂（Schedule.tsx:177-187）"
+    },
+    {
+      "from": "schedule.html",
+      "to": "agent.html",
+      "why": "「去设置考试日期」→ 设置（补 Schedule.tsx:153 只有文案没有按钮）"
+    },
+    {
+      "from": "notesall.html",
+      "to": "notes.html",
+      "why": "科目分段「高等数学」→ 这一门课的笔记（routes.ts:62-67：notes 不进左栏）"
+    },
+    {
+      "from": "notesall.html",
+      "to": "classroom.html",
+      "why": "点笔记条目 /「去课堂记一条」→ 课堂（Notes.tsx:102-107,161-163）"
+    },
+    {
+      "from": "notes.html",
+      "to": "notesall.html",
+      "why": "「全部课」分段胶囊 → 笔记（全部课）"
+    },
+    {
+      "from": "notes.html",
+      "to": "classroom.html",
+      "why": "点笔记条目 /「去课堂记一条」→ 课堂"
+    },
+    {
+      "from": "canvas.html",
+      "to": "canvasedit.html",
+      "why": "画布卡 /「新建画布」→ 画布编辑（Canvas.tsx:1627,1928-1929）"
+    },
+    {
+      "from": "canvas.html",
+      "to": "classroom.html",
+      "why": "面包屑回课堂（补 Canvas 全文无出站链接，3-学习页面 4.12）"
+    },
+    {
+      "from": "canvasedit.html",
+      "to": "canvas.html",
+      "why": "「全部画布」→ 画布库（Canvas.tsx:1538）"
+    },
+    {
+      "from": "shots.html",
+      "to": "classroom.html",
+      "why": "灯箱「回课堂 32:10」→ 课堂（补 Shot 灯箱无跳回这一秒，3-学习页面 4.10）"
+    },
+    {
+      "from": "writing.html",
+      "to": "today.html",
+      "why": "面包屑「今日」→ 工作区首页"
+    },
+    {
+      "from": "stats.html",
+      "to": "courses.html",
+      "why": "KPI「讲次」→ 课程库（Stats.tsx:131）"
+    },
+    {
+      "from": "stats.html",
+      "to": "vocab.html",
+      "why": "KPI「在记的词」→ 背单词（Stats.tsx:139）"
+    },
+    {
+      "from": "stats.html",
+      "to": "practice.html",
+      "why": "KPI「作答」→ 练习（Stats.tsx:145）"
+    },
+    {
+      "from": "skills.html",
+      "to": "today.html",
+      "why": "面包屑「今日」→ 工作区首页（上一级）"
+    },
+    {
+      "from": "haloflux.html",
+      "to": "today.html",
+      "why": "左上「←」→ 今日工作区首页（代码回 index，v16 按上一级回今日）"
+    },
+    {
+      "from": "exam.html",
+      "to": "examrun.html",
+      "why": "开始 / 继续 / 重做 / 组一套 → 全屏作答"
+    },
+    {
+      "from": "examrun.html",
+      "to": "exam.html",
+      "why": "退出作答 / 交卷后回考场"
+    },
+    {
+      "from": "practice.html",
+      "to": "practicerun.html",
+      "why": "开始做题 → 全屏做题"
+    },
+    {
+      "from": "practicerun.html",
+      "to": "practice.html",
+      "why": "退出做题回练习"
+    },
+    {
+      "from": "practicerun.html",
+      "to": "explain.html",
+      "why": "看讲解 → 讲题"
+    },
+    {
+      "from": "examrun.html",
+      "to": "examresult.html",
+      "why": "交卷完成 → 结果屏"
+    },
+    {
+      "from": "examresult.html",
+      "to": "examrun.html",
+      "why": "再考一次 → 全屏作答"
+    },
+    {
+      "from": "examresult.html",
+      "to": "exam.html",
+      "why": "回考场"
+    },
+    {
+      "from": "examresult.html",
+      "to": "explain.html",
+      "why": "错题「看解析」→ 讲题"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+/* aiconfirm · 响应式铺满：外框随视口，确认列 800→宽屏 1040 居中，矮窗口压缩间距 */
+.cf { width: 100%; height: 100%; min-width: 0; }
+.cf-side { height: 100%; }
+.cf-main { height: 100%; min-height: 0; overflow: hidden; }
+.cf-body { flex: 1; min-height: 0; }
+.cf-head, .cf-thread, .cf-stat, .cf-composer { width: min(800px, 100%); }
+.cf-thread {
+  min-height: 0;
+  justify-content: flex-start;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.cf-thread::-webkit-scrollbar { width: 6px; }
+.cf-thread::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.cf-thread > * { flex-shrink: 0; }
+.cf-thread > :first-child { margin-top: auto; }
+.cf-thread > :last-child { margin-bottom: auto; }
+.cf-thread .cf-card, .cf-thread .cf-blocked { width: 100%; }
+
+@media (min-width: 1500px) {
+  .cf-head, .cf-thread, .cf-stat, .cf-composer { width: min(1040px, 100%); }
+}
+
+@media (max-height: 820px) {
+  .cf-top { margin-top: 10px; }
+  .cf-body { padding-bottom: 12px; }
+  .cf-head { margin-top: 8px; }
+  .cf-thread { padding-top: 8px; }
+  .cf-bubble { margin-top: 8px; }
+  .cf-tool { margin-top: 7px; height: 34px; }
+  .cf-card { margin-top: 8px; padding: 12px 18px; }
+  .cf-card-head { height: 32px; }
+  .cf-code { margin-top: 8px; height: 44px; }
+  .cf-foot { margin-top: 8px; padding-top: 8px; }
+  .cf-drop, .cf-exec { height: 36px; }
+  .cf-blocked { margin-top: 8px; height: 38px; }
+  .cf-stat { margin-top: 6px; }
+  .cf-composer { margin-top: 6px; height: 58px; }
+}
+
+/* ========== 交互补全状态（v16 interactive/aiconfirm.js） ========== */
+.cf-reason-panel {
+  display: none; margin-top: 8px; width: 100%; flex: none;
+  padding: 10px 14px; border-radius: var(--r-tile);
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-2), var(--sh-candy);
+  font-size: 14px; line-height: 22px; font-weight: 600; color: var(--ink-2);
+}
+.cf-reason-panel.v16-open { display: block; }
+.cf-reason[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.cf-toolbtn.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+.cf-toolbtn .v16-val { margin-left: 3px; font-weight: 800; color: var(--ink); }
+.cf-field.v16-edit { outline: none; }
+
+/* ========== 真实数据接入（v16 defs/aiconfirm.ts） ========== */
+.cf [hidden] { display: none !important; }
+.cf-card { max-height: 56vh; overflow-y: auto; }
+.cf-act { height: auto; min-height: 24px; flex-wrap: wrap; row-gap: 2px; }
+.cf-act-t { white-space: normal; overflow-wrap: anywhere; }
+.cf-facts { white-space: normal; text-align: right; }
+.cf-code { height: auto; min-height: 48px; padding: 10px 14px; align-items: flex-start; max-height: 150px; overflow: auto; }
+.cf-code-bar { height: auto; align-self: stretch; min-height: 22px; }
+.cf-code-tx { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 20px; }
+.cf-say {
+  margin-top: 10px; width: 100%; flex: none;
+  font-size: 14px; line-height: 22px; font-weight: 500; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.cf-say.v16-err { color: var(--danger-text); font-weight: 700; }
+.cf-wait.v16-err { color: var(--danger-text); }
+.cf-tool[hidden], .cf-blocked[hidden], .cf-card[hidden] { display: none !important; }
+.cf-exec:disabled, .cf-drop:disabled, .cf-stop:disabled { opacity: .5; cursor: default; }
+.cf-blocked { height: auto; min-height: 42px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+.cf-blocked-tx { min-width: 0; overflow-wrap: anywhere; }
+.cf-bubble { white-space: normal; max-width: 82%; overflow-wrap: anywhere; }
+.cf-reason-panel { overflow-wrap: anywhere; }
+
+
+/* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
+@media (max-width: 1100px) {
+  .cf-side { display: none; }
+  .cf-top { margin: 12px 16px 0; }
+  .cf-body { padding: 0 16px 14px; }
+  .cf-head, .cf-thread, .cf-card, .cf-stat, .cf-composer { width: min(800px, 100%); }
+}
+@media (max-width: 900px) {
+  .cf-thread > * { max-width: 100%; }
+  .cf-head { flex-wrap: wrap; height: auto; row-gap: 6px; }
+}

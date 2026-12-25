@@ -59,6 +59,10 @@ GOOD = "good"
 EASY = "easy"
 RATINGS = (AGAIN, HARD, GOOD, EASY)
 ITEM_KINDS = ("word", "question", "knowledge", "grammar", "formula")
+# 四档熟练度阈值（按 model_score）：>=0.8 proficient / >=0.6 mastered /
+# >=0.4 shaky / 其余 unlearned。放常量里方便以后拍板调整。
+TIER_THRESHOLDS = {"proficient": 0.8, "mastered": 0.6, "shaky": 0.4}
+TIER_ORDER = ["proficient", "mastered", "shaky", "unlearned"]
 
 _F = None
 
@@ -386,9 +390,22 @@ def due_items(workspace_id=None, item_kind=None, limit=50):
         con.close()
 
 
+def _empty_stats():
+    return {"total": 0, "avg_score": 0, "by_kind": {}, "samples": 0,
+            "due": 0, "buckets": [0, 0, 0, 0, 0],
+            "tiers": {k: 0 for k in TIER_ORDER},
+            "tier_order": list(TIER_ORDER),
+            "weak": [], "top": []}
+
+
 def stats(workspace_id=None):
     """概览。训练样本数是**这一层能不能往下走的关键指标** ——
-    界面上要能看到它涨，否则没人知道「先采数据」这件事有没有在做。"""
+    界面上要能看到它涨，否则没人知道「先采数据」这件事有没有在做。
+
+    workspace_id 为空（没有工作区）直接返回空结构，不拿 None 去匹配
+    workspace_id IS NULL 的孤儿行。"""
+    if not workspace_id:
+        return _empty_stats()
     con = store.connect()
     try:
         ensure_schema(con)
@@ -397,9 +414,19 @@ def stats(workspace_id=None):
         n = len(rows)
         avg = round(sum(float(r.get("model_score") or 0) for r in rows) / n, 2) if n else 0.0
         by_kind = {}
+        tiers = {k: 0 for k in TIER_ORDER}
         for r in rows:
             k = r.get("item_kind") or "word"
             by_kind[k] = by_kind.get(k, 0) + 1
+            sc = float(r.get("model_score") or 0)
+            if sc >= TIER_THRESHOLDS["proficient"]:
+                tiers["proficient"] += 1
+            elif sc >= TIER_THRESHOLDS["mastered"]:
+                tiers["mastered"] += 1
+            elif sc >= TIER_THRESHOLDS["shaky"]:
+                tiers["shaky"] += 1
+            else:
+                tiers["unlearned"] += 1
         # 最薄的几条：界面上要能直接看到「哪几个最不牢」。
         # 门槛放在 0.6 而不是 0.5 —— 0.5 以下其实已经很少了，
         # 真需要盯的是 0.5~0.6 这一档（"勉强会"正是最容易被高估的）。
@@ -421,12 +448,18 @@ def stats(workspace_id=None):
             "total": n, "avg_score": avg, "by_kind": by_kind,
             "samples": samples, "due": due_n,
             "buckets": buckets,
+            "tiers": tiers, "tier_order": list(TIER_ORDER),
             "weak": [{"item_id": r["item_id"], "kind": r.get("item_kind"),
                       "score": r.get("model_score"), "reason": r.get("model_reason"),
-                      "subject": r.get("subject")}
+                      "subject": r.get("subject"),
+                      "right": int(r.get("right") or 0),
+                      "wrong": int(r.get("wrong") or 0),
+                      "seen": int(r.get("seen") or 0),
+                      "last_rating": r.get("last_rating")}
                      for r in weak],
             "top": [{"item_id": r["item_id"], "kind": r.get("item_kind"),
-                     "score": r.get("model_score")} for r in all_sorted[:5]],
+                     "score": r.get("model_score"),
+                     "seen": int(r.get("seen") or 0)} for r in all_sorted[:5]],
         }
     finally:
         con.close()
@@ -475,6 +508,8 @@ def handle_record(item_id=None, item_kind="word", subject=None, rating="good",
 
 def handle_list(due=0, item_kind=None, limit=20, wid=None):
     """mastery_list：概览 / 到期列表。字段不叫 items（会被工作区过滤清空）。"""
+    if not wid:
+        return {"ok": True, **_empty_stats(), "note": "还没有工作区"}
     if str(due) in ("1", "true", "yes"):
         rows = due_items(workspace_id=wid, item_kind=item_kind, limit=int(limit or 20))
         return {"ok": True, "n": len(rows),

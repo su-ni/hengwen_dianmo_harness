@@ -276,17 +276,29 @@ def put(source, ref, subject=None, kind=None, title=None, text=None):
 # 而笔记和画布是**用户随手改**的 —— 刚记的一句、刚画的一个节点，
 # 下一秒搜就要能搜到。等下次全量重建等于「搜不到刚写的东西」。
 
-def index_note(lesson_id, text, extra=""):
-    """一条笔记落库 → 顺手进索引。"""
+def index_note(lesson_id, text, extra="", note_id=None):
+    """一条笔记落库 → 顺手进索引。
+
+    note_id 给了就用 `lesson_id#n<note_id>` 当 ref（一讲多条不互相覆盖）；
+    旧调用（无 note_id）保留 ref=lesson_id 兼容。
+    """
     lid = str(lesson_id or "").strip()
     txt = str(text or "").strip()
     if not lid or not txt:
         return 0
+    ref = "%s#n%s" % (lid, note_id) if note_id is not None else lid
+    title_extra = ""
+    try:
+        from . import datahub
+        _sub, les = datahub.find_lesson(datahub.proto(), lid)
+        title_extra = (les or {}).get("title") or ""
+    except Exception:
+        title_extra = ""
     return put_many([{
-        "source": "note", "ref": lid,
+        "source": "note", "ref": ref,
         "subject": (lid.split("-")[0] or None),
         "kind": "笔记", "title": _clean(txt, 34),
-        "text": _clean(("%s %s" % (extra or "", txt)), 800),
+        "text": _clean(("%s %s %s" % (title_extra, extra or "", txt)), 800),
     }]).get("added", 0) + 0
 
 
@@ -650,16 +662,18 @@ def collect(subjects=None):
     try:
         import sqlite3 as _sq
         c = _conn()
-        for r in c.execute("select lesson_id, text, pos_sec, updated_ts from notes"):
+        for r in c.execute("select id, uid, lesson_id, text, pos_sec, updated_ts"
+                           " from notes order by updated_ts desc, id desc"):
             txt = (r["text"] or "").strip()
             if not txt:
                 continue
             les = ""
             try:
-                les = (datahub.find_lesson(datahub.proto(), r["lesson_id"]) or {}).get("name") or ""
+                _sub, _les = datahub.find_lesson(datahub.proto(), r["lesson_id"])
+                les = (_les or {}).get("title") or ""
             except Exception as _e:
                 _silent.log_squash(__name__, _e)
-            out.append({"source": "note", "ref": str(r["lesson_id"]),
+            out.append({"source": "note", "ref": "%s#n%s" % (r["lesson_id"], r["id"]),
                         "subject": (str(r["lesson_id"]).split("-")[0] or None),
                         "kind": "笔记", "title": _clean(txt, 34),
                         "text": _clean(("%s %s" % (les, txt)), 800)})

@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 笔记（全部课）</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* notesall · 有壳：页头 36 + 顶条 44 + 主对象 笔记时间线板 1160×700 */
+    .page-head { height: 36px; }
+
+    /* ---------- 顶条 44：科目分段胶囊（左）+ 刷新 / 去课堂记一条（右） ---------- */
+    .nt-bar { width: 1160px; height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .nt-segs {
+      height: 44px; flex: none;
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .nt-seg {
+      height: 36px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 20px; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .nt-seg:hover { background: var(--surface-3); color: var(--ink); }
+    .nt-seg b {
+      min-width: 20px; height: 20px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .nt-seg:hover b { box-shadow: inset 0 0 0 1px var(--line-2); }
+    .nt-seg.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--accent); }
+    .nt-seg.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .nt-seg.on b { background: var(--accent-soft); box-shadow: none; color: var(--ink); }
+    .nt-sdot { width: 7px; height: 7px; flex: none; border-radius: 50%; }
+    .nt-sd-b { background: var(--c-blue-d); }
+    .nt-sd-p { background: var(--c-pink-d); }
+    .nt-sd-v { background: var(--c-violet-d); }
+    .nt-sd-g { background: var(--c-green-d); }
+
+    .nt-acts { flex: none; display: flex; align-items: center; gap: 8px; }
+    .nt-refresh { height: 40px; padding: 0 14px; }
+    .nt-refresh .ico { width: 16px; height: 16px; }
+    .nt-addnote { height: 40px; padding: 0 15px 0 16px; }
+    .nt-addnote .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主对象：笔记时间线板 1160×654（奶白 + 2px 墨线 + 右下切角 + 4px 硬投影） ---------- */
+    .nt-board {
+      width: 1160px; height: 700px; flex: none;
+      padding: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .nt-flow {
+      position: relative;
+      width: 100%; height: 100%;
+      padding-left: 24px;
+      display: flex; flex-direction: column; justify-content: center; gap: 14px;
+    }
+    /* 左侧时间轴 */
+    .nt-flow::before {
+      content: ""; position: absolute; left: 9px; top: 22px; bottom: 22px; width: 2px; border-radius: 1px;
+      background: var(--line-2);
+    }
+    .nt-group {
+      position: relative; width: 100%;
+      display: grid; grid-template-columns: 130px 1fr; column-gap: 14px;
+      padding: 0 12px;
+    }
+    .nt-group::before {
+      content: ""; position: absolute; left: -20px; top: 50%; width: 12px; height: 12px; margin-top: -6px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      z-index: 2;
+    }
+    /* 今天：课堂蓝糖果面（与高等数学 / 课堂同色） */
+    .nt-today {
+      padding: 10px 12px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .nt-today::before { background: var(--accent); }
+
+    /* 日期栏：每组标题 + 日期 + N 条 */
+    .nt-day { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .nt-day-t {
+      font-size: var(--fs-lg); line-height: 26px; font-weight: 900; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .nt-uline { display: none; }
+    .nt-today .nt-uline { display: block; width: 24px; height: 4px; margin: 2px 0 3px; border-radius: 2px; background: var(--accent); flex: none; }
+    .nt-day-m { display: flex; align-items: center; gap: 6px; height: 22px; white-space: nowrap; }
+    .nt-day-d {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .nt-day-n {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .nt-today .nt-day-t, .nt-today .nt-day-d { color: var(--c-blue-d); }
+    .nt-today .nt-day-n { background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-blue-d); }
+
+    /* 笔记条目：科目色点 + 讲次 + 时间点 + 正文 + 课程名 + 记录时间 + 箭头 */
+    .nt-notes { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .nt-note {
+      height: 56px;
+      display: grid;
+      grid-template-columns: 8px 162px 52px minmax(0, 1fr) 78px 86px 14px;
+      align-items: center; column-gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .nt-note:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+    .nt-note:hover .nt-body { color: var(--ink); }
+    .nt-note:hover .nt-go { color: var(--accent); }
+    .nt-today .nt-note {
+      padding: 0 10px;
+      border: 2px solid var(--line-ink);
+      border-radius: 12px 12px 4px 12px;
+      background: var(--surface);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .nt-today .nt-note:hover { background: var(--surface-3); box-shadow: 3px 3px 0 var(--line-ink); }
+
+    .nt-dot { width: 8px; height: 8px; border-radius: 50%; justify-self: start; }
+    .nt-dot.nt-b { background: var(--c-blue-d); }
+    .nt-dot.nt-p { background: var(--c-pink-d); }
+    .nt-dot.nt-v { background: var(--c-violet-d); }
+    .nt-dot.nt-g { background: var(--c-green-d); }
+
+    .nt-lect {
+      min-width: 0;
+      font-size: var(--fs-md); line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nt-code {
+      height: 22px; padding: 0 7px;
+      display: inline-flex; align-items: center; justify-content: center; justify-self: start;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .nt-body {
+      min-width: 0;
+      font-size: var(--fs-sm); line-height: 20px; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .nt-course {
+      justify-self: end; height: 24px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+    .nt-course.nt-b { background: var(--c-blue-1); color: var(--c-blue-d); }
+    .nt-course.nt-p { background: var(--c-pink-1); color: var(--c-pink-d); }
+    .nt-course.nt-v { background: var(--c-violet-1); color: var(--c-violet-d); }
+    .nt-course.nt-g { background: var(--c-green-1); color: var(--c-green-d); }
+    .nt-when {
+      justify-self: end;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .nt-go { width: 14px; height: 14px; color: var(--ink-3); justify-self: end; }
+
+    /* ---------- 笔记：可搜索学科选择器（替代无限横排 tab） ---------- */
+    .nt-picker { position: relative; flex: none; display: inline-flex; align-items: center; }
+    .nt-picker-btn {
+      height: 34px; padding: 0 10px 0 12px; min-width: 150px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-ink);
+      font-size: 13px; font-weight: 700; color: var(--ink);
+      white-space: nowrap;
+    }
+    .nt-picker-btn:hover { background: var(--surface-3); }
+    .nt-picker-k { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .nt-picker-v { flex: 1; text-align: left; color: var(--ink); }
+    .nt-picker-btn .ico { width: 13px; height: 13px; color: var(--ink-3); transition: transform 160ms var(--mv-ease-out); }
+    .nt-picker-btn[aria-expanded="true"] .ico { transform: rotate(180deg); }
+    .nt-picker-pop {
+      position: absolute; left: 0; top: calc(100% + 6px); z-index: 40;
+      width: 260px; padding: 8px;
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .nt-picker-pop[hidden] { display: none; }
+    .nt-picker-find {
+      height: 34px; padding: 0 9px; flex: none;
+      display: flex; align-items: center; gap: 6px;
+      border-radius: 9px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-3);
+    }
+    .nt-picker-find:focus-within { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .nt-picker-find .ico { width: 14px; height: 14px; flex: none; }
+    .nt-picker-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 13px/20px var(--sans); color: var(--ink); }
+    .nt-picker-list { max-height: 228px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+    .nt-picker-opt {
+      height: 34px; padding: 0 9px; flex: none;
+      display: flex; align-items: center; gap: 7px;
+      border-radius: 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); text-align: left;
+    }
+    .nt-picker-opt:hover { background: var(--hover); color: var(--ink); }
+    .nt-picker-opt.on { background: var(--line-ink); color: var(--accent-ink); }
+    .nt-picker-opt b { margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 700; opacity: .72; }
+    .nt-picker-empty { padding: 10px 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); text-align: center; }
+    .nt-board.is-filtered .nt-flow { justify-content: flex-start; overflow-y: auto; padding-top: 6px; padding-bottom: 6px; gap: 10px; }
+    .nt-board.is-filtered .nt-group { flex: none; }
+    .nt-board.is-filtered .nt-today { padding: 10px 12px; }
+    .nt-segs-legacy { display: none !important; }
+
+    /* ---------- 笔记阅读器（点笔记页内打开，不再直接跳课堂） ---------- */
+    .nt-reader {
+      position: fixed; inset: 0; z-index: 95;
+      display: grid; place-items: center; padding: 28px;
+      background: rgba(28, 30, 28, .58);
+      animation: nt-rd-in 180ms var(--mv-ease-out) both;
+    }
+    @keyframes nt-rd-in { from { opacity: 0; } to { opacity: 1; } }
+    .nt-rd-card {
+      width: min(680px, 100%); max-height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+    }
+    .nt-rd-head { flex: none; padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+    .nt-rd-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .nt-rd-kind { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .nt-rd-close { margin-left: auto; width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 14px; }
+    .nt-rd-close:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+    .nt-rd-body { padding: 20px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .nt-rd-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 17px; line-height: 24px; font-weight: 800; color: var(--ink); }
+    .nt-rd-code { height: 26px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: 8px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-2); }
+    .nt-rd-text { font-size: 16px; line-height: 1.75; font-weight: 500; color: var(--ink); padding: 16px 18px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); white-space: pre-wrap; overflow-wrap: break-word; }
+    .nt-rd-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-3); }
+    .nt-rd-foot { flex: none; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); background: var(--surface-2); }
+    .nt-rd-foot .btn { height: 36px; padding: 0 13px; font-size: 13px; }
+  </style>
+</head>
+<body data-face="notes" data-crumb="笔记" data-leaf="全部课">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>笔记</b></div>
+          <div class="ph-meta">2026-12-17 周四 · 9 条 · 4 门课 · 4 天</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 顶条：科目分段胶囊 + 刷新 / 去课堂记一条 -->
+      <div class="nt-bar">
+        <nav class="nt-segs" aria-label="按科目">
+          <a class="nt-seg on" href="notesall.html" aria-current="page"><span>全部</span><b>9</b></a>
+          <a class="nt-seg" href="notes.html"><i class="nt-sdot nt-sd-b" aria-hidden="true"></i><span>高等数学</span><b>3</b></a>
+          <a class="nt-seg" href="notes.html"><i class="nt-sdot nt-sd-p" aria-hidden="true"></i><span>英语</span><b>3</b></a>
+          <a class="nt-seg" href="notes.html"><i class="nt-sdot nt-sd-v" aria-hidden="true"></i><span>计算机基础</span><b>2</b></a>
+          <a class="nt-seg" href="notes.html"><i class="nt-sdot nt-sd-g" aria-hidden="true"></i><span>政治</span><b>1</b></a>
+        </nav>
+        <div class="nt-acts">
+          <a class="btn btn-sec nt-refresh" href="notesall.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>刷新</span>
+          </a>
+          <a class="btn btn-primary nt-addnote" href="classroom.html">
+            <span>去课堂记一条</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- 主对象：全部课的笔记时间线（按天分组） -->
+      <section class="nt-board" aria-label="笔记时间线">
+        <div class="nt-flow">
+
+          <!-- 今天 · 12-17 周四 · 3 条 -->
+          <section class="nt-group nt-today">
+            <div class="nt-day">
+              <h2 class="nt-day-t">今天</h2>
+              <i class="nt-uline" aria-hidden="true"></i>
+              <div class="nt-day-m"><span class="nt-day-d">12-17 周四</span><span class="nt-day-n">3 条</span></div>
+            </div>
+            <div class="nt-notes">
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-b" aria-hidden="true"></i>
+                <span class="nt-lect">第 4 讲 · 定积分</span>
+                <span class="nt-code">32:10</span>
+                <span class="nt-body">定积分：分割、近似、求和、取极限</span>
+                <span class="nt-course nt-b">高等数学</span>
+                <span class="nt-when">12-17 14:20</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-b" aria-hidden="true"></i>
+                <span class="nt-lect">第 4 讲 · 定积分</span>
+                <span class="nt-code">32:10</span>
+                <span class="nt-body">换元积分法：令 u = 2x+1，du = 2dx，上下限跟着换</span>
+                <span class="nt-course nt-b">高等数学</span>
+                <span class="nt-when">12-17 14:35</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-b" aria-hidden="true"></i>
+                <span class="nt-lect">第 4 讲 · 定积分</span>
+                <span class="nt-code">32:10</span>
+                <span class="nt-body">分部积分法：∫ u dv = u v − ∫ v du</span>
+                <span class="nt-course nt-b">高等数学</span>
+                <span class="nt-when">12-17 14:48</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- 昨天 · 12-16 周三 · 2 条 -->
+          <section class="nt-group">
+            <div class="nt-day">
+              <h2 class="nt-day-t">昨天</h2>
+              <div class="nt-day-m"><span class="nt-day-d">12-16 周三</span><span class="nt-day-n">2 条</span></div>
+            </div>
+            <div class="nt-notes">
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-p" aria-hidden="true"></i>
+                <span class="nt-lect">第 3 讲 · 应用文</span>
+                <span class="nt-code">12:20</span>
+                <span class="nt-body">邀请信：写清活动时间、地点与内容，结尾请对方回复</span>
+                <span class="nt-course nt-p">英语</span>
+                <span class="nt-when">12-16 20:10</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-p" aria-hidden="true"></i>
+                <span class="nt-lect">第 1 讲 · 词汇</span>
+                <span class="nt-code">06:15</span>
+                <span class="nt-body">acquire /əˈkwaɪər/ v. 获得；习得 · acquire a skill</span>
+                <span class="nt-course nt-p">英语</span>
+                <span class="nt-when">12-16 20:40</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- 12-15 周二 · 2 条 -->
+          <section class="nt-group">
+            <div class="nt-day">
+              <h2 class="nt-day-t">12-15</h2>
+              <div class="nt-day-m"><span class="nt-day-d">周二</span><span class="nt-day-n">2 条</span></div>
+            </div>
+            <div class="nt-notes">
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-v" aria-hidden="true"></i>
+                <span class="nt-lect">第 2 讲 · 数制转换</span>
+                <span class="nt-code">14:30</span>
+                <span class="nt-body">二进制转十进制：按权展开求和，(1011)₂ = 11</span>
+                <span class="nt-course nt-v">计算机基础</span>
+                <span class="nt-when">12-15 19:12</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-v" aria-hidden="true"></i>
+                <span class="nt-lect">第 2 讲 · 数制转换</span>
+                <span class="nt-code">26:10</span>
+                <span class="nt-body">存储单位：1 字节 = 8 位，1 KB = 1024 B</span>
+                <span class="nt-course nt-v">计算机基础</span>
+                <span class="nt-when">12-15 19:26</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+
+          <!-- 12-11 周五 · 2 条 -->
+          <section class="nt-group">
+            <div class="nt-day">
+              <h2 class="nt-day-t">12-11</h2>
+              <div class="nt-day-m"><span class="nt-day-d">周五</span><span class="nt-day-n">2 条</span></div>
+            </div>
+            <div class="nt-notes">
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-p" aria-hidden="true"></i>
+                <span class="nt-lect">第 4 讲 · 阅读理解</span>
+                <span class="nt-code">18:05</span>
+                <span class="nt-body">长难句先找主谓：把从句和插入语先括出去</span>
+                <span class="nt-course nt-p">英语</span>
+                <span class="nt-when">12-11 20:50</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="nt-note" href="classroom.html">
+                <i class="nt-dot nt-g" aria-hidden="true"></i>
+                <span class="nt-lect">第 2 讲 · 唯物辩证法</span>
+                <span class="nt-code">16:40</span>
+                <span class="nt-body">矛盾的普遍性：事事有矛盾，时时有矛盾</span>
+                <span class="nt-course nt-g">政治</span>
+                <span class="nt-when">12-11 21:30</span>
+                <svg class="nt-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </section>
+
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+/* 导图库 · 所有思维导图的上一级管理页 */
+.mp-tools{display:flex;align-items:center;gap:8px;flex:none}
+.mp-search{display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:7px 13px;
+  box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;font-weight:600;color:var(--ink3)}
+.mp-search svg{width:14px;height:14px}
+.mp-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:14px}
+.mp-card{border-radius:22px;padding:14px 16px 13px;display:flex;flex-direction:column;overflow:hidden;
+  background:#fff;box-shadow:var(--sh),inset 0 0 0 1px rgba(25,25,25,.045);position:relative;transition:.2s}
+.mp-card:hover{transform:translateY(-3px);box-shadow:var(--sh-h),inset 0 0 0 1px rgba(25,25,25,.06)}
+.mp-top{display:flex;align-items:center;gap:7px;flex:none}
+.mp-top b{font-size:14px;font-weight:800}
+.mp-n{font-size:11.5px;font-weight:700;color:var(--ink3);margin-left:auto}
+.mp-arrow{width:26px;height:26px;border-radius:50%;background:rgba(25,25,25,.05);display:grid;place-items:center}
+.mp-arrow svg{width:13px;height:13px}
+.mp-card:hover .mp-arrow{background:var(--ink);color:#fff}
+.mp-art{flex:1;min-height:0;margin:8px 0 4px;border-radius:14px;overflow:hidden}
+.mp-art svg{width:100%;height:100%;display:block}
+.mp-bottom{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink2);flex:none}
+.mp-bottom .pill{font-size:10.5px;padding:3px 7px}
+.mp-foot{flex:none;display:flex;align-items:center;gap:14px;font-size:12.5px;font-weight:700;color:var(--ink2);padding:0 4px}
+.mp-foot a{font-weight:800;color:var(--ink)}
+.mp-foot a:hover{text-decoration:underline}

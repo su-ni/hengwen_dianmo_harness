@@ -1,0 +1,1001 @@
+/* ============================================================================
+   衡文点墨 · v16 动效稿 · content.css
+   ----------------------------------------------------------------------------
+   页面内容级动效（不是统一的整页淡入）：
+     - 只在 .mv-layer.mv-play[data-mv-file="<id>"] 下生效；由 shell.js 在转场开始
+       （共享元素接力则在落点）时加 .mv-play 触发一次，动画结束即停（backwards）。
+     - 每条动效都长在真实内容上：计划卡展开、进度条生长、折线描出、柱形升起、
+       日历逐格落墨、KPI 盖章、讲题四段按 01–04 依次出现……
+     - 共享元素目标容器本身（.cl-player/.vc-card/.pr-set/.ex-card/.tp-hero/
+       .st-kpis/.nd-board/.cs-grid/.ch-cover）不做入场，只动它里面的内容，
+       避免接力落点后卡片再自己跳一下。
+     - 所有时长/延迟乘 --mv-k（慢放 0.25×）；减少动效时 shell.js 不加 .mv-play。
+   ============================================================================ */
+
+/* ------------------------------------------------------------------ 关键帧 */
+@keyframes mv-c-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes mv-c-rise-sm {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-slide-l {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes mv-c-slide-r {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes mv-c-unroll {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes mv-c-unroll-x {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes mv-c-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes mv-c-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes mv-c-draw {
+  from { stroke-dashoffset: var(--mv-dash, 420); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mv-c-ring {
+  from { stroke-dashoffset: 9.68; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mv-c-ring2 {
+  from { stroke-dashoffset: 442.3; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mv-c-pop {
+  0% { opacity: 0; transform: translateY(8px); }
+  60% { transform: translateY(-1.5px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-cell {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-stamp {
+  0% { opacity: 0; transform: translateY(-10px); }
+  65% { transform: translateY(2px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-deal {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mv-c-tick {
+  from { transform: scaleX(.2); }
+  to { transform: scaleX(1); }
+}
+/* 圆环描出（半径不同，dasharray 由各自屏给） */
+@keyframes mv-c-ring-xr {
+  from { stroke-dashoffset: var(--mv-ring, 320.44); }
+  to { stroke-dashoffset: 0; }
+}
+/* 写作纸：一行一行擦出（clip 横向），像正在写 */
+@keyframes mv-c-write {
+  from { clip-path: inset(0 100% 0 0); opacity: .35; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+
+/* ============================================================================
+   今日：对话先落 → 编排卡整张展开 → 三条任务依次从左侧归位、进度条生长
+         → 四条建议起 → 输入坞从底部托起 → 上下文圆环描出
+   ============================================================================ */
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-date {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move) 0ms backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-bubble {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-plan {
+  animation: mv-c-unroll calc(var(--mv-k, 1) * 480ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 90ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-task {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (190ms + var(--mv-i, 0) * 72ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-prog b {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 620ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 330ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-sugg a {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (430ms + var(--mv-i, 0) * 46ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-composer {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 260ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="today.html"],[data-mv-file="chat.html"]) .td-ring .arc {
+  animation: mv-c-ring calc(var(--mv-k, 1) * 560ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 520ms) backwards;
+}
+
+/* ============================================================================
+   统计：KPI 四格依次盖章（数字从 0 补间）→ 结论条横向展开 → 进度条/柱形生长
+         → 打卡 70 格逐格落墨 → 五档柱依次升起 → 薄弱项逐条滑入
+   ============================================================================ */
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 70ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-verdict {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 260ms) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-meter b,
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-box-track i,
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-subj-track b,
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-cov-track i,
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-ms-bar i {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 560ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-boxbars i {
+  transform-origin: center bottom;
+  animation: mv-c-grow-y calc(var(--mv-k, 1) * 460ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 50ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-cal i {
+  animation: mv-c-cell calc(var(--mv-k, 1) * 240ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (60ms + var(--mv-i, 0) * 9ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-hist-bar {
+  transform-origin: center bottom;
+  animation: mv-c-grow-y calc(var(--mv-k, 1) * 540ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (220ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-cov-row {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 50ms)) backwards;
+}
+.mv-layer.mv-play:is([data-mv-file="stats.html"],[data-mv-file="today.html"]) .st-weak-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (280ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+
+/* ============================================================================
+   课堂：视频区（.cl-player 与它下面的刻度条）是真实播放器的位置，不做内容入场——
+         视频画面、公式、柱形与折线都应静止；只给右侧目录/笔记/截图与当堂测、选项做入场。
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="classroom.html"] .cl-lesson {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 36ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="classroom.html"] .cl-note,
+.mv-layer.mv-play[data-mv-file="classroom.html"] .cl-thumb {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (180ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="classroom.html"] .cl-quiz {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 200ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="classroom.html"] .cl-opt {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+
+/* ============================================================================
+   背单词：单词横切展开 → 下划线画出 → 例句/释义落位 → 三档按钮依次起
+           → 进度条与正确率圆环描出 → 侧栏战绩行滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-metarow {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 30ms) backwards;
+}
+/* 单词大字只做淡入：横切裁切会在动画收尾时让字形（acquire 的 q）像被截短后又“长一节” */
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-word {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 70ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-uline {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 400ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-ex {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-def {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-tier {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (280ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-prog-track i {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 520ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 140ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-ring-arc {
+  animation: mv-c-ring2 calc(var(--mv-k, 1) * 680ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-bar i {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 520ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="vocab.html"] .vc-row {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (240ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+
+/* ============================================================================
+   练习：题组头/标题展开 → 题量数字与进度格依次点亮 → 装订线落下 → 下方错题卡托起
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-set-top {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-set-title {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 70ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-stat {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (140ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-prog i {
+  transform-origin: left center;
+  animation: mv-c-tick calc(var(--mv-k, 1) * 280ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 46ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-pct {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 420ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-perf {
+  transform-origin: center top;
+  animation: mv-c-grow-y calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-stub {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 260ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-below .pr-card {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 400ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 200ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practice.html"] .pr-wrow {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (240ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+
+/* ============================================================================
+   讲题：题面展开 → 01 定位 / 02 依据 / 03 判断 / 04 纠错 四段按序号依次出现
+         → 选项依次落位 → 动手看托起
+   （左卡滚动条的处理在 shell.css：入场期间不显示，避免闪一下）
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="explain.html"] .ex-q {
+  animation: mv-c-unroll calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="explain.html"] .ex-sec {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (100ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="explain.html"] .ex-opt,
+.mv-layer.mv-play[data-mv-file="explain.html"] .ex-q-opt {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 260ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (140ms + var(--mv-i, 0) * 40ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="explain.html"] .ex-material {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 260ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 100ms) backwards;
+}
+/* .ex-art（内嵌「动手看」iframe）不做入场：if只是容器淡入/托起，iframe 会被看成二次加载 */
+
+/* ============================================================================
+   今日编排：KPI 依次盖章 → 主卡内文字/进度轨生长 → 三条编排行滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 70ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-hero-head,
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-lesson,
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-deck,
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-hero-foot {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-track i {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 560ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 220ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="todayplan.html"] .tp-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+
+/* ============================================================================
+   课程库 / 课程主页
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="courses.html"] .cs-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 65ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="courses.html"] .cs-card {
+  animation: mv-c-deal calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="courses.html"] .cs-card-track {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 520ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (240ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-eyebrow,
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-h1 {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-uline {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 400ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+/* 课程主页：落点后只做淡入，不做位移（避免落点后行块上移/重排的观感） */
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-stat {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-next {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 100ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-row {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 35ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="coursehome.html"] .ch-row-bar i {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 520ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+
+/* ============================================================================
+   笔记列表 / 笔记 / 课表 / 考场
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="notesall.html"] .nt-group {
+  animation: mv-c-unroll calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="notesall.html"] .nt-uline {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 360ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="notesall.html"] .nt-note {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (100ms + var(--mv-i, 0) * 50ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="notes.html"] .nd-off,
+.mv-layer.mv-play[data-mv-file="notes.html"] .nd-chap {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="notes.html"] .nd-chap:nth-of-type(2) {
+  animation-delay: calc(var(--mv-k, 1) * 150ms);
+}
+.mv-layer.mv-play[data-mv-file="notes.html"] .nd-note {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="schedule.html"] .sc-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 65ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="schedule.html"] .sc-col {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (140ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="schedule.html"] .sc-blk {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="exam.html"] .xm-stat {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 55ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="exam.html"] .xm-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="exam.html"] .xm-sc {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="exam.html"] .xm-weak-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 280ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (320ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+
+/* ============================================================================
+   设置：分区导航依次滑入 → 主栏标题/分组落位 → 在用模型盖章、未配模型依次起
+         → 判分卡托起 → 右侧 API 抽屉从右滑入，字段依次落位，连通探测落点
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-nav-item {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (40ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-mhead {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-group {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 340ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 100ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-model-on {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 130ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-model-off {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-judge {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 300ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-drawer {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 400ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-field {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-probe {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 520ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="agent.html"] .ag-dr-foot {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 560ms) backwards;
+}
+
+/* ============================================================================
+   技能中心：技能卡滑入 → 正文抬头落位 → 标题展开、下划线画出 → 导语滑入
+             → 怎么问 / 决策树 / 之后 / 别做 四块依次起 → 分支与步骤逐条落位
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-card {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-doc-head {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-h1 {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 90ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-uline {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 380ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 150ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-lead {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 170ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-md-grid > section {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-branch {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 50ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="skills.html"] .sk-step {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+
+/* ============================================================================
+   截图库：工具栏落位 → 选择条滑入 → 截图卡依次发牌（12 张，45ms 步进）
+           → 右侧灯箱滑入，公式展开、下划线画出、标签与笔记落位
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-bar {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-selbar {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-card {
+  animation: mv-c-deal calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-f,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-eq {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-ul {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 380ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 320ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-tags,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-note {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 360ms) backwards;
+}
+
+/* ============================================================================
+   作文：概况四格盖章 → 年份分段起 → 写作纸逐行「写」出（横向擦出）→
+         批改结果从右滑入 → 分数/词数盖章 → 四维度条生长 → 错处逐条滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 70ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-bar {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-phead {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-title {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 110ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-pt {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-word {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+/* 写作纸正文：一行一行擦出，像正落笔写；红线批注再晚一拍浮现 */
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-sheet p {
+  animation: mv-c-write calc(var(--mv-k, 1) * 520ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (220ms + var(--mv-i, 0) * 130ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-mk {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 780ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-live {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 860ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-prog b {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 560ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 280ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-pfoot {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 320ms) backwards;
+}
+/* 批改结果：整栏从右滑入，四格盖章，四维度条生长，错处逐条 */
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-result {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 400ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 200ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-stat {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (300ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-track b {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 560ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (360ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-erow {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (420ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-arow {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (520ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+
+/* ============================================================================
+   画布库：工具栏落位 → 科目行滑入 → 讲次行落位 → 三张画布卡依次发牌
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-bar {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-subj {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 90ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-les {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 130ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-card {
+  animation: mv-c-deal calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (170ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+
+/* ============================================================================
+   画布编辑：工具条落位 → 左栏滑入 → 导图连线描出 → 节点依次落位 → 右侧属性滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-head {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-tools {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-left {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 110ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-oi {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (150ms + var(--mv-i, 0) * 40ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-wires path {
+  --mv-dash: 420;
+  stroke-dasharray: 420;
+  animation: mv-c-draw calc(var(--mv-k, 1) * 720ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 200ms) backwards;
+}
+/* 画布舞台节点带「居中缩放」transform（.ce-stage > *），入场只能淡入，不能用 transform 关键帧，
+   否则动画期间会丢掉居中偏移、落定后再跳回（位置重定向）。 */
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-node,
+.mv-layer.mv-play[data-mv-file="canvasedit.html"] .ce-pin {
+  animation: mv-c-fade calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (220ms + var(--mv-i, 0) * 40ms)) backwards;
+}
+
+/* ============================================================================
+   搜索：搜索框托起 → 提示词依次起 → 结果抬头落位 → 左类别滑入 →
+         五组结果依次展开、组内行滑入（折叠是交互态，这里只做首屏入场）
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-searchrow {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-pill {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 280ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (100ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-h1 {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 400ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-cats {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 140ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-grp {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="search.html"] .sr-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (220ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+
+/* ============================================================================
+   问练习（二级）：左题面滑入 → 选项依次落位 → 右栏答题卡托起
+   （提问抽屉默认收起，点「问助手」才滑出，滑出动画在 shell.css）
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="askpractice.html"] .ap-paper {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askpractice.html"] .ap-popt {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askpractice.html"] .ap-rail-card {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (180ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askpractice.html"] .ap-wrong {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 320ms) backwards;
+}
+
+/* ============================================================================
+   问课堂（二级）：「讲这一帧」抽屉从右滑入 → 四步逐步落位 → 建议起
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-drawer {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 440ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-strip {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-msg,
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-reply {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 220ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-step {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (280ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="askclassroom.html"] .ac-sugg {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 620ms) backwards;
+}
+
+/* ============================================================================
+   考场答题（无壳）：题卡落位 → 选项依次起 → 答题卡 16 格逐格落墨 → 底部题轨点亮
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-card {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 30ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-opt {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (140ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-sheet,
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-state {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-cell {
+  animation: mv-c-cell calc(var(--mv-k, 1) * 240ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 16ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examrun.html"] .er-track i {
+  transform-origin: left center;
+  animation: mv-c-tick calc(var(--mv-k, 1) * 240ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (60ms + var(--mv-i, 0) * 18ms)) backwards;
+}
+
+/* ============================================================================
+   练习答题（无壳）：题卡落位 → 选项依次起 → 底部题轨点亮
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="practicerun.html"] .prr-card {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 30ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practicerun.html"] .prr-opt {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (150ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="practicerun.html"] .prr-track i {
+  transform-origin: left center;
+  animation: mv-c-tick calc(var(--mv-k, 1) * 240ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (80ms + var(--mv-i, 0) * 20ms)) backwards;
+}
+
+/* ============================================================================
+   成绩（无壳）：分数盖章 → 斜线画出 → 正确率圆环描出 → 分题型条生长 → 错题逐条滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-score {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 400ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-score-num b {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-uline {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 380ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 240ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-ring .arc {
+  animation: mv-c-ring-xr calc(var(--mv-k, 1) * 720ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 180ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-type {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 50ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-track b {
+  transform-origin: left center;
+  animation: mv-c-grow-x calc(var(--mv-k, 1) * 520ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (320ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-wrow {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (320ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-next {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 400ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="examresult.html"] .xr-step {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 280ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (440ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+
+/* ============================================================================
+   首页（无壳）：左栏滑入 → 对话气泡落入 → 执行过程卡展开 → 步骤逐条勾选落位
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-side {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-exam {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-bubble {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-proc {
+  animation: mv-c-unroll calc(var(--mv-k, 1) * 460ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-pstep {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (240ms + var(--mv-i, 0) * 85ms)) backwards;
+}
+/* 左栏里原本直接出现的块：新会话 / 工作区卡 / 会话列表 / 页脚 */
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-new {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-group {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move) calc(var(--mv-k, 1) * (190ms + var(--mv-i, 0) * 90ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-sess a {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (210ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-ws {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 340ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-newws {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 400ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-foot {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 440ms) backwards;
+}
+/* 对话区里原本直接出现的块：工作区已建好回执 / 输入坞 */
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-receipt {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 560ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-receipt-ico {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 640ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-enter {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 720ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-ai {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 660ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-input {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 300ms) backwards;
+}
+/* 2026-12-25 空态品牌欢迎：墨标落印 → 标题/标语浮起 → 建议胶囊依次起 */
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-hero {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 120ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-hero-mark {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-chip {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (360ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-conv .hm-ai {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 160ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="home.html"] .hm-conv .hm-bubble {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+
+/* ============================================================================
+   首启引导（无壳）：引导卡托起 → 三步依次落位 → 检查项与管道行逐条
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="onboard.html"] .ob-card {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 420ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="onboard.html"] .ob-step {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (140ms + var(--mv-i, 0) * 90ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="onboard.html"] .ob-check,
+.mv-layer.mv-play[data-mv-file="onboard.html"] .ob-pipe-row {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (260ms + var(--mv-i, 0) * 55ms)) backwards;
+}
+
+/* ============================================================================
+   启动失败（无壳）：读取条逐格呼吸式落墨 → 失败卡托起 → 地址/错误/操作依次落位
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-loading,
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-fail {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-cell {
+  animation: mv-c-cell calc(var(--mv-k, 1) * 260ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (120ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-addr,
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-err,
+.mv-layer.mv-play[data-mv-file="bootfail.html"] .bf-acts {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+
+/* ============================================================================
+   光环（无壳）：指标依次盖章 → 舞台圆盘节点逐个亮起 → 调用流水逐条滑入
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="haloflux.html"] .hf-kpi {
+  animation: mv-c-stamp calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * var(--mv-i, 0) * 65ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="haloflux.html"] .hf-tile {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (200ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="haloflux.html"] .hf-call {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (160ms + var(--mv-i, 0) * 45ms)) backwards;
+}
+
+/* ============================================================================
+   AI 流程八屏（无壳，同一套骨架：侧栏 / 对话 / 工具 / 结果卡）
+        侧栏滑入 → 抬头落位 → 气泡落入 → 工具卡展开 → 结果卡与步骤逐条落位
+   ============================================================================ */
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-side,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-side,
+.mv-layer.mv-play[data-mv-file="aiask.html"] .ask-side,
+.mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-side,
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-side,
+.mv-layer.mv-play[data-mv-file="aioffline.html"] .ao-side,
+.mv-layer.mv-play[data-mv-file="aistop.html"] .as-side {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-head,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-head,
+.mv-layer.mv-play[data-mv-file="aiask.html"] .ask-head,
+.mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-head,
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-head,
+.mv-layer.mv-play[data-mv-file="aioffline.html"] .ao-head,
+.mv-layer.mv-play[data-mv-file="aistop.html"] .as-head {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 80ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-bubble,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-bubble,
+.mv-layer.mv-play[data-mv-file="aiask.html"] .ask-bubble,
+.mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-bubble,
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-bubble,
+.mv-layer.mv-play[data-mv-file="aioffline.html"] .ao-bubble,
+.mv-layer.mv-play[data-mv-file="aistop.html"] .as-bubble {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 140ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-tool,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-tool,
+.mv-layer.mv-play[data-mv-file="aiask.html"] .ask-tool,
+.mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-tool,
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-tool,
+.mv-layer.mv-play[data-mv-file="aistop.html"] .as-tool {
+  animation: mv-c-unroll calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 220ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="airun.html"] .ar-card,
+.mv-layer.mv-play[data-mv-file="aiask.html"] .ask-card,
+.mv-layer.mv-play[data-mv-file="aiconfirm.html"] .cf-card,
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-card,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-receipt,
+.mv-layer.mv-play[data-mv-file="aiintake.html"] .ai-course,
+.mv-layer.mv-play[data-mv-file="aioffline.html"] .ao-err,
+.mv-layer.mv-play[data-mv-file="aistop.html"] .as-answer {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 360ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (300ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aiplan.html"] .pl-les {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (380ms + var(--mv-i, 0) * 40ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-build,
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-canvas {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 40ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-task {
+  animation: mv-c-slide-l calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (180ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+/* 造物层其余模块：原来直接出现，现在跟着「正在铺页」的节奏依次落位 */
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-hud {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 60ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-top-r {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 100ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-title {
+  animation: mv-c-unroll-x calc(var(--mv-k, 1) * 420ms) var(--mv-ease-move) calc(var(--mv-k, 1) * 140ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-date {
+  animation: mv-c-write calc(var(--mv-k, 1) * 400ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 200ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-g-bubble {
+  animation: mv-c-slide-r calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 260ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-g-pill {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (380ms + var(--mv-i, 0) * 60ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-g-card {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (480ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-g-composer {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 560ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-mini {
+  animation: mv-c-rise calc(var(--mv-k, 1) * 380ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (620ms + var(--mv-i, 0) * 80ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-sel {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 340ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 420ms) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-cur {
+  animation: mv-c-pop calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (300ms + var(--mv-i, 0) * 70ms)) backwards;
+}
+.mv-layer.mv-play[data-mv-file="aibuild.html"] .bd-finish {
+  animation: mv-c-rise-sm calc(var(--mv-k, 1) * 320ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 760ms) backwards;
+}
+
+/* ------------------------------------------------------------------ 减少动效 */
+html.mv-reduce .mv-layer.mv-play * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .mv-layer.mv-play * { animation: none !important; }
+}
+
+/* 共享元素接力的目标卡：飞行途中已展示过内容，落点后内部不再重播入场 */
+.mv-layer.mv-play [data-mv-noanim],
+.mv-layer.mv-play [data-mv-noanim] * { animation: none !important; }
+
+/* ------------------------------------------------------------------ 入场期间不让滚动容器闪出滚动条
+   .td-thread / .cl-lessons / .ch-rows / .sk-doc / .nd-notes / .sh-board / .cv-cards /
+   .ag-dr-body / .ex-main 这些 overflow:auto 的容器，里面的子项入场时会 translate
+   几像素，把可滚动区域临时撑大 1–16px → 滚动条闪一下再消失。
+   入场这 2.6s（.mv-play 挂着的时段）只把滚动条藏掉（scrollbar-width: none）：
+   容器仍是原来的滚动容器，overflow 不改 → 布局、文字抗锯齿都不变（改成 overflow:clip
+   会把整列文字从子像素抗锯齿切成灰度抗锯齿，2.6s 移除 .mv-play 时整页字会突然变锐）。 */
+.mv-layer.mv-play .td-thread,
+.mv-layer.mv-play .cl-lessons,
+.mv-layer.mv-play .ch-rows,
+.mv-layer.mv-play .sk-doc,
+.mv-layer.mv-play .sk-card,
+.mv-layer.mv-play .nd-notes,
+.mv-layer.mv-play .sh-board,
+.mv-layer.mv-play .cv-cards,
+.mv-layer.mv-play .ag-dr-body {
+  scrollbar-width: none !important;
+}
+.mv-layer.mv-play .td-thread::-webkit-scrollbar,
+.mv-layer.mv-play .cl-lessons::-webkit-scrollbar,
+.mv-layer.mv-play .ch-rows::-webkit-scrollbar,
+.mv-layer.mv-play .sk-doc::-webkit-scrollbar,
+.mv-layer.mv-play .sk-card::-webkit-scrollbar,
+.mv-layer.mv-play .nd-notes::-webkit-scrollbar,
+.mv-layer.mv-play .sh-board::-webkit-scrollbar,
+.mv-layer.mv-play .cv-cards::-webkit-scrollbar,
+.mv-layer.mv-play .ag-dr-body::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* ------------------------------------------------------------------ 数据屏去“重排”入场（2026-12-24）
+   课程库 / 课程主页 / 画布库 / 截图库 / 作文：数据异步到达后，卡片、标题、作文纸
+   再位移 8–18px 或横向擦出，会被看成页面在动画后又重排一次。这里统一收敛成
+   纯透明度淡入（保留错峰节奏，不改变任何盒模型位置）；数字/进度条的 scaleX 保持。 */
+.mv-layer.mv-play[data-mv-file="courses.html"] .cs-kpi,
+.mv-layer.mv-play[data-mv-file="courses.html"] .cs-card,
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-bar,
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-subj,
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-les,
+.mv-layer.mv-play[data-mv-file="canvas.html"] .cv-card,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-bar,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-selbar,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-card,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-f,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-eq,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-tags,
+.mv-layer.mv-play[data-mv-file="shots.html"] .sh-lb-note,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-kpi,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-bar,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-phead,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-title,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-pt,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-word,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-sheet p,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-mk,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-live,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-pfoot,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-result,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-stat,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-erow,
+.mv-layer.mv-play[data-mv-file="writing.html"] .wr-arow {
+  animation-name: mv-c-fade !important;
+}
+
+/* ------------------------------------------------------------------ 数据未就绪前不露设计稿演示内容（2026-12-24）
+   课程库/课程主页/画布库/截图库/作文的屏 HTML 带的是设计稿演示数据（5 门 28 讲等），
+   真实数据到达前如果先露出来，转场落定后再换成真实数据，就会被看成“动画后又重排一次”。
+   在 data-v16-ready 写上来之前把主体隐藏（保留页头与空/错态节点），数据落定后一次性显示。 */
+.mv-layer[data-mv-file="courses.html"]:not([data-v16-ready]) main.page > :not(.v16-empty):not(.v16-data-error),
+.mv-layer[data-mv-file="coursehome.html"]:not([data-v16-ready]) main.page > :not(.v16-empty):not(.v16-data-error),
+.mv-layer[data-mv-file="canvas.html"]:not([data-v16-ready]) main.page > :not(.v16-empty):not(.v16-data-error),
+.mv-layer[data-mv-file="shots.html"]:not([data-v16-ready]) main.page > :not(.v16-empty):not(.v16-data-error),
+.mv-layer[data-mv-file="writing.html"]:not([data-v16-ready]) main.page > :not(.v16-empty):not(.v16-data-error) {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ 数据未落定前隐藏新层内容（全站，2026-12-24）
+   所有屏都由 app/src/v16/data/client.ts 在真实数据 apply 完成后写 data-v16-shown；
+   在此之前隐藏层内容（占位/设计稿数据不可见），这样页面只在数据就绪后出现并播一次内容淡入。
+   转场纸面动画照旧，不会再出现“占位动画一次 + 数据到达再重排/重播一次”。 */
+.mv-layer:not([data-v16-shown]) > main.page,
+.mv-layer:not([data-v16-shown]) > .mv-full-page {
+  visibility: hidden;
+}

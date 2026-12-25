@@ -1,0 +1,245 @@
+/* today 响应式覆盖：有壳对话整屏。
+   主区（.page）铺满视口剩余区域；800px 对话列居中，高度用满、矮窗压缩间距并保留内部滚动兜底。 */
+.v16-root .page { overflow: hidden; }
+.td-top { flex: none; }
+.td-col {
+  width: min(800px, 100%);
+  flex: 1;
+  min-height: 0;
+  margin: 12px auto 0;
+  display: flex;
+  flex-direction: column;
+}
+.td-thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  justify-content: safe center;
+}
+.td-plan,
+.td-composer { width: 100%; max-width: 100%; }
+
+/* 宽屏（如 1920）：对话列从 800 放宽到 920，两侧留白不过大 */
+@media (min-width: 1700px) {
+  .td-col { width: min(920px, 100%); }
+}
+
+/* 高窗（≥1000）：同步放大编排卡与间距，避免对话流居中后在 1080 高下上下各空 160px */
+@media (min-height: 1000px) {
+  .td-thread { gap: 18px; }
+  .td-head { height: 44px; }
+  .td-bubble { padding: 13px 22px 13px 18px; font-size: 15px; }
+  .td-plan { padding: 20px 22px 22px; }
+  .td-plan-head { height: 32px; }
+  .td-plan-ico { width: 32px; height: 32px; }
+  .td-plan-ico .ico { width: 18px; height: 18px; }
+  .td-plan-title { font-size: 22px; line-height: 30px; }
+  .td-tasks { margin-top: 16px; gap: 12px; }
+  .td-task { height: 80px; padding: 0 12px 0 16px; gap: 14px; }
+  .td-num { width: 32px; height: 32px; font-size: 13px; }
+  .td-task-t { font-size: 18px; line-height: 24px; }
+  .td-task-m { font-size: 13px; line-height: 18px; }
+  .td-act { height: 40px; min-width: 76px; font-size: 15px; }
+  .td-sugg { gap: 10px; }
+  .td-sugg a { height: 42px; font-size: 15px; }
+  .td-stat { margin-top: 14px; }
+}
+
+/* 矮窗（如 1536×730）：压缩纵向间距，让对话列完整落在首屏内 */
+@media (max-height: 820px) {
+  /* 壳侧栏同步收紧，避免 730 高时整个壳被撑出滚动 */
+  .v16-root .side { padding: 10px 12px 10px; }
+  .side-brand { height: 34px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 6px; height: 38px; }
+  .side-nav { margin-top: 6px; gap: 2px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+  .td-col { margin-top: 8px; }
+  .td-head { height: 36px; }
+  .td-thread { gap: 10px; }
+  .td-bubble { padding: 10px 18px 10px 14px; }
+  .td-plan { padding: 12px 16px 14px; }
+  .td-plan-title { font-size: 18px; line-height: 26px; }
+  .td-tasks { margin-top: 10px; gap: 8px; }
+  .td-task { height: 60px; }
+  .td-sugg a { height: 34px; }
+  .td-stat { margin-top: 8px; }
+  .td-composer { height: 92px; margin-top: 6px; gap: 4px; padding: 7px 12px; }
+  .td-in { height: 38px; }
+}
+
+/* ---------- 交互新状态：轻浮层 / 输入 / 工具选中 ---------- */
+.td-head { position: relative; }
+.td-composer { position: relative; }
+.td-in-sp {
+  height: 24px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+  font-size: 14px; line-height: 24px; font-weight: 600; color: var(--ink);
+}
+.td-in-sp:focus-visible { box-shadow: none; }
+.td-in-sp.v16-nudge { background: var(--accent-soft); border-radius: 6px; }
+.td-composer:focus-within { box-shadow: 0 0 0 2px var(--accent-soft), var(--sh-btn-sm); }
+.td-composer.v16-listening { box-shadow: 0 0 0 2px var(--accent), var(--sh-btn-sm); }
+
+.td-sess.v16-on { background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+.td-sess.v16-on .ico { color: var(--accent-soft-ink); }
+.td-sess.v16-open, .td-tool.v16-open { background: var(--surface-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+.td-tool.v16-on, .td-tool-plus.v16-on, .td-tool-mic.v16-on {
+  background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: inset 0 0 0 1px var(--line-ink);
+}
+
+.v16-pop {
+  position: absolute; z-index: 60;
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+}
+.v16-sess-pop { top: calc(100% + 6px); right: 0; width: 248px; }
+.v16-menu { bottom: calc(100% + 8px); width: 196px; }
+.v16-pop-h {
+  padding: 4px 8px 6px;
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+}
+.v16-pop-item {
+  width: 100%; height: 32px; padding: 0 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-radius: 8px;
+  font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+  text-align: left; white-space: nowrap;
+}
+.v16-pop-item:hover { background: var(--surface-3); color: var(--ink); }
+.v16-pop-item.on { background: var(--accent-soft); color: var(--accent-soft-ink); font-weight: 700; }
+.v16-pop-item em { font-style: normal; font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.v16-pop-item.on em { color: var(--accent-soft-ink); }
+
+.td-local-msg { flex: none; display: flex; align-items: flex-start; gap: 8px; }
+.td-local-msg .td-ava { width: 26px; height: 26px; box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent); }
+.td-local-msg .td-ava .ico { width: 14px; height: 14px; }
+.td-local-reply {
+  flex: 1; min-width: 0;
+  padding: 10px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+  font-size: 14px; line-height: 21px; font-weight: 600; color: var(--ink-2);
+}
+
+/* ---------- 半屏矮窗（≤900 宽且 ≤760 高，如 820×700）：收紧对话流间距，四枚建议全部落在状态条上方时不半截裁切 ---------- */
+@media (max-width: 900px) and (max-height: 760px) {
+  .td-thread { gap: 6px; }
+  .td-bubble { padding: 8px 14px 8px 12px; }
+  .td-plan { padding: 10px 12px 10px; }
+  .td-plan-head { height: 24px; }
+  .td-tasks { margin-top: 8px; gap: 6px; }
+  .td-task { height: 54px; }
+  .td-sugg { gap: 6px; }
+  .td-sugg a { height: 28px; font-size: 12px; padding: 0 8px; }
+}
+
+/* ---------- 真实数据接线补充：流式消息 / 工具步骤 / 计划待确认 / 加载态 ---------- */
+.td-local-reply .td-agent-text { white-space: pre-wrap; word-break: break-word; }
+.td-local-reply .td-agent-status { font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.td-local-reply .td-think {
+  margin-bottom: 6px; padding: 6px 8px; border-radius: 8px;
+  background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-3);
+  white-space: pre-wrap; word-break: break-word;
+}
+.td-agent-steps { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 6px; }
+.td-step-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+}
+.td-step-row.is-bad { color: var(--danger-text); }
+.td-step-name { flex: none; white-space: nowrap; }
+.td-step-sum { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-weight: 600; }
+.td-step-ms { flex: none; color: var(--ink-3); }
+.td-agent-err { margin-top: 4px; color: var(--danger-text); font-weight: 700; font-size: 13px; }
+.td-agent-link { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--accent-strong); text-decoration: underline; }
+.td-agent-pending {
+  margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-ink);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.td-agent-pending-tx { flex: 1; min-width: 0; font-size: 13px; line-height: 19px; font-weight: 700; color: var(--ink); word-break: break-word; }
+.td-agent-pending .td-act { flex: none; }
+.td-bubble-live { opacity: .92; }
+.td-in-sp[contenteditable="false"] { opacity: .5; }
+.td-loading-msg { padding: 4px 0; font-size: 13px; font-weight: 700; color: var(--ink-3); }
+.td-send.is-running { background: var(--danger); }
+.td-send.is-running:hover { background: var(--danger-text); }
+
+/* ---------- 2026-12-24 修复：问点墨长历史/长标题把线程撑出横向滚动，整页编排被裁 ----------
+   根因：.td-task-t / .td-plan 子项 / 建议胶囊 white-space:nowrap 且没有 ellipsis，
+   长标题（如“八上英语期中超全知识大总结…”）把 800 列撑宽，.td-thread 出现横向滚动条，
+   用户看到的就是左右两边都被裁掉的“编排错乱”。这里把每个可能横向撑开的子项收进列宽。 */
+.td-col { min-width: 0; }
+.td-thread { overflow-x: hidden; }
+.td-thread > * { min-width: 0; max-width: 100%; }
+.td-bubble { max-width: min(560px, 100%); overflow-wrap: anywhere; word-break: break-word; }
+.td-plan { min-width: 0; }
+.td-plan-head { min-width: 0; }
+.td-plan-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.td-plan-meta { flex: 0 1 auto; min-width: 0; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.td-tasks { min-width: 0; }
+.td-task { min-width: 0; }
+.td-task-tx { min-width: 0; }
+.td-task-t { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-task-m { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-sugg { min-width: 0; }
+.td-sugg a { min-width: 0; overflow: hidden; padding: 0 6px; }
+.td-sugg a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-local-msg { min-width: 0; max-width: 100%; }
+.td-local-reply { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.td-agent-text { overflow-wrap: anywhere; word-break: break-word; }
+.td-agent-steps { min-width: 0; }
+.td-step-row { min-width: 0; }
+.td-step-name { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-stat { min-width: 0; }
+
+/* ============================================================================
+   2026-12-25 第四轮：与首页发送条/对话列完全统一 + 富文本正文
+   ============================================================================ */
+.td-local-reply .td-agent-text.v16-md { white-space: normal; }
+.td-agent-text.v16-md { white-space: normal; }
+.td-agent-text.v16-md > :first-child { margin-top: 0; }
+.td-col { width: min(800px, 100%); }
+@media (min-width: 1500px) {
+  .td-col { width: min(920px, 100%); }
+}
+.td-composer { width: 100%; max-width: 100%; }
+.td-tools { gap: 4px; }
+.td-tool { gap: 5px; }
+.td-tool-mic { margin-left: 0; width: 30px; padding: 0; }
+.td-add.td-tool-plus { width: 34px; height: 34px; }
+.td-tool .v16-val {
+  margin-left: 3px;
+  font-weight: 800;
+  color: var(--ink);
+  max-width: 120px; overflow: hidden; text-overflow: ellipsis;
+}
+.td-in-sp[contenteditable="false"] { opacity: .5; }
+
+
+/* 执行过程只在执行时展开；历史/完成后折叠成一行，不长期占屏 */
+.td-agent-steps-wrap { margin: 4px 0 6px; }
+.td-agent-steps-wrap > summary {
+  cursor: pointer; list-style: none;
+  font-family: var(--mono); font-size: 11px; line-height: 18px; font-weight: 700;
+  color: var(--ink-3);
+}
+.td-agent-steps-wrap > summary::-webkit-details-marker { display: none; }
+.td-agent-steps-wrap > summary::before { content: "▸ "; }
+.td-agent-steps-wrap[open] > summary::before { content: "▾ "; }
+.td-agent-steps-wrap[open] > summary { margin-bottom: 4px; }

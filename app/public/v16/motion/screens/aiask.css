@@ -1,0 +1,491 @@
+/* aiask · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 整屏对话；主对象 = 贴输入框上方的提问卡 */
+    .ask { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / airun / aiintake 同构） ========== */
+    .ask-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ask-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .ask-brand-tx { display: flex; flex-direction: column; }
+    .ask-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .ask-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    .ask-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ask-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .ask-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .ask-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ask-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .ask-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .ask-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .ask-new:hover { background: var(--surface-3); }
+
+    .ask-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .ask-menu a:hover { color: var(--ink); }
+
+    .ask-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .ask-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .ask-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .ask-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ask-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .ask-sess a:hover { background: var(--hover); color: var(--ink); }
+    .ask-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ask-sess a.on .ico { color: var(--accent); }
+    .ask-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    .ask-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .ask-ws:hover { background: var(--surface-3); }
+    .ask-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .ask-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ask-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .ask-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ask-ws-arr { color: var(--accent); }
+
+    .ask-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .ask-newws .ico { color: var(--ink-3); }
+    .ask-newws:hover { color: var(--ink); }
+    .ask-newws:hover .ico { color: var(--ink); }
+
+    .ask-side-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .ask-side-foot-row { height: 16px; display: flex; align-items: center; }
+    .ask-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .ask-side-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .ask-side-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 20px 点阵 ========== */
+    .ask-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .ask-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .ask-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .ask-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ask-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ask-crumb a { color: var(--ink-2); }
+    .ask-crumb a:hover { color: var(--ink); }
+    .ask-crumb i { font-style: normal; color: var(--line-2); }
+    .ask-crumb b { font-weight: 700; color: var(--ink); }
+    .ask-back { height: 34px; padding: 0 12px; }
+    .ask-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列 ---------- */
+    .ask-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* 助手头行 32 */
+    .ask-head { width: 800px; margin-top: 14px; height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ask-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ask-ava .ico { width: 16px; height: 16px; }
+    .ask-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ask-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 对话流（紧接助手头行向下排，提问卡钉在底部输入框上方） */
+    .ask-thread { width: 800px; flex: 1; min-height: 0; padding-top: 14px; display: flex; flex-direction: column; justify-content: flex-start; }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ask-bubble {
+      position: relative;
+      align-self: flex-end;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .ask-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 已答虚线行 34：中性底 + 虚线边 + 绿勾 + 编号 ① */
+    .ask-done {
+      margin-top: 10px; align-self: flex-start;
+      height: 34px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px dashed var(--line-2);
+      border-radius: 10px;
+      background: var(--surface-3);
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ask-done .ico { width: 14px; height: 14px; color: var(--ok); }
+    .ask-done-no { font-weight: 800; color: var(--accent-strong); }
+
+    /* 助手一句 46：奶白气泡 */
+    .ask-say {
+      margin-top: 10px; align-self: flex-start;
+      height: 46px; padding: 0 16px;
+      display: inline-flex; align-items: center;
+      border-radius: 14px 14px 14px 4px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-2), var(--sh-1);
+      font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: -.005em; color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* ---------- 底部状态条：本机服务 + 轮次 + 等回答 + 上下文环 ---------- */
+    .ask-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 10px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ask-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .ask-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .ask-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .ask-stat b { font-weight: 700; color: var(--ink-2); }
+    .ask-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .ask-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .ask-ring { width: 18px; height: 18px; flex: none; }
+    .ask-ring circle { fill: none; stroke-width: 3; }
+    .ask-ring .trk { stroke: var(--line-2); }
+    .ask-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 主对象 · 提问卡（800×273）：练习黄糖果面 + 2px 墨线 + 切角 + 4px 硬投影 ---------- */
+    .ask-card {
+      position: relative;
+      width: 800px; flex: none;
+      margin-top: 10px;
+      padding: 18px 22px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .ask-card-head { height: 34px; display: flex; align-items: center; gap: 10px; }
+    .ask-no {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 15px; line-height: 1; font-weight: 800;
+    }
+    .ask-q { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .ask-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 8px 0 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1.5px solid var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ask-tag .ico { width: 12px; height: 12px; color: var(--ink-2); }
+    .ask-close {
+      margin-left: auto;
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .ask-close:hover { background: var(--surface-3); }
+    .ask-close .ico { width: 14px; height: 14px; }
+
+    .ask-opts { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* 选项：奶白底 + 2px 墨线 + 2px 硬影，单选圆点靠左 */
+    .ask-opt {
+      width: 100%; height: 62px; flex: none;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .ask-opt:hover { background: var(--surface-3); }
+    .ask-radio {
+      width: 22px; height: 22px; flex: none;
+      border-radius: 50%;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+    }
+    .ask-opt:hover .ask-radio { box-shadow: inset 0 0 0 2px var(--accent-strong); }
+    .ask-opt-ico {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-2);
+    }
+    .ask-opt-ico .ico { width: 16px; height: 16px; }
+    .ask-opt-tx { display: flex; align-items: baseline; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .ask-opt-date { font-family: var(--mono); font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ask-opt-days b { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    /* 自己写…：可写输入框 */
+    .ask-write {
+      height: 50px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-2);
+    }
+    .ask-write:focus-within { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+    .ask-write-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-3);
+    }
+    .ask-write-ico .ico { width: 15px; height: 15px; }
+    .ask-write-in {
+      flex: 1; min-width: 0; height: 24px;
+      border: 0; outline: none; background: transparent;
+      font-family: var(--sans); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink);
+    }
+    .ask-write-in::placeholder { color: var(--ink-3); font-weight: 600; opacity: 1; }
+
+    /* 卡底行：还有 1 个没答 / 发出去 */
+    .ask-foot {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px dashed var(--line-2);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .ask-left { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-yellow-d); white-space: nowrap; }
+    .ask-left-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--c-yellow-d); }
+    .ask-send { margin-left: auto; height: 40px; padding: 0 16px; gap: 6px; }
+    .ask-send .ico { width: 14px; height: 14px; }
+
+    /* ---------- 输入框 800×64（与首页 / aiintake 同构） ---------- */
+    .ask-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ask-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ask-add:hover { background: var(--surface-3); }
+    .ask-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .ask-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .ask-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .ask-tool {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ask-tool:hover { background: var(--surface-3); color: var(--ink); }
+    .ask-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .ask-sendbtn {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ask-sendbtn:hover { background: var(--accent-strong-2); }
+/* aiask · 响应式铺满：外框随视口，对话/提问卡列 800→宽屏 1040 居中，矮窗口压缩卡片间距 */
+.ask { width: 100%; height: 100%; min-width: 0; }
+.ask-side { height: 100%; }
+.ask-main { height: 100%; min-height: 0; overflow: hidden; }
+.ask-body { flex: 1; min-height: 0; }
+.ask-head, .ask-thread, .ask-stat, .ask-card, .ask-composer { width: min(800px, 100%); }
+.ask-thread {
+  min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.ask-thread::-webkit-scrollbar { width: 6px; }
+.ask-thread::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.ask-thread > * { flex-shrink: 0; }
+
+@media (min-width: 1500px) {.ask-head, .ask-thread, .ask-stat, .ask-card, .ask-composer { width: min(1040px, 100%); }}
+
+@media (max-height: 820px) {.ask-top { margin-top: 10px; }
+  .ask-body { padding-bottom: 12px; }
+  .ask-head { margin-top: 8px; }
+  .ask-thread { padding-top: 8px; }
+  .ask-done, .ask-say { margin-top: 8px; }
+  .ask-stat { margin-top: 6px; }
+  .ask-card { margin-top: 8px; padding: 12px 16px; }
+  .ask-opts { margin-top: 10px; gap: 8px; }
+  .ask-opt { height: 54px; }
+  .ask-write { height: 44px; }
+  .ask-foot { margin-top: 10px; padding-top: 8px; }
+  .ask-send { height: 36px; }
+  .ask-composer { margin-top: 6px; height: 58px; }}
+
+/* ========== 交互补全状态（v16 interactive/aiask.js） ========== */
+.ask-opt.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink); }
+.ask-opt.v16-on .ask-radio { background: var(--accent-strong); }
+.ask-write.v16-on { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+.ask-left.v16-on .ask-left-dot { background: var(--c-yellow-d); }
+.ask-card.v16-closed { display: none; }
+.ask-tool.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+.ask-tool .v16-val { margin-left: 3px; font-weight: 800; color: var(--ink); }
+.ask-field.v16-edit { outline: none; }
+
+/* ========== 真实数据接入（v16 defs/aiask.ts） ========== */
+.ask [hidden] { display: none !important; }
+.ask-card:not([hidden]) { display: flex; flex-direction: column; max-height: 56vh; }
+.ask-card:not([hidden]) .ask-opts { overflow-y: auto; min-height: 0; padding-right: 2px; }
+.ask-grp-q {
+  font-size: 15px; line-height: 22px; font-weight: 800; color: var(--c-yellow-d);
+  padding: 2px 2px 0; overflow-wrap: anywhere;
+}
+.ask-grp-q:not(:first-child) { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+.ask-q { white-space: normal; overflow-wrap: anywhere; }
+.ask-done { max-width: 100%; white-space: normal; height: auto; min-height: 34px; padding: 5px 12px; }
+.ask-done span { min-width: 0; overflow-wrap: anywhere; }
+.ask-say { white-space: normal; height: auto; min-height: 46px; padding: 10px 16px; overflow-wrap: anywhere; }
+.ask-bubble { white-space: normal; max-width: 82%; overflow-wrap: anywhere; }
+.ask-opt { white-space: normal; height: auto; min-height: 62px; padding: 8px 14px; }
+.ask-opt-tx { flex-wrap: wrap; gap: 2px 0; min-width: 0; }
+.ask-opt-tx b { overflow-wrap: anywhere; }
+.ask-send:disabled, .ask-sendbtn:disabled { opacity: .5; cursor: default; }
+.ask-left.v16-on .ask-left-dot { background: var(--ok); }
+
+/* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
+@media (max-width: 1100px) {.ask-side { display: none; }
+  .ask-top { margin: 12px 16px 0; }
+  .ask-body { padding: 0 16px 14px; }
+  .ask-head, .ask-thread, .ask-card, .ask-stat, .ask-composer { width: min(800px, 100%); }}
+@media (max-width: 900px) {.ask-thread > * { max-width: 100%; }
+  .ask-head { flex-wrap: wrap; height: auto; row-gap: 6px; }}

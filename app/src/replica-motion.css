@@ -1,0 +1,183 @@
+/* ============================================================
+   replica-motion.css — v15 复刻的动效层
+   三条规矩：
+   1) 时长只用四档：90 / 160 / 240 / 320ms；
+   2) 缓动两种：--rm-ease 快出慢收（默认）/ --rm-eo 两头收（位移）；
+   3) 位移一律小（6–8px）。不要飞。
+   ============================================================ */
+
+:root {
+  --rm-t1: 90ms;
+  --rm-t2: 160ms;
+  --rm-t3: 240ms;
+  --rm-t4: 320ms;
+  --rm-ease: cubic-bezier(.22, .61, .36, 1);
+  --rm-eo: cubic-bezier(.4, 0, .2, 1);
+  --rm-back: cubic-bezier(.34, 1.3, .64, 1);
+}
+
+@keyframes rmRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rmFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rmGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes rmBarUp {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes rmNumIn {
+  from { opacity: 0; transform: translateY(6px) scale(.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rmPick {
+  0% { transform: scale(.96); }
+  60% { transform: scale(1.02); }
+  100% { transform: none; }
+}
+@keyframes rmGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 176, 32, .18); }
+}
+@keyframes rmSlideX {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------- 1 · 页面进场错峰
+   .rp-static.anim 自身的 screenIn 来自 replica-base.css；这里给「页内第一层」补错峰。 */
+.rp-static.anim { animation-duration: var(--rm-t4); animation-timing-function: var(--rm-eo); }
+.rp-static .page > * { animation: rmRise var(--rm-t4) var(--rm-ease) backwards; }
+.rp-static .page > *:nth-child(2) { animation-delay: 24ms; }
+.rp-static .page > *:nth-child(3) { animation-delay: 48ms; }
+.rp-static .page > *:nth-child(4) { animation-delay: 72ms; }
+.rp-static .page > *:nth-child(5) { animation-delay: 96ms; }
+.rp-static .page > *:nth-child(6) { animation-delay: 120ms; }
+.rp-static .page > *:nth-child(n+7) { animation-delay: 144ms; }
+
+/* 卡片网格的孩子一层——最多错到第 7 个，再晚就像卡住了 */
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > * {
+  animation: rmRise var(--rm-t3) var(--rm-ease) backwards;
+}
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > *:nth-child(2) { animation-delay: 24ms; }
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > *:nth-child(3) { animation-delay: 48ms; }
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > *:nth-child(4) { animation-delay: 72ms; }
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > *:nth-child(5) { animation-delay: 96ms; }
+.rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > *:nth-child(n+6) { animation-delay: 120ms; }
+
+/* 顶栏面包屑切换时轻淡入 */
+.rp-crumb b { animation: rmFade var(--rm-t3) var(--rm-ease); }
+
+/* ---------------------------------------------------------- 2 · 悬停 / 按压反馈 */
+.rp-static a.card,
+.rp-static a.tile,
+.rp-static .ov-tile,
+.rp-static .mp-card,
+.rp-static .gd-step,
+.rp-static .ov-ask {
+  transition: transform var(--rm-t3) var(--rm-ease), box-shadow var(--rm-t3) var(--rm-ease);
+}
+.rp-static a.card:hover,
+.rp-static a.tile:hover,
+.rp-static .ov-tile:hover,
+.rp-static .mp-card:hover,
+.rp-static .gd-step:hover,
+.rp-static .ov-ask:hover { transform: translateY(-3px); }
+.rp-static a.card:active,
+.rp-static a.tile:active,
+.rp-static .ov-tile:active,
+.rp-static .mp-card:active,
+.rp-static .gd-step:active,
+.rp-static .ov-ask:active { transform: translateY(-1px) scale(.996); }
+
+.rp-static .btn,
+.rp-static .tab,
+.rp-static .chip {
+  transition: transform var(--rm-t2) var(--rm-ease), box-shadow var(--rm-t2) var(--rm-ease),
+    background-color var(--rm-t2) var(--rm-ease), color var(--rm-t2) var(--rm-ease);
+}
+.rp-static .btn:active { transform: scale(.96); }
+.rp-static .tab:active { transform: scale(.97); }
+.rp-static a { transition: color var(--rm-t2) var(--rm-ease), background-color var(--rm-t2) var(--rm-ease); }
+
+/* 键盘焦点——看得见，自带动效式的即时反馈 */
+.rp-static :is(a, button, input, textarea):focus-visible,
+.rp-side button:focus-visible { outline: 2px solid var(--rp-ink, #191919); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------------------------------------------------------- 3 · 数据动效 */
+/* 横向进度条：直接从 0 长到自己的 inline width */
+.rp-static i[style*="width"] { transform-origin: left center; animation: rmGrow .72s var(--rm-eo) .16s backwards; }
+
+/* 总览 7 根柱 */
+.rp-static .ov-bars i { transform-origin: bottom center; animation: rmBarUp .6s var(--rm-eo) backwards; }
+.rp-static .ov-bars i:nth-child(1) { animation-delay: 40ms; }
+.rp-static .ov-bars i:nth-child(2) { animation-delay: 70ms; }
+.rp-static .ov-bars i:nth-child(3) { animation-delay: 100ms; }
+.rp-static .ov-bars i:nth-child(4) { animation-delay: 130ms; }
+.rp-static .ov-bars i:nth-child(5) { animation-delay: 160ms; }
+.rp-static .ov-bars i:nth-child(6) { animation-delay: 190ms; }
+.rp-static .ov-bars i:nth-child(7) { animation-delay: 220ms; }
+
+/* stats 的近 7 天柱状图（SVG rect） */
+.rp-static .st-chart rect { transform-box: fill-box; transform-origin: center bottom; animation: rmBarUp .6s var(--rm-eo) backwards; }
+.rp-static .st-chart rect:nth-of-type(1) { animation-delay: 40ms; }
+.rp-static .st-chart rect:nth-of-type(2) { animation-delay: 70ms; }
+.rp-static .st-chart rect:nth-of-type(3) { animation-delay: 100ms; }
+.rp-static .st-chart rect:nth-of-type(4) { animation-delay: 130ms; }
+.rp-static .st-chart rect:nth-of-type(5) { animation-delay: 160ms; }
+.rp-static .st-chart rect:nth-of-type(6) { animation-delay: 190ms; }
+.rp-static .st-chart rect:nth-of-type(7) { animation-delay: 220ms; }
+
+/* 大数字入场（数字滚动由 ReplicaShell 的 effect 做） */
+.rp-static .stat-num,
+.rp-static .ov-big,
+.rp-static .hl-kpi-n,
+.rp-static .st-lead-num { animation: rmNumIn .5s var(--rm-back) backwards; }
+
+/* 光环记忆场的点：呼吸 */
+.rp-static .hl-dot, .rp-static .hl-kdot { animation: rmGlow 2.6s ease-in-out infinite; }
+
+/* ---------------------------------------------------------- 4 · 侧栏 / 顶栏 */
+.rp-side .rp-item { transition: background-color var(--rm-t2) var(--rm-ease), color var(--rm-t2) var(--rm-ease), transform var(--rm-t2) var(--rm-ease); }
+.rp-side .rp-item:hover { transform: translateX(3px); }
+.rp-side .rp-item.on { animation: rmPick .28s var(--rm-back); }
+.rp-side .rp-ai { transition: transform var(--rm-t3) var(--rm-ease), box-shadow var(--rm-t3) var(--rm-ease); }
+.rp-side .rp-ai:hover { transform: translateY(-2px); }
+.rp-side .rp-ws, .rp-side .rp-foot-links button, .rp-top .rp-brand { transition: background-color var(--rm-t2), color var(--rm-t2); }
+.rp-top .rp-ai-top, .rp-top .rp-search, .rp-top .rp-avatar { transition: transform var(--rm-t2) var(--rm-ease), box-shadow var(--rm-t2) var(--rm-ease); }
+.rp-top .rp-ai-top:hover, .rp-top .rp-search:hover, .rp-top .rp-avatar:hover { transform: translateY(-1px); }
+.rp-top .rp-ai-top:active, .rp-top .rp-search:active, .rp-top .rp-avatar:active { transform: scale(.96); }
+
+/* ---------------------------------------------------------- 5 · 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  .rp-root *, .rp-root *::before, .rp-root *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .rp-viewport { scroll-behavior: auto; }
+}
+
+/* ---------------------------------------------------------- 6 · 操作反馈 toast */
+#rp-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);opacity:0;
+  background:#191919;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;
+  pointer-events:none;z-index:99999;box-shadow:0 12px 28px -10px rgba(0,0,0,.45);
+  transition:opacity var(--rm-t2) var(--rm-ease),transform var(--rm-t2) var(--rm-eo);white-space:nowrap}
+#rp-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 总览底部问句轮播（每 4.2s 换一句，带轻微上浮） */
+@keyframes rpAskIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.rp-static .ov-ask-text { display: inline-block; animation: rpAskIn .3s var(--rm-ease) both; }

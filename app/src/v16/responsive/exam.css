@@ -1,0 +1,135 @@
+/* exam · 响应式铺满：统计条/卷单/AI 组卷条均铺满宽，卷单吃满剩余高度，6 行卷卡弹性分配 */
+.page-head { height: 36px; }
+
+.xm-stats { width: 100% !important; height: 38px; flex: none; }
+.xm-body {
+  margin-top: 10px;
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+.xm-sheet {
+  margin-top: 0;
+  width: auto !important;
+  height: auto !important;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 14px;
+  overflow: hidden;
+}
+.xm-side { width: 300px; height: auto; min-height: 0; }
+.xm-sh { height: 28px; margin-bottom: 8px; }
+.xm-rows { min-height: 0; gap: 6px; overflow-y: auto; overflow-x: hidden; }
+.xm-row { flex: 1 1 0; height: auto !important; min-height: 56px !important; }
+.xm-id { min-width: 0; }
+.xm-mk {
+  margin-top: 10px;
+  width: 100% !important;
+  height: 56px;
+  flex: none;
+  padding: 0 12px;
+  gap: clamp(8px, 1vw, 10px);
+}
+.xm-subj { height: 34px; }
+.xm-seg { height: 36px; }
+.xm-gen { height: 40px; }
+
+/* 1440×900：卷名给足宽度不截断；题量/最佳/状态/按钮列收紧，整体不横向溢出 */
+.xm-sh, .xm-row {
+  grid-template-columns: minmax(0, 1fr) 68px 130px 126px 104px;
+  column-gap: 10px;
+}
+.xm-go { width: 100%; min-width: 0; }
+.xm-track { width: 84px; }
+.xm-subj { min-width: 0; max-width: clamp(120px, 18vw, 260px); }
+.xm-subj b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 考场交互新状态：题量 chip / 组卷行切选 / 本屏轻提示 */
+.xm-seg-p, .xm-row { cursor: pointer; }
+.xm-row.is-gen { box-shadow: inset 0 0 0 2px var(--accent-strong), var(--sh-candy); }
+.xm-row.on.is-gen { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+.v16-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80;
+  max-width: min(560px, calc(100vw - 48px)); padding: 10px 16px;
+  border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: var(--sh-btn);
+  font-size: 13px; line-height: 18px; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+
+/* 矮窗口压缩侧栏导航（壳共用，避免 16 项导航撑出 900 画布高度） */
+@media (max-height: 800px) {
+  .side { padding: 10px 12px 8px; }
+  .side-brand { height: 36px; }
+  .side-ws, .side-ai { margin-top: 8px; height: 40px; }
+  .side-nav { margin-top: 10px; gap: 2px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+}
+
+/* 壳网格单行锁死视口高，避免内容把隐式行撑高 */
+.shell { grid-template-rows: minmax(0, 1fr) !important; }
+
+/* ---------- 窄窗 / 半屏（≤1100）：卷单不再被压成定高容器（避免与 AI 组卷条/右栏卡片重叠），随页面自然滚动 ---------- */
+@media (max-width: 1100px) {
+  .mv-layer[data-mv-file="exam.html"] .xm-body { flex: none !important; height: auto !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-sheet { flex: none !important; height: auto !important; min-height: 0; overflow: visible; }
+  .mv-layer[data-mv-file="exam.html"] .xm-rows { flex: none !important; overflow: visible; }
+  .mv-layer[data-mv-file="exam.html"] .xm-row { flex: none !important; min-height: 64px !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-side { flex: none !important; height: auto !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-side > .xm-sc { flex: none !important; min-height: 0; }
+  .mv-layer[data-mv-file="exam.html"] .xm-mk { margin-top: 10px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-id { overflow: hidden; }
+  .mv-layer[data-mv-file="exam.html"] .xm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* 更窄（≤900）：年份字号与行内列宽收紧，保证卷名/题量/状态/按钮互不叠字 */
+@media (max-width: 900px) {
+  .mv-layer[data-mv-file="exam.html"] .xm-sh,
+  .mv-layer[data-mv-file="exam.html"] .xm-row {
+    grid-template-columns: minmax(0, 1fr) 44px 76px 84px 78px !important;
+    column-gap: 6px;
+    padding-left: 8px; padding-right: 8px;
+  }
+  .mv-layer[data-mv-file="exam.html"] .xm-year { font-size: 22px; line-height: 28px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-yr { font-size: 12px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-name { font-size: 13px; line-height: 18px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-qty { font-size: 11px; white-space: nowrap; }
+  .mv-layer[data-mv-file="exam.html"] .xm-go { padding: 0 8px; font-size: 12px; min-width: 0; justify-content: center; }
+  .mv-layer[data-mv-file="exam.html"] .xm-st-p { font-size: 12px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-st-sub { font-size: 11px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-score b { font-size: 20px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-sh-k { font-size: 11px; }
+}
+
+@media (max-width: 900px) {
+  .mv-layer[data-mv-file="exam.html"] .xm-go { width: 100%; min-width: 0; padding: 0 6px; justify-content: center; gap: 4px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-go .ico { width: 11px; height: 11px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-track { width: 100% !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-best { min-width: 0; }
+}
+
+/* ---------- 真实数据接入补充：空卷占位 / 趋势空态 / 组卷忙碌态 ---------- */
+.xm-row.xm-empty {
+  flex: 0 0 auto; min-height: 72px !important;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--surface-2);
+  font-size: 14px; font-weight: 700; color: var(--ink-2);
+  cursor: default;
+}
+.xm-row.xm-empty:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.xm-weak-row.xm-empty { display: flex; font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: normal; }
+.xm-trend-empty { margin: 10px 2px 0; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-3); }
+.xm-trend-holder { display: flex; flex: 1; min-height: 0; }
+.xm-ai-mark-ic { display: inline-flex; align-items: center; }
+.xm-go-ico { display: inline-flex; align-items: center; }
+.xm-gen.is-busy { opacity: .55; pointer-events: none; }
+.xm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

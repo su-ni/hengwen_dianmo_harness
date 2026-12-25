@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 画布</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* canvas · 有壳：页头 36 + 顶条 44 + 概览 58 + 主对象 画布库板（图库按需切换） */
+    .page-head { height: 36px; margin-bottom: 10px; }
+    .page-head .ph-meta { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    [hidden] { display: none !important; }
+
+    /* ============================================================
+       顶条 44：画布 / 图库 分段 tab + 范围 / 排序 + 搜索 + 继续编辑 + 新建画布
+       ============================================================ */
+    .cv-bar { position: relative; width: 100%; min-width: 0; height: 44px; flex: none; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+    .cv-tabs {
+      height: 44px; flex: none;
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .cv-tab {
+      height: 36px; padding: 0 13px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 20px; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .cv-tab:hover { background: var(--surface-3); color: var(--ink); }
+    .cv-tab b {
+      min-width: 20px; height: 20px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .cv-tab:hover b { box-shadow: inset 0 0 0 1px var(--line-2); }
+    .cv-tab.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--accent); }
+    .cv-tab.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .cv-tab.on b { background: var(--accent-soft); box-shadow: none; color: var(--ink); }
+
+    .cv-grps { flex: none; display: flex; align-items: center; gap: 8px; }
+    .cv-grp {
+      height: 34px; padding: 2px 2px 2px 10px;
+      display: inline-flex; align-items: center; gap: 2px;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .cv-grp-k {
+      margin-right: 4px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cv-pick {
+      height: 28px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: 8px;
+      font-size: 14px; line-height: 1; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .cv-pick:hover { color: var(--ink); background: var(--hover); }
+    .cv-pick.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: var(--sh-btn-sm); }
+    .cv-pick.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+
+    /* 顶条右侧：搜索画布 + 继续编辑（最近一张）+ 新建画布（模板菜单触发器） */
+    /* 学科筛选：紧凑触发钮 + 弹出菜单（不随真实学科长标题撑宽顶条） */
+    .cv-subj-sel {
+      position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none;
+      max-width: min(232px, 100%); height: 34px; padding: 0 7px 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .cv-subj-sel:focus-within { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .cv-subj-sel label { flex: none; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; }
+    .cv-subject {
+      display: inline-flex; align-items: center; gap: 4px;
+      min-width: 0; max-width: 182px; height: 30px; padding: 0 2px;
+      border: 0; border-radius: 7px; outline: 0; background: transparent; cursor: pointer;
+      font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--ink);
+      text-align: left;
+    }
+    .cv-subject:hover { color: var(--accent-strong-2); }
+    .cv-subject:focus-visible { box-shadow: var(--focus-ring); }
+    .cv-subj-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cv-subj-caret { width: 12px; height: 12px; flex: none; color: var(--ink-3); pointer-events: none; transition: transform 160ms var(--mv-ease-out); }
+    .cv-subj-sel.is-open { box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-btn-sm); }
+    .cv-subj-sel.is-open .cv-subj-caret { transform: rotate(180deg); color: var(--ink); }
+    .cv-subj-pop {
+      position: absolute; z-index: 75; top: calc(100% + 6px); left: 0;
+      width: 296px; max-width: calc(100vw - 32px); max-height: 328px;
+      overflow-y: auto; padding: 6px;
+      display: flex; flex-direction: column; gap: 2px;
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink), var(--sh-3);
+    }
+    .cv-subj-pop-h {
+      padding: 5px 8px 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cv-subj-item {
+      width: 100%; min-height: 34px; padding: 6px 8px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      border-radius: 9px;
+      font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2);
+      text-align: left;
+    }
+    .cv-subj-item:hover, .cv-subj-item:focus-visible { background: var(--surface-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+    .cv-subj-item.on {
+      background: var(--accent-soft); color: var(--accent-soft-ink); font-weight: 800;
+      box-shadow: inset 0 0 0 1px var(--line-ink);
+    }
+    .cv-subj-item-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cv-subj-item .ico { width: 13px; height: 13px; flex: none; color: var(--line-ink); }
+    .cv-bar-r { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cv-search {
+      height: 36px; width: 208px; flex: 0 1 208px; min-width: 120px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 7px 0 11px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-3);
+      transition: box-shadow calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft);
+    }
+    .cv-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink-2); }
+    .cv-search .ico { width: 14px; height: 14px; flex: none; }
+    .cv-search input {
+      flex: 1; min-width: 0; height: 30px;
+      border: 0; outline: none; background: transparent;
+      font-family: var(--sans); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink);
+    }
+    .cv-search input::placeholder { color: var(--ink-3); opacity: 1; font-weight: 600; }
+    .cv-search-x {
+      width: 22px; height: 22px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      color: var(--ink-3);
+    }
+    .cv-search-x:hover { background: var(--surface-3); color: var(--ink); }
+    .cv-search-x .ico { width: 10px; height: 10px; }
+
+    .cv-continue { height: 40px; padding: 0 11px 0 10px; gap: 5px; flex: none; min-width: 0; font-size: 13px; border-radius: var(--r-ctl); }
+    .cv-continue .ico { width: 14px; height: 14px; color: var(--accent-strong); }
+    .cv-continue em {
+      font-style: normal; font-weight: 800; color: var(--ink);
+      max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cv-continue em::before { content: "·"; margin-right: 4px; color: var(--ink-3); font-weight: 700; }
+    .cv-new { height: 40px; padding: 0 11px 0 12px; gap: 6px; flex: none; }
+    .cv-new .ico { width: 14px; height: 14px; }
+    .cv-new .cv-caret { width: 11px; height: 11px; opacity: .85; }
+
+    /* 模板菜单（JS 生成 .v16-pop.cv-tpl-pop，micro.js 负责从触发角展开与按压） */
+    .cv-tpl-pop {
+      position: absolute; top: 50px; right: 0; z-index: 70;
+      width: 264px; padding: 6px;
+      display: flex; flex-direction: column; gap: 2px;
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink), var(--sh-3);
+    }
+    .cv-tpl-h {
+      padding: 5px 8px 6px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cv-tpl-hint { color: var(--ink-3); opacity: .82; }
+    .cv-tpl-item {
+      width: 100%; height: 46px; padding: 0 8px;
+      display: flex; align-items: center; gap: 9px;
+      border-radius: 10px;
+      text-align: left;
+    }
+    .cv-tpl-item:hover, .cv-tpl-item:focus-visible { background: var(--surface-3); }
+    .cv-tpl-ico {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .cv-tpl-ico .ico { width: 15px; height: 15px; }
+    .cv-tpl-item[data-tpl="blank"] .cv-tpl-ico { background: var(--c-violet-1); color: var(--c-violet-d); }
+    .cv-tpl-item[data-tpl="note"] .cv-tpl-ico { background: var(--c-blue-1); color: var(--c-blue-d); }
+    .cv-tpl-item[data-tpl="wrong"] .cv-tpl-ico { background: var(--c-pink-1); color: var(--c-pink-d); }
+    .cv-tpl-item[data-tpl="review"] .cv-tpl-ico { background: var(--c-yellow-1); color: var(--c-yellow-d); }
+    .cv-tpl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .cv-tpl-tx b { font-size: 14px; line-height: 18px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cv-tpl-tx em { font-style: normal; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cv-tpl-go { width: 12px; height: 12px; flex: none; color: var(--ink-3); }
+    .cv-tpl-item:hover .cv-tpl-go { color: var(--ink); }
+
+    /* 图库 tab 激活时，画布专用的筛选 / 搜索 / 继续编辑让位给图库自己的筛选；
+       顶条只留 tab + 新建，窄窗也保持单行 */
+    .cv-bar.is-gal { flex-wrap: nowrap; height: 44px; min-height: 44px; row-gap: 0; }
+    .cv-bar.is-gal .cv-bar-r { flex: none; margin-left: auto; justify-content: flex-end; }
+    .cv-bar.is-gal .cv-grps,
+    .cv-bar.is-gal .cv-subj-sel,
+    .cv-bar.is-gal .cv-search,
+    .cv-bar.is-gal .cv-continue { display: none; }
+
+    /* ============================================================
+       概览 58：四块统计（全部从画布卡 DOM 数据实时汇总，随删除/新增刷新）
+       ============================================================ */
+    .cv-stats {
+      width: 100%; height: 58px; flex: none;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cv-stat {
+      min-width: 0; height: 58px; padding: 7px 11px;
+      display: flex; align-items: center; gap: 9px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .cv-stat-ico {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--c-blue-d);
+    }
+    .cv-stat-ico .ico { width: 16px; height: 16px; }
+    .cv-stat-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .cv-stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; height: 16px; }
+    .cv-stat-k {
+      flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-2); white-space: nowrap;
+    }
+    .cv-stat-sub {
+      min-width: 0;
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right;
+    }
+    .cv-stat-v { display: flex; align-items: baseline; gap: 4px; min-width: 0; height: 22px; }
+    .cv-stat-v b {
+      font-size: 20px; line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-stat-v em {
+      flex: none; font-style: normal;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .cv-stat-b { background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2)); }
+    .cv-stat-b .cv-stat-ico { color: var(--c-violet-d); }
+    .cv-stat-c { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); }
+    .cv-stat-c .cv-stat-ico { color: var(--c-yellow-d); }
+    .cv-stat-d { background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2)); }
+    .cv-stat-d .cv-stat-ico { color: var(--c-green-d); }
+
+    /* ============================================================
+       主对象：画布库板（奶白 + 2px 墨线 + 右下切角 + 4px 硬投影）
+       默认只显示画布库：科目抬头 56 + 讲次 28 + 三列画布卡
+       ============================================================ */
+    .cv-board {
+      width: 100%; flex: 1; min-width: 0; min-height: 0;
+      padding: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+      display: flex; flex-direction: column;
+    }
+
+    /* ---------- 科目抬头 56：课堂蓝糖果面 ---------- */
+    .cv-subj {
+      height: 56px; flex: none;
+      padding: 0 14px;
+      display: flex; align-items: center; gap: 12px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .cv-subj-ico {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--c-blue-d);
+    }
+    .cv-subj-ico .ico { width: 18px; height: 18px; }
+    .cv-subj { min-width: 0; }
+    .cv-subj-name {
+      flex: 0 1 auto; min-width: 0;
+      font-size: var(--fs-lg); line-height: 28px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--c-blue-d);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-subj-tags { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+    .cv-subj-tag {
+      height: 22px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-blue-d); white-space: nowrap;
+    }
+    .cv-subj-n {
+      margin-left: auto; flex: none;
+      font-size: 14px; line-height: 20px; font-weight: 800; color: var(--c-blue-d); white-space: nowrap;
+    }
+    .cv-subj-add {
+      height: 30px; padding: 0 10px 0 8px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 13px; line-height: 1; font-weight: 800; color: var(--ink); white-space: nowrap;
+    }
+    .cv-subj-add:hover { background: var(--surface-3); }
+    .cv-subj-add .ico { width: 12px; height: 12px; color: var(--accent); }
+
+    /* ---------- 讲次小节 28 ---------- */
+    .cv-les { margin-top: 10px; height: 28px; flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cv-les-t {
+      flex: 0 1 auto; min-width: 0;
+      font-size: 18px; line-height: 26px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-les-n {
+      height: 22px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cv-les-go { margin-left: auto; flex: none; }
+    .cv-les-go .ico { width: 12px; height: 12px; }
+
+    /* ---------- 画布卡网格：三列铺满画布板，行高按内容，剩余空间不把卡片拉成巨高 ---------- */
+    .cv-cards {
+      margin: 8px -4px -4px 0; flex: 1; min-height: 0;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: max-content; align-content: start; gap: 10px;
+      overflow-y: auto; overflow-x: hidden;
+      padding: 0 4px 4px 0;
+      scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+    }
+    .cv-cards::-webkit-scrollbar { width: 6px; height: 6px; }
+    .cv-cards::-webkit-scrollbar-track { background: transparent; }
+    .cv-cards::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+    .cv-cards::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+    .cv-card {
+      position: relative;
+      min-width: 0;
+      padding: 8px;
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      border-radius: 14px 14px 6px 14px;
+      box-shadow: var(--sh-btn-sm);
+      display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+      overflow: hidden;
+      transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+        background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+    }
+    .cv-card:hover { background: var(--surface); box-shadow: 3px 3px 0 var(--line-ink); }
+    .cv-card.is-recent { box-shadow: 2px 2px 0 var(--accent-strong); }
+    .cv-card.is-recent:hover { box-shadow: 3px 3px 0 var(--accent-strong); }
+    .cv-card.is-sel {
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 3px var(--accent), 2px 2px 0 var(--line-ink);
+    }
+    .cv-card.is-sel:hover {
+      box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 3px var(--accent), 3px 3px 0 var(--line-ink);
+    }
+    .cv-open { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+    .cv-open:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+
+    /* 缩略图：画布紫糖果面 + 真实导图（SVG 节点与连线随卡宽等比缩放） */
+    .cv-thumb {
+      position: relative; width: 100%; aspect-ratio: 360 / 156; flex: none;
+      border-radius: 10px;
+      overflow: hidden;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+      transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+    }
+    .cv-card:hover .cv-thumb { box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-candy); }
+    .cv-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cv-map text { font-family: var(--sans); }
+    .cv-thumb::before {
+      content: ""; position: absolute; inset: 0;
+      background-image: var(--dot);
+      background-size: 14px 14px;
+      pointer-events: none;
+    }
+    /* 卡片信息区 */
+    .cv-body { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2px; }
+    .cv-trow { height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    .cv-title {
+      flex: 1; min-width: 0;
+      font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-del {
+      position: relative; z-index: 2;
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-3);
+      transition: background-color calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft),
+        box-shadow calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft),
+        color calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft);
+    }
+    .cv-del:hover { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--danger); color: var(--danger-text); }
+    .cv-del .ico { width: 13px; height: 13px; }
+    .cv-meta {
+      margin-top: 2px; height: 16px; min-width: 0;
+      display: flex; align-items: center; gap: 4px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .cv-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cv-meta-n { flex: none; color: var(--ink-2); }
+    .cv-meta-t { min-width: 0; color: var(--ink-3); }
+    .cv-meta i { flex: none; font-style: normal; color: var(--line-2); }
+    .cv-tags { margin-top: 4px; height: 22px; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+    .cv-tag {
+      height: 22px; padding: 0 7px; flex: none; max-width: 100%;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 6px;
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-tag-src { background: var(--c-violet-1); color: var(--c-violet-d); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .cv-tag-les { background: var(--surface-3); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+    .cv-tag-recent { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); font-weight: 800; }
+    .cv-tag-recent i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent-strong); }
+    .cv-go {
+      margin-left: auto; width: 14px; height: 14px; flex: none; color: var(--ink-3);
+      transition: transform calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out),
+        color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+    }
+    .cv-card:hover .cv-go { color: var(--accent-strong); transform: translateX(2px); }
+    .cv-card.is-sel .cv-go { color: var(--accent-strong); }
+
+    /* 空态（搜索 0 结果 / 画布删空） */
+    .cv-empty {
+      grid-column: 1 / -1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      min-height: 140px; padding: 18px;
+      text-align: center;
+      font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink-2);
+    }
+    .cv-empty-ico {
+      width: 40px; height: 40px; margin-bottom: 4px;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 5px 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink-2);
+    }
+    .cv-empty-ico .ico { width: 18px; height: 18px; }
+    .cv-empty-t { font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); }
+    .cv-empty-s { max-width: 460px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink-3); white-space: normal; }
+    .cv-empty-acts { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
+    .cv-empty-acts .btn { height: 34px; padding: 0 13px; font-size: 13px; }
+
+    /* ---------- 图库面板（按需切换显示）：头 34 + 图库墙 ---------- */
+    .cv-gallery {
+      width: 100%; flex: 1; min-height: 0;
+      padding: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+      display: flex; flex-direction: column;
+    }
+    .cv-gal-h { height: 34px; flex: none; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .cv-gal-t {
+      font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .cv-gal-n {
+      height: 22px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap;
+    }
+    .cv-chips { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+    .cv-chip {
+      height: 30px; padding: 0 11px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 13px; line-height: 1; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+    }
+    .cv-chip:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .cv-chip.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 700; box-shadow: var(--sh-btn-sm); }
+    .cv-chip.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+
+    .cv-find {
+      margin-left: auto;
+      height: 30px; width: 216px; padding: 0 11px;
+      display: flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-3);
+    }
+    .cv-find:focus-within { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .cv-find .ico { width: 14px; height: 14px; flex: none; }
+    .cv-find input {
+      flex: 1; min-width: 0; height: 26px;
+      border: 0; outline: none; background: transparent;
+      font-family: var(--sans); font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink);
+    }
+    .cv-find input::placeholder { color: var(--ink-3); opacity: 1; font-weight: 600; }
+
+    .cv-wall {
+      margin-top: 10px; flex: 1; min-height: 0;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-auto-rows: 184px;
+      column-gap: 12px; row-gap: 12px;
+      overflow-y: auto; overflow-x: hidden;
+      align-content: start;
+      padding: 0 4px 4px 0; margin-right: -4px; margin-bottom: -4px;
+      scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+    }
+    .cv-wall::-webkit-scrollbar { width: 6px; height: 6px; }
+    .cv-wall::-webkit-scrollbar-track { background: transparent; }
+    .cv-wall::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+    .cv-wall::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+    .cv-gcard {
+      position: relative;
+      height: 100%; min-width: 0;
+      padding: 6px 6px 0;
+      background: var(--surface-2);
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+      transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+    }
+    .cv-gcard:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+    .cv-gopen { position: absolute; inset: 0; z-index: 1; border-radius: 12px; }
+    .cv-gopen:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+    .cv-gthumb {
+      position: relative; flex: 1; min-height: 120px;
+      border-radius: 8px; overflow: hidden;
+    }
+    .cv-gthumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .cv-gt-dark { background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 52%, var(--p-3) 100%); }
+    .cv-gt-violet { background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2)); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .cv-gt-yellow { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .cv-gt-slate { background: linear-gradient(160deg, var(--c-slate-1), var(--c-slate-2)); box-shadow: inset 0 0 0 1px var(--c-line); }
+
+    .cv-gtime {
+      position: absolute; right: 4px; bottom: 4px;
+      height: 18px; padding: 0 5px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--p-bar);
+      font-family: var(--mono); font-size: 12px; line-height: 14px; font-weight: 700;
+      letter-spacing: .02em; color: var(--p-ink); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cv-gt-violet .cv-gtime, .cv-gt-yellow .cv-gtime, .cv-gt-slate .cv-gtime {
+      background: var(--surface); color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .cv-gdel {
+      position: absolute; z-index: 3; top: 10px; right: 10px;
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-2);
+    }
+    .cv-gdel:hover { color: var(--danger-text); box-shadow: inset 0 0 0 1.5px var(--danger); }
+    .cv-gdel .ico { width: 12px; height: 12px; }
+    .cv-gt-title {
+      margin-top: 4px; height: 16px;
+      font-size: 13px; line-height: 16px; font-weight: 700; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cv-gm {
+      height: 16px;
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .01em;
+      color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 图库缩略图内的图形 */
+    .cv-ax { stroke: var(--p-axis); stroke-width: 1.2; stroke-linecap: round; }
+    .cv-fill { fill: var(--p-rect); stroke: var(--p-rect-line); stroke-width: 1; }
+    .cv-cur { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cv-dot { fill: var(--accent); stroke: var(--p-ink); stroke-width: 1.4; }
+    .cv-line { fill: none; stroke: var(--p-rect-line); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    .cv-tl { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; opacity: .45; }
+    .cv-tn { fill: var(--surface-2); stroke: var(--line-ink); stroke-width: 1; }
+    .cv-tr { fill: var(--line-ink); }
+    .cv-pn { fill: var(--surface-2); stroke: var(--line-ink); stroke-width: 1; }
+    .cv-pl { stroke: var(--ink-3); stroke-width: 1.4; stroke-linecap: round; opacity: .6; }
+    .cv-pc { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
+    .cv-doc { fill: var(--surface-2); stroke: var(--line-ink); stroke-width: 1; }
+    .cv-dl { stroke: var(--ink-3); stroke-width: 1.4; stroke-linecap: round; opacity: .6; }
+  </style>
+</head>
+<body data-face="canvas" data-crumb="课堂" data-leaf="画布">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="classroom.html">课堂</a><i>/</i><b>画布</b></div>
+          <div class="ph-meta">2026-12-17 周四 · 高等数学 · <span data-cv-ph-canvas>6</span> 张画布 · 图库 <span data-cv-ph-gal>42</span> 张</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="classroom.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回课堂</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 顶条 44：画布 / 图库 tab + 范围 / 排序 + 搜索 + 继续编辑 + 新建画布（模板菜单） -->
+      <div class="cv-bar">
+        <nav class="cv-tabs" aria-label="画布库视图">
+          <a class="cv-tab on" href="canvas.html" aria-current="page"><span>画布</span><b>6</b></a>
+          <a class="cv-tab" href="canvas.html#gallery"><span>图库</span><b>42</b></a>
+        </nav>
+        <div class="cv-subj-sel">
+          <label id="cv-subject-label" for="cv-subject">学科</label>
+          <button id="cv-subject" class="cv-subject" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="按学科筛选画布，当前：全部学科" title="按学科筛选画布 · 全部学科">
+            <span class="cv-subj-val">全部学科</span>
+            <svg class="ico cv-subj-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="cv-bar-r">
+          <label class="cv-search">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+            <input type="text" placeholder="搜标题 / 讲次 / 标签…" aria-label="搜索画布" autocomplete="off" spellcheck="false">
+            <button class="cv-search-x" type="button" aria-label="清除搜索" hidden>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </label>
+          <button class="btn btn-primary cv-new" type="button" aria-haspopup="menu" aria-expanded="false" data-cv-tpl>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>新建画布</span>
+            <svg class="ico cv-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主对象：画布库板 -->
+      <section class="cv-board" aria-label="画布库">
+        <!-- 科目抬头 56 -->
+        <div class="cv-subj">
+          <span class="cv-subj-ico" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+          </span>
+          <span class="cv-subj-name">高等数学</span>
+          <span class="cv-subj-tags">
+            <span class="cv-subj-tag">专升本</span>
+            <span class="cv-subj-tag">28 讲</span>
+          </span>
+          <span class="cv-subj-n">6 张画布</span>
+          <button class="cv-subj-add" type="button" aria-haspopup="menu" aria-expanded="false" data-cv-tpl>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>新建</span>
+          </button>
+        </div>
+
+        <!-- 讲次小节 28 -->
+        <div class="cv-les">
+          <h2 class="cv-les-t">第 4 讲 · 定积分</h2>
+          <span class="cv-les-n" aria-live="polite">6 张</span>
+          <a class="link-strong cv-les-go" href="classroom.html">
+            <span>课堂 32:10</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <!-- 画布卡 × 3：缩略图（导图）+ 标题 + 节点数 · 多久前 + 来源 + 挂 1 讲 + 删除 -->
+        <div class="cv-cards">
+          <!-- 1 · 定积分 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：定积分"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 112 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 64 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 86 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 86 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 264 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 284 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 284 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 294 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="104" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="60.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">几何意义 · 面积</text>
+                <rect x="8" y="42" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="36.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">可加性</text>
+                <rect x="8" y="80" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="47.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">保号性与估值</text>
+                <rect x="8" y="118" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="47.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">变限积分求导</text>
+                <rect x="264" y="4" width="88" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="308.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">牛顿-莱布尼茨</text>
+                <rect x="284" y="42" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">换元积分法</text>
+                <rect x="284" y="80" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">分部积分法</text>
+                <rect x="294" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">反常积分</text>
+                <rect x="148.0" y="64" width="64" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">定积分</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">定积分</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：定积分">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">3 小时前编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+
+          <!-- 2 · 换元积分法 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：换元积分法"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 112 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 112 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 76 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 66 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 296 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 274 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 296 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 284 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="104" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="60.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">令 u = 2x + 1</text>
+                <rect x="8" y="42" width="104" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="60.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">du = 2 dx</text>
+                <rect x="8" y="80" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">换元必换限</text>
+                <rect x="8" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="37.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">三角代换</text>
+                <rect x="296" y="4" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="324.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">凑微分</text>
+                <rect x="274" y="42" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="313.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">无理根式代换</text>
+                <rect x="296" y="80" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="324.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">倒代换</text>
+                <rect x="284" y="118" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">回代原变量</text>
+                <rect x="141.0" y="64" width="78" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">换元积分法</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">换元积分法</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：换元积分法">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">2 小时前编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+
+          <!-- 3 · 分部积分法 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：分部积分法"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 76 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 96 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 86 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 66 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 240 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 284 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 296 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 294 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">反对幂指三</text>
+                <rect x="8" y="42" width="88" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="52.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">选 u 的顺序</text>
+                <rect x="8" y="80" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="47.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">v 容易积分</text>
+                <rect x="8" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="37.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">循环分部</text>
+                <rect x="240" y="4" width="112" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="296.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">∫ u dv = uv − ∫ v du</text>
+                <rect x="284" y="42" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">定积分分部</text>
+                <rect x="296" y="80" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="324.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">表格法</text>
+                <rect x="294" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">常见凑法</text>
+                <rect x="141.0" y="64" width="78" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">分部积分法</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">分部积分法</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：分部积分法">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">1 小时前编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4 · 不定积分 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：不定积分"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 64 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 76 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 76 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 76 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 294 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 294 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 284 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 274 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="36.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">原函数</text>
+                <rect x="8" y="42" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">基本积分表</text>
+                <rect x="8" y="80" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">第一类换元</text>
+                <rect x="8" y="118" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">第二类换元</text>
+                <rect x="294" y="4" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">分部积分</text>
+                <rect x="294" y="42" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">有理函数</text>
+                <rect x="284" y="80" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">三角有理式</text>
+                <rect x="274" y="118" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="313.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">积分常数 C</text>
+                <rect x="147.0" y="64" width="66" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">不定积分</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">不定积分</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：不定积分">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">昨天编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+
+          <!-- 5 · 定积分应用 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：定积分应用"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 86 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 76 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 86 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 66 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 296 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 284 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 294 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 294 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="47.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">平面图形面积</text>
+                <rect x="8" y="42" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">旋转体体积</text>
+                <rect x="8" y="80" width="78" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="47.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">平面曲线弧长</text>
+                <rect x="8" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="37.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">变力做功</text>
+                <rect x="296" y="4" width="56" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="324.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">水压力</text>
+                <rect x="284" y="42" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">函数平均值</text>
+                <rect x="294" y="80" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">经济应用</text>
+                <rect x="294" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">物理应用</text>
+                <rect x="141.0" y="64" width="78" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">定积分应用</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">定积分应用</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：定积分应用">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">2 天前编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+
+          <!-- 6 · 微分方程 -->
+          <article class="cv-card" data-les="第 4 讲 · 定积分" data-subject="高等数学" data-scope="本科">
+            <a class="cv-open" href="canvasedit.html" aria-label="打开画布：微分方程"></a>
+            <div class="cv-thumb" aria-hidden="true">
+              <svg class="cv-map" viewBox="0 0 360 156" preserveAspectRatio="xMidYMid meet">
+                <path d="M142 78 C124 78 128 15 76 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 53 66 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 91 66 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M142 78 C124 78 128 129 76 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 15 284 15" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 53 294 53" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 91 294 91" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <path d="M218 78 C236 78 232 129 294 129" fill="none" stroke="var(--line-ink)" stroke-width="1.2" opacity=".45"/>
+                <rect x="8" y="4" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">可分离变量</text>
+                <rect x="8" y="42" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="37.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">齐次方程</text>
+                <rect x="8" y="80" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="37.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">一阶线性</text>
+                <rect x="8" y="118" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="42.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">伯努利方程</text>
+                <rect x="284" y="4" width="68" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="318.0" y="19.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">可降阶方程</text>
+                <rect x="294" y="42" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="57.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">特征方程</text>
+                <rect x="294" y="80" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="95.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">通解结构</text>
+                <rect x="294" y="118" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="1"/>
+                <text x="323.0" y="133.0" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">特解设法</text>
+                <rect x="147.0" y="64" width="66" height="28" rx="8" fill="var(--line-ink)"/>
+                <text x="180" y="82.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">微分方程</text>
+              </svg>
+            </div>
+            <div class="cv-body">
+              <div class="cv-trow">
+                <h3 class="cv-title">微分方程</h3>
+                <button class="cv-del" type="button" aria-label="删除画布：微分方程">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                </button>
+              </div>
+              <div class="cv-meta"><span class="cv-meta-n">9 个节点</span><i>·</i><span class="cv-meta-t">3 天前编辑</span></div>
+              <div class="cv-tags">
+                <span class="cv-tag cv-tag-src">本地</span>
+                <span class="cv-tag cv-tag-les">挂 1 讲</span>
+                <span class="cv-tag cv-tag-recent" hidden><i aria-hidden="true"></i>最近编辑</span>
+                <svg class="ico cv-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 图库面板（默认隐藏；点顶条「图库」tab 或带 #gallery 打开时显示） -->
+      <section class="cv-gallery" aria-label="图库" hidden>
+        <!-- 图库小节头 34：图库 42 张 + 来源筛选 + 搜索 -->
+        <div class="cv-gal-h" id="gallery" hidden>
+          <h2 class="cv-gal-t">图库</h2>
+          <span class="cv-gal-n">42 张</span>
+          <div class="cv-chips" role="group" aria-label="来源">
+            <a class="cv-chip on" href="canvas.html#gallery">全部</a>
+            <a class="cv-chip" href="canvas.html#gallery">截帧</a>
+            <a class="cv-chip" href="canvas.html#gallery">画布导出</a>
+            <a class="cv-chip" href="canvas.html#gallery">上传</a>
+            <a class="cv-chip" href="canvas.html#gallery">外部文件</a>
+          </div>
+          <label class="cv-find">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+            <input type="text" placeholder="搜标题 / 讲次…" aria-label="搜索图库">
+          </label>
+        </div>
+
+        <!-- 图库墙：4 行 × 4 张（16 张） -->
+        <div class="cv-wall" hidden>
+
+          <!-- 1 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：定积分的定义"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 46 C34 44 52 36 70 25 S96 12 104 10 L104 55 Z"/>
+                <path class="cv-cur" d="M14 55 C34 44 52 36 70 25 S96 12 104 10"/>
+              </svg>
+              <span class="cv-gtime">08:40</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：定积分的定义">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">定积分的定义</div>
+            <div class="cv-gm">截帧 · 3 小时前</div>
+          </article>
+
+          <!-- 2 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：曲边梯形面积"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <g class="cv-fill">
+                  <rect x="18" y="48" width="10" height="7" rx="1"/>
+                  <rect x="32" y="44" width="10" height="11" rx="1"/>
+                  <rect x="46" y="38" width="10" height="17" rx="1"/>
+                  <rect x="60" y="30" width="10" height="25" rx="1"/>
+                  <rect x="74" y="22" width="10" height="33" rx="1"/>
+                  <rect x="88" y="13" width="10" height="42" rx="1"/>
+                </g>
+                <path class="cv-cur" d="M14 55 C38 50 62 38 102 10"/>
+              </svg>
+              <span class="cv-gtime">12:05</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：曲边梯形面积">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">曲边梯形面积</div>
+            <div class="cv-gm">截帧 · 3 小时前</div>
+          </article>
+
+          <!-- 3 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：分割与近似"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 47 C38 45 58 37 78 26 S100 13 106 11 L106 55 Z"/>
+                <path class="cv-cur" d="M14 55 C38 45 58 37 78 26 S100 13 106 11"/>
+              </svg>
+              <span class="cv-gtime">15:30</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：分割与近似">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">分割与近似</div>
+            <div class="cv-gm">截帧 · 2 小时前</div>
+          </article>
+
+          <!-- 4 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：换元必换限"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <line class="cv-line" x1="16" y1="52" x2="102" y2="18"/>
+                <path class="cv-cur" d="M16 54 C44 50 72 38 100 16"/>
+                <circle class="cv-dot" cx="64" cy="37" r="3"/>
+              </svg>
+              <span class="cv-gtime">21:15</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：换元必换限">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">换元必换限</div>
+            <div class="cv-gm">截帧 · 2 小时前</div>
+          </article>
+
+          <!-- 5 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：定积分 · 导图"></a>
+            <div class="cv-gthumb cv-gt-violet" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <path class="cv-tl" d="M32 31 C28 31 28 15 25 15"/>
+                <path class="cv-tl" d="M32 36 C28 36 28 50 25 50"/>
+                <path class="cv-tl" d="M66 33 L74 33"/>
+                <rect class="cv-tr" x="32" y="26" width="34" height="14" rx="4"/>
+                <rect class="cv-tn" x="4" y="9" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="4" y="44" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="74" y="26" width="36" height="14" rx="4"/>
+              </svg>
+              <span class="cv-gtime">14:20</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：定积分 · 导图">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">定积分 · 导图</div>
+            <div class="cv-gm">画布导出 · 2 小时前</div>
+          </article>
+
+          <!-- 6 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：牛顿-莱布尼茨"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 46 L40 46 L40 36 L68 36 L68 24 L96 24 L96 12 L104 12 L104 55 Z"/>
+                <path class="cv-cur" d="M14 55 C40 46 70 34 102 12"/>
+                <line class="cv-line" x1="68" y1="36" x2="68" y2="55" stroke-dasharray="3 3"/>
+              </svg>
+              <span class="cv-gtime">26:40</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：牛顿-莱布尼茨">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">牛顿-莱布尼茨</div>
+            <div class="cv-gm">截帧 · 2 小时前</div>
+          </article>
+
+          <!-- 7 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：换元积分法 · 导图"></a>
+            <div class="cv-gthumb cv-gt-violet" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <path class="cv-tl" d="M32 31 C28 31 28 15 25 15"/>
+                <path class="cv-tl" d="M32 36 C28 36 28 50 25 50"/>
+                <path class="cv-tl" d="M66 33 L74 33"/>
+                <rect class="cv-tr" x="32" y="26" width="34" height="14" rx="4"/>
+                <rect class="cv-tn" x="4" y="9" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="4" y="44" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="74" y="26" width="36" height="14" rx="4"/>
+              </svg>
+              <span class="cv-gtime">14:35</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：换元积分法 · 导图">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">换元积分法 · 导图</div>
+            <div class="cv-gm">画布导出 · 1 小时前</div>
+          </article>
+
+          <!-- 8 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：例题 · 换元"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 44 C38 44 56 34 76 24 S100 12 104 10 L104 55 Z"/>
+                <path class="cv-cur" d="M14 55 C38 44 56 34 76 24 S100 12 104 10"/>
+              </svg>
+              <span class="cv-gtime">32:10</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：例题 · 换元">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">例题 · 换元</div>
+            <div class="cv-gm">截帧 · 1 小时前</div>
+          </article>
+
+          <!-- 9 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：分部积分法 · 导图"></a>
+            <div class="cv-gthumb cv-gt-violet" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <path class="cv-tl" d="M32 31 C28 31 28 15 25 15"/>
+                <path class="cv-tl" d="M32 36 C28 36 28 50 25 50"/>
+                <path class="cv-tl" d="M66 33 L74 33"/>
+                <rect class="cv-tr" x="32" y="26" width="34" height="14" rx="4"/>
+                <rect class="cv-tn" x="4" y="9" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="4" y="44" width="22" height="12" rx="4"/>
+                <rect class="cv-tn" x="74" y="26" width="36" height="14" rx="4"/>
+              </svg>
+              <span class="cv-gtime">14:48</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：分部积分法 · 导图">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">分部积分法 · 导图</div>
+            <div class="cv-gm">画布导出 · 1 小时前</div>
+          </article>
+
+          <!-- 10 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：反对幂指三"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <line class="cv-line" x1="16" y1="30" x2="102" y2="44"/>
+                <path class="cv-cur" d="M16 20 C40 34 70 46 102 48"/>
+                <circle class="cv-dot" cx="72" cy="43" r="3"/>
+              </svg>
+              <span class="cv-gtime">36:20</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：反对幂指三">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">反对幂指三</div>
+            <div class="cv-gm">截帧 · 1 小时前</div>
+          </article>
+
+          <!-- 11 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：分部积分公式"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <g class="cv-fill">
+                  <rect x="18" y="50" width="10" height="5" rx="1"/>
+                  <rect x="32" y="46" width="10" height="9" rx="1"/>
+                  <rect x="46" y="40" width="10" height="15" rx="1"/>
+                  <rect x="60" y="32" width="10" height="23" rx="1"/>
+                  <rect x="74" y="22" width="10" height="33" rx="1"/>
+                  <rect x="88" y="12" width="10" height="43" rx="1"/>
+                </g>
+                <path class="cv-cur" d="M14 54 C40 48 66 36 102 10"/>
+              </svg>
+              <span class="cv-gtime">39:10</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：分部积分公式">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">分部积分公式</div>
+            <div class="cv-gm">截帧 · 1 小时前</div>
+          </article>
+
+          <!-- 12 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：例题 · 分部"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 48 L42 48 L42 40 L70 40 L70 28 L98 28 L98 14 L104 14 L104 55 Z"/>
+                <path class="cv-cur" d="M14 55 C44 48 74 36 102 14"/>
+                <line class="cv-line" x1="70" y1="28" x2="70" y2="55" stroke-dasharray="3 3"/>
+              </svg>
+              <span class="cv-gtime">41:05</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：例题 · 分部">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">例题 · 分部</div>
+            <div class="cv-gm">截帧 · 1 小时前</div>
+          </article>
+
+          <!-- 13 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：手写 · 几何意义"></a>
+            <div class="cv-gthumb cv-gt-yellow" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <rect class="cv-pn" x="12" y="8" width="62" height="50" rx="5"/>
+                <line class="cv-pl" x1="20" y1="20" x2="66" y2="20"/>
+                <line class="cv-pl" x1="20" y1="29" x2="66" y2="29"/>
+                <line class="cv-pl" x1="20" y1="38" x2="52" y2="38"/>
+                <path class="cv-pc" d="M22 48 C34 42 48 42 66 47"/>
+              </svg>
+              <span class="cv-gtime">12-16</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：手写 · 几何意义">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">手写 · 几何意义</div>
+            <div class="cv-gm">上传 · 昨天</div>
+          </article>
+
+          <!-- 14 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：板书 · 第 4 讲"></a>
+            <div class="cv-gthumb cv-gt-yellow" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <rect class="cv-pn" x="14" y="7" width="58" height="52" rx="5"/>
+                <line class="cv-pl" x1="22" y1="19" x2="62" y2="19"/>
+                <line class="cv-pl" x1="22" y1="28" x2="56" y2="28"/>
+                <line class="cv-pl" x1="22" y1="37" x2="64" y2="37"/>
+                <line class="cv-pl" x1="22" y1="46" x2="46" y2="46"/>
+              </svg>
+              <span class="cv-gtime">12-16</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：板书 · 第 4 讲">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">板书 · 第 4 讲</div>
+            <div class="cv-gm">上传 · 昨天</div>
+          </article>
+
+          <!-- 15 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：定积分公式表"></a>
+            <div class="cv-gthumb cv-gt-slate" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <rect class="cv-doc" x="36" y="8" width="40" height="50" rx="5"/>
+                <line class="cv-dl" x1="44" y1="22" x2="68" y2="22"/>
+                <line class="cv-dl" x1="44" y1="31" x2="68" y2="31"/>
+                <line class="cv-dl" x1="44" y1="40" x2="62" y2="40"/>
+                <line class="cv-dl" x1="44" y1="49" x2="58" y2="49"/>
+              </svg>
+              <span class="cv-gtime">12-15</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：定积分公式表">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">定积分公式表</div>
+            <div class="cv-gm">外部文件 · 2 天前</div>
+          </article>
+
+          <!-- 16 -->
+          <article class="cv-gcard">
+            <a class="cv-gopen" href="shots.html" aria-label="打开图库图片：第 3 题 · 截帧"></a>
+            <div class="cv-gthumb cv-gt-dark" aria-hidden="true">
+              <svg viewBox="0 0 120 66" preserveAspectRatio="none">
+                <line class="cv-ax" x1="10" y1="55" x2="110" y2="55"/>
+                <line class="cv-ax" x1="14" y1="59" x2="14" y2="9"/>
+                <path class="cv-fill" d="M14 55 L14 45 C36 43 54 35 74 24 S98 12 104 10 L104 55 Z"/>
+                <path class="cv-cur" d="M14 55 C36 43 54 35 74 24 S98 12 104 10"/>
+              </svg>
+              <span class="cv-gtime">44:30</span>
+            </div>
+            <button class="cv-gdel" type="button" aria-label="删除图库图片：第 3 题 · 截帧">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </button>
+            <div class="cv-gt-title">第 3 题 · 截帧</div>
+            <div class="cv-gm">截帧 · 昨天</div>
+          </article>
+
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    /* 画布按需显示：默认显示画布库（含概览）；点「图库」切到图库墙，点「画布」切回；#gallery 直接开图库 */
+    (function () {
+      var root = document.querySelector('.mv-layer[data-mv-file="canvas.html"]') || document
+      var bar = root.querySelector('.cv-bar')
+      var stats = root.querySelector('.cv-stats')
+      var board = root.querySelector('.cv-board')
+      var gallery = root.querySelector('.cv-gallery')
+      var galHead = root.querySelector('.cv-gal-h')
+      var wall = root.querySelector('.cv-wall')
+      var tabs = root.querySelectorAll('.cv-tab')
+      var tabCanvas = tabs[0]
+      var tabGallery = tabs[1]
+      function show(which) {
+        var isGallery = which === 'gallery'
+        if (bar) bar.classList.toggle('is-gal', isGallery)
+        if (stats) stats.hidden = isGallery
+        if (board) board.hidden = isGallery
+        if (gallery) gallery.hidden = !isGallery
+        if (galHead) galHead.hidden = !isGallery
+        if (wall) wall.hidden = !isGallery
+        if (tabCanvas) {
+          tabCanvas.classList.toggle('on', !isGallery)
+          if (!isGallery) tabCanvas.setAttribute('aria-current', 'page')
+          else tabCanvas.removeAttribute('aria-current')
+        }
+        if (tabGallery) {
+          tabGallery.classList.toggle('on', isGallery)
+          if (isGallery) tabGallery.setAttribute('aria-current', 'page')
+          else tabGallery.removeAttribute('aria-current')
+        }
+      }
+      if (tabGallery) tabGallery.addEventListener('click', function (e) { e.preventDefault(); show('gallery') })
+      if (tabCanvas) tabCanvas.addEventListener('click', function (e) { e.preventDefault(); show('canvas') })
+      show(location.hash === '#gallery' ? 'gallery' : 'canvas')
+    })()
+  </script>
+</body>
+</html>

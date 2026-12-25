@@ -1,0 +1,375 @@
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+}
+
+/* vocab 响应式铺满：三栏/两栏随主区宽高铺满；矮窗压缩卡片与战绩，拼写展开时仍不溢出 */
+.page-head { height: 36px; }
+
+.vc-grid {
+  --vc-x: max(0px, calc(100vh - 900px)); /* 相对 1440×900 的增高量，用于高窗等比放大卡内元素 */
+  width: 100%; height: auto; flex: 1; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 308px;
+}
+.vc-grid.queue-open { grid-template-columns: 244px minmax(0, 1fr) 308px; }
+.vc-queue { width: 100%; height: 100%; min-height: 0; padding: calc(12px + var(--vc-x) * 0.012); }
+.vc-mid { width: 100%; height: 100%; min-width: 0; }
+.vc-side { width: 100%; height: 100%; min-width: 0; }
+.vc-stats { width: 100%; height: auto; flex: 1; min-height: 0; }
+.vc-today { width: 100%; }
+
+/* ---- 高窗比例：卡片变高时同步放大学习卡内容，避免释义与判定区之间出现大空洞（900 高时与原尺寸一致） ---- */
+.vc-card { padding: calc(28px + var(--vc-x) * 0.035) calc(32px + var(--vc-x) * 0.045); }
+.vc-metarow { height: calc(28px + var(--vc-x) * 0.02); }
+.vc-wordrow { margin-top: calc(10px + var(--vc-x) * 0.02); height: calc(112px + var(--vc-x) * 0.20); }
+.vc-word { font-size: calc(72px + var(--vc-x) * 0.09); line-height: calc(84px + var(--vc-x) * 0.12); }
+.vc-phon { font-size: calc(22px + var(--vc-x) * 0.025); line-height: calc(30px + var(--vc-x) * 0.03); }
+.vc-say { width: calc(48px + var(--vc-x) * 0.045); height: calc(48px + var(--vc-x) * 0.045); }
+.vc-say .ico { width: calc(20px + var(--vc-x) * 0.02); height: calc(20px + var(--vc-x) * 0.02); }
+.vc-uline { margin-top: calc(8px + var(--vc-x) * 0.012); height: calc(6px + var(--vc-x) * 0.012); }
+.vc-ex {
+  margin-top: calc(36px + var(--vc-x) * 0.10);
+  height: calc(76px + var(--vc-x) * 0.12);
+  font-size: calc(16px + var(--vc-x) * 0.015);
+  line-height: calc(24px + var(--vc-x) * 0.025);
+}
+.vc-def { margin-top: calc(24px + var(--vc-x) * 0.085); height: calc(76px + var(--vc-x) * 0.12); }
+.vc-def-ico { width: calc(28px + var(--vc-x) * 0.025); height: calc(28px + var(--vc-x) * 0.025); }
+.vc-def-t { font-size: calc(20px + var(--vc-x) * 0.025); line-height: calc(28px + var(--vc-x) * 0.03); }
+.vc-judge-head { height: calc(44px + var(--vc-x) * 0.05); }
+.vc-ask { font-size: calc(16px + var(--vc-x) * 0.012); }
+.vc-tiers { margin-top: calc(12px + var(--vc-x) * 0.025); height: calc(64px + var(--vc-x) * 0.10); }
+.vc-tier { height: calc(64px + var(--vc-x) * 0.10); font-size: calc(16px + var(--vc-x) * 0.012); }
+.vc-key { width: calc(24px + var(--vc-x) * 0.022); height: calc(24px + var(--vc-x) * 0.022); }
+
+/* 拼写展开态（学习卡收紧但同样跟随高窗放大） */
+.vc-grid.spell-open .vc-card { padding: calc(20px + var(--vc-x) * 0.03) calc(24px + var(--vc-x) * 0.05); }
+.vc-grid.spell-open .vc-metarow { height: calc(24px + var(--vc-x) * 0.02); }
+.vc-grid.spell-open .vc-wordrow { margin-top: calc(6px + var(--vc-x) * 0.02); height: calc(80px + var(--vc-x) * 0.16); }
+.vc-grid.spell-open .vc-word { font-size: calc(64px + var(--vc-x) * 0.07); line-height: calc(76px + var(--vc-x) * 0.10); }
+.vc-grid.spell-open .vc-phon { font-size: calc(20px + var(--vc-x) * 0.025); line-height: calc(28px + var(--vc-x) * 0.03); }
+.vc-grid.spell-open .vc-say { width: calc(44px + var(--vc-x) * 0.04); height: calc(44px + var(--vc-x) * 0.04); }
+.vc-grid.spell-open .vc-uline { margin-top: calc(4px + var(--vc-x) * 0.012); height: calc(5px + var(--vc-x) * 0.01); }
+.vc-grid.spell-open .vc-ex {
+  margin-top: calc(22px + var(--vc-x) * 0.08);
+  height: calc(60px + var(--vc-x) * 0.10);
+  font-size: calc(13px + var(--vc-x) * 0.012);
+  line-height: calc(18px + var(--vc-x) * 0.02);
+}
+.vc-grid.spell-open .vc-def { margin-top: calc(14px + var(--vc-x) * 0.07); height: calc(64px + var(--vc-x) * 0.10); }
+.vc-grid.spell-open .vc-def-ico { width: calc(24px + var(--vc-x) * 0.02); height: calc(24px + var(--vc-x) * 0.02); }
+.vc-grid.spell-open .vc-def-t { font-size: calc(15px + var(--vc-x) * 0.02); line-height: calc(20px + var(--vc-x) * 0.025); }
+.vc-grid.spell-open .vc-judge-head { height: calc(30px + var(--vc-x) * 0.04); }
+.vc-grid.spell-open .vc-tiers { margin-top: calc(4px + var(--vc-x) * 0.02); height: calc(44px + var(--vc-x) * 0.08); }
+.vc-grid.spell-open .vc-tier { height: calc(44px + var(--vc-x) * 0.08); font-size: calc(14px + var(--vc-x) * 0.01); }
+
+/* 右栏本次战绩：环 / 两格 / 两条统计同步跟随高窗放大（环宽受 308px 栏宽约束） */
+.vc-stats { padding: calc(18px + var(--vc-x) * 0.03); }
+.vc-s-head { height: calc(26px + var(--vc-x) * 0.02); }
+.vc-ring {
+  margin-top: calc(20px + var(--vc-x) * 0.05);
+  width: calc(212px + var(--vc-x) * 0.22); height: calc(212px + var(--vc-x) * 0.22);
+}
+.vc-ring svg { width: calc(212px + var(--vc-x) * 0.22); height: calc(212px + var(--vc-x) * 0.22); }
+.vc-ring-track, .vc-ring-arc { stroke-width: calc(18px + var(--vc-x) * 0.025); }
+.vc-ring-n { font-size: calc(36px + var(--vc-x) * 0.03); line-height: calc(40px + var(--vc-x) * 0.03); }
+.vc-kv { margin-top: calc(14px + var(--vc-x) * 0.04); height: calc(88px + var(--vc-x) * 0.10); }
+.vc-v { font-size: calc(28px + var(--vc-x) * 0.02); line-height: calc(32px + var(--vc-x) * 0.025); }
+.vc-div { margin: calc(24px + var(--vc-x) * 0.04) 0 calc(22px + var(--vc-x) * 0.04); }
+.vc-rows { gap: calc(8px + var(--vc-x) * 0.015); }
+.vc-row-lg { height: calc(76px + var(--vc-x) * 0.11); }
+.vc-row-sm { height: calc(54px + var(--vc-x) * 0.07); }
+.vc-row-v b { font-size: calc(20px + var(--vc-x) * 0.02); line-height: calc(24px + var(--vc-x) * 0.02); }
+.vc-bar { height: calc(6px + var(--vc-x) * 0.012); }
+.vc-foot .vc-div { margin: 0 0 calc(14px + var(--vc-x) * 0.02); }
+.vc-clear { height: calc(44px + var(--vc-x) * 0.04); }
+
+/* 左栏词队列（展开“查看本组 24 词”时出现）：唯一内部滚动区（登记 scroll/vocab.json）；
+   底部/右侧留 4px 露出当前词粉卡硬投影；高窗同步放大行高 */
+.vc-q-list {
+  margin-right: -4px; margin-bottom: -4px;
+  padding: 0 4px 4px 0;
+  overflow-y: auto; overflow-x: hidden;
+}
+.vc-qrow { height: calc(26px + var(--vc-x) * 0.04); font-size: calc(14px + var(--vc-x) * 0.01); }
+
+@media (max-height: 820px) {
+  .vc-card { padding: 20px 24px; }
+  .vc-wordrow { margin-top: 6px; height: 78px; gap: 14px; }
+  .vc-word { font-size: 60px; line-height: 72px; }
+  .vc-phon { font-size: 20px; line-height: 28px; }
+  .vc-say { width: 44px; height: 44px; }
+  .vc-uline { margin-top: 4px; }
+  .vc-ex { margin-top: 14px; height: 58px; font-size: 15px; line-height: 22px; }
+  .vc-def { margin-top: 12px; height: 60px; }
+  .vc-def-t { font-size: 18px; line-height: 26px; }
+  .vc-judge-head { height: 38px; }
+  .vc-next { height: 36px; }
+  .vc-tiers { margin-top: 8px; height: 54px; }
+  .vc-tier { height: 54px; }
+
+  .vc-grid.spell-open .vc-card { padding: 12px 20px; }
+  .vc-grid.spell-open .vc-metarow { height: 22px; }
+  .vc-grid.spell-open .vc-q-toggle { height: 22px; }
+  .vc-grid.spell-open .vc-wordrow { margin-top: 2px; height: 56px; }
+  .vc-grid.spell-open .vc-word { font-size: 44px; line-height: 52px; }
+  .vc-grid.spell-open .vc-phon { font-size: 16px; line-height: 22px; }
+  .vc-grid.spell-open .vc-say { width: 36px; height: 36px; }
+  .vc-grid.spell-open .vc-uline { margin-top: 2px; height: 5px; }
+  .vc-grid.spell-open .vc-ex { margin-top: 8px; height: 42px; font-size: 13px; line-height: 18px; }
+  .vc-grid.spell-open .vc-def { margin-top: 6px; height: 44px; gap: 8px; }
+  .vc-grid.spell-open .vc-def-ico { width: 24px; height: 24px; }
+  .vc-grid.spell-open .vc-def-t { font-size: 15px; line-height: 20px; }
+  .vc-grid.spell-open .vc-judge-head { height: 30px; }
+  .vc-grid.spell-open .vc-next { height: 32px; }
+  .vc-grid.spell-open .vc-tiers { margin-top: 4px; height: 44px; }
+  .vc-grid.spell-open .vc-tier { height: 44px; font-size: 14px; padding: 0 8px; }
+
+  .vc-stats { padding: 12px 14px; }
+  .vc-ring { width: 150px; height: 150px; margin-top: 8px; }
+  .vc-ring svg { width: 150px; height: 150px; }
+  .vc-ring-n { font-size: 28px; line-height: 32px; }
+  .vc-kv { margin-top: 8px; height: 58px; }
+  .vc-div { margin: 10px 0; }
+  .vc-row-lg { height: 54px; gap: 5px; }
+  .vc-row-sm { height: 40px; }
+  .vc-foot .vc-div { margin: 0 0 8px; }
+  .vc-clear { height: 36px; }
+
+  .vc-queue { padding: 8px; }
+  .vc-q-head { height: 22px; }
+  .vc-q-list { margin-top: 4px; justify-content: flex-start; gap: 0; overflow-y: auto; }
+  .vc-qrow { height: 21px; padding: 0 6px; }
+}
+
+/* ---------- 交互反馈（vocab）：发音/收藏切态、拼写答案态、词表点选、清空复习态、小结弹层、提示条 ---------- */
+.vc-ico-btn.on {
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+.vc-ico-btn[aria-label="收藏"].on .ico { fill: var(--accent); }
+.vc-say.on {
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+
+.vc-qrow { cursor: pointer; }
+.vc-qrow.on .vc-qc { color: var(--c-pink-d); }
+
+.vc-tiles.is-done .vc-tile {
+  color: var(--ok-text);
+  box-shadow: inset 0 0 0 2px var(--ok), 2px 2px 0 var(--ok);
+}
+
+.vc-clear.is-done {
+  background: var(--c-green-1); color: var(--c-green-d);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.vc-clear.is-done .ico { color: var(--c-green-d); }
+
+/* 结束这一组：本屏本地小结弹层（纯前端，无网络） */
+.vc-modal {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--line-ink) 30%, transparent);
+}
+.vc-modal-card {
+  width: min(380px, calc(100vw - 48px));
+  padding: 18px 20px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface);
+  border: 2px solid var(--line-ink);
+  border-radius: var(--r-hero);
+  box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+}
+.vc-modal-h { height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vc-modal-k { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.vc-modal-x {
+  width: 28px; height: 28px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+}
+.vc-modal-x:hover { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.vc-modal-x .ico { width: 14px; height: 14px; }
+.vc-modal-body { display: flex; align-items: center; gap: 14px; }
+.vc-modal-ring {
+  width: 92px; height: 92px; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+.vc-modal-ring b { font-size: 24px; line-height: 28px; font-weight: 900; color: var(--c-pink-d); font-variant-numeric: tabular-nums; }
+.vc-modal-ring span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-pink-d); white-space: nowrap; }
+.vc-modal-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vc-modal-row {
+  height: 26px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+}
+.vc-modal-row b { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.vc-modal-tip { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: normal; }
+.vc-modal-ok { width: 100%; height: 38px; justify-content: center; }
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 90; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* 图文助记：矮窗隐藏，避免把学习卡撑高；高窗正常显示 */
+@media (max-height: 820px) {
+  .vc-mnemonic { display: none; }
+}
+
+/* ---------- 真实数据接入补充：词条配图 / 提交中 / 长释义收口 ---------- */
+.vc-mn-art img { display: block; }
+.vc-mn-art[data-v16-demo="decor"] svg { opacity: .96; }
+.vc-qc { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-next.is-busy { opacity: .55; pointer-events: none; }
+.vc-def-t, .vc-ex, .vc-mnemonic-t { overflow-wrap: anywhere; }
+.vc-tile.is-done { background: var(--surface-3); }
+.vc-q-list { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 2px; }
+.vc-qrow { flex: none; }
+
+/* ---------- 本轮修复：例句/释义防溢出、助记图放大换位、灯箱 ---------- */
+.vc-card { min-height: 0; overflow: hidden; }
+.vc-ex {
+  margin-top: 18px; height: 64px;
+  white-space: normal !important; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  justify-content: center; align-items: center;
+  padding-top: 6px; padding-bottom: 6px;
+}
+.vc-def { margin-top: 14px; height: 64px; min-width: 0; }
+.vc-def-t {
+  white-space: normal !important; overflow: hidden; min-width: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  word-break: break-word; line-height: 26px;
+}
+.vc-wordrow { margin-top: 8px; height: 104px; }
+.vc-mnemonic {
+  margin-top: 8px; min-height: 92px; padding: 6px 6px 6px 12px;
+  flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 12px;
+}
+.vc-mn-tx { flex: 1; min-width: 0; }
+.vc-mnemonic-t {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.vc-mn-art {
+  width: 126px; height: 82px; flex: none;
+  border-radius: 12px; overflow: hidden;
+  background: var(--surface-3);
+}
+.vc-mn-art svg { width: 30px; height: 30px; }
+.vc-mn-art.has-img {
+  cursor: zoom-in;
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.vc-mn-art.has-img:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent); }
+.vc-mn-art.has-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+
+.vc-lightbox {
+  position: fixed; inset: 0; z-index: 120;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(10, 27, 24, .62);
+  backdrop-filter: blur(4px);
+}
+.vc-lightbox-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  max-width: min(880px, 94vw); max-height: 90vh;
+  padding: 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--sh-4);
+}
+.vc-lightbox-img {
+  display: block; max-width: 100%; max-height: 72vh;
+  border-radius: 12px; object-fit: contain;
+  background: var(--surface-3);
+}
+.vc-lightbox-cap { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); text-align: center; }
+.vc-lightbox-x {
+  position: absolute; top: -12px; right: -12px;
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.vc-lightbox-x .ico { width: 16px; height: 16px; }
+.vc-lightbox-x:hover { background: var(--surface-3); }
+
+@media (max-height: 820px) {
+  .vc-mnemonic { display: none; }
+}
+@media (max-width: 1100px) {
+  .vc-mn-art { width: 96px; height: 72px; }
+}
+
+/* ---------- 2026-12-24 听音拼写修复 ----------
+   1) 长单词不再撑出卡片：字母格按可用宽度收缩，字母字号随视口收；
+   2) 展开拼写但未看答案时隐藏学习卡里的单词/音标/例句（避免“听音拼写还能看到单词”）；
+   3) 隐藏 input 承接键盘输入，由 vocab.js 负责 input/对答案。 */
+.vc-spell-body { position: relative; min-width: 0; }
+.vc-spell-input {
+  position: absolute; left: 0; bottom: 0;
+  width: 1px; height: 1px; opacity: 0;
+  padding: 0; margin: 0; border: 0;
+  pointer-events: none; font-size: 16px;
+}
+.vc-wordrow { min-width: 0; }
+.vc-word { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vc-tiles {
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  gap: clamp(3px, .45vw, 8px);
+  overflow: hidden;
+}
+.vc-tile {
+  flex: 0 1 50px; width: 50px; max-width: 50px; min-width: 0;
+  font-size: clamp(12px, 1.2vw, 24px);
+}
+.vc-tile.has { color: var(--ink); }
+.vc-clue {
+  flex: 0 1 auto; min-width: 0; max-width: 38%;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.vc-grid.spell-open:not(.spell-revealed) .vc-word,
+.vc-grid.spell-open:not(.spell-revealed) .vc-phon { display: none; }
+.vc-grid.spell-open:not(.spell-revealed) .vc-ex { visibility: hidden; }
+.vc-grid.spell-open .vc-wordrow::before {
+  content: "听音拼写中"; display: inline-flex; align-items: center;
+  height: 34px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .04em; color: var(--ink-2); white-space: nowrap; flex: none;
+}
+.vc-grid.spell-open.spell-revealed .vc-wordrow::before { display: none; }
+.vc-tiles.is-done .vc-tile.is-bad,
+.vc-tile.is-bad { color: var(--danger-text); box-shadow: inset 0 0 0 2px var(--danger), 2px 2px 0 var(--danger); }
+/* 队列展开时，当前词行的英文也遮住，避免“听音拼写时还能从左侧词表看到答案” */
+.vc-grid.spell-open:not(.spell-revealed) .vc-qrow.on .vc-qw { visibility: hidden; }

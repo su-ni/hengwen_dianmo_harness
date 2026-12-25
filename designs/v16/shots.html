@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 截图库</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* shots · 有壳：页头 36 + 筛选行 44 + 主区 700（左 720 网格 ｜ 16 ｜ 右 424 灯箱） */
+    .page-head { height: 36px; }
+
+    /* ---------- 筛选行 44：科目 / 讲次（左）+ 来源 / 搜索 / 多选 / 计数（右） ---------- */
+    .sh-bar { width: 1160px; height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+
+    .sh-scope {
+      height: 44px; flex: none;
+      display: flex; align-items: center; gap: 4px; padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sh-subj {
+      height: 36px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .sh-dot-b { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--c-blue-d); }
+    .sh-lesson {
+      height: 36px; padding: 0 10px 0 12px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+      font-size: 14px; line-height: 20px; font-weight: 800; white-space: nowrap;
+    }
+    .sh-lesson b {
+      min-width: 22px; height: 20px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px; background: var(--accent-soft); color: var(--ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sh-tools { flex: none; display: flex; align-items: center; gap: 8px; }
+    .sh-src {
+      height: 40px; flex: none;
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sh-seg {
+      height: 32px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+    }
+    .sh-seg:hover { background: var(--surface-3); color: var(--ink); }
+    .sh-seg.on {
+      background: var(--line-ink); color: var(--accent-ink); font-weight: 800;
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .sh-seg.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+
+    .sh-search {
+      height: 36px; width: 140px; flex: none;
+      display: flex; align-items: center; gap: 6px; padding: 0 11px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .sh-search .ico { color: var(--ink-3); }
+    .sh-search input {
+      width: 100%; min-width: 0; border: 0; outline: 0; background: transparent;
+      font: inherit; font-size: 13px; line-height: 18px; color: var(--ink);
+    }
+    .sh-search input::placeholder { color: var(--ink-3); }
+
+    .sh-multi {
+      height: 36px; padding: 0 12px; flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 12px;
+      background: var(--line-ink); color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sh-count {
+      height: 36px; padding: 0 12px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 14px; line-height: 1; font-weight: 800; color: var(--ink);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+
+    /* ---------- 主区 1160×700：左网格自适应 ｜ 16 ｜ 右预览 424 ---------- */
+    .sh-main { width: 1160px; height: 700px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) 424px; column-gap: 16px; }
+    .sh-left { min-width: 0; height: 700px; display: flex; flex-direction: column; }
+
+    /* 多选态吸顶条 720×44 */
+    .sh-selbar {
+      width: 100%; min-width: 0; height: 44px; flex: none;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 10px; margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: 0 10px 18px -14px rgba(18, 61, 53, .7);
+    }
+    .sh-selcount {
+      height: 26px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft); color: var(--ink);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sh-selcount b { font-family: var(--mono); font-size: 14px; line-height: 1; font-weight: 800; }
+    .sh-sbtn {
+      height: 28px; padding: 0 9px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      font-size: 13px; line-height: 1; font-weight: 700; color: var(--p-ink); white-space: nowrap;
+    }
+    .sh-sbtn:hover { background: var(--p-chip); }
+    .sh-selbar .sh-sp { flex: 1; }
+    .sh-tagbox {
+      height: 30px; width: 126px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 8px;
+      border-radius: 8px;
+      background: var(--p-chip);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      color: var(--p-ink);
+    }
+    .sh-tagbox .ico { color: var(--p-ink-2); }
+    .sh-tagbox input {
+      width: 100%; min-width: 0; border: 0; outline: 0; background: transparent;
+      font: inherit; font-size: 13px; line-height: 18px; color: var(--p-ink);
+    }
+    .sh-tagbox input::placeholder { color: var(--p-ink-2); }
+    .sh-apply {
+      height: 30px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 8px;
+      background: var(--surface); color: var(--ink);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sh-drop {
+      height: 30px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 8px;
+      background: var(--danger); color: var(--accent-ink);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+
+    /* 网格板：截图库灰蓝糖果面；3 列大卡 + 内部纵向滚动（尺寸随主区伸展） */
+    .sh-board {
+      width: 100%; flex: 1; min-height: 0;
+      padding: 10px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, var(--c-slate-1), var(--c-slate-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+      overflow-y: auto; overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-2) transparent;
+    }
+    .sh-board::-webkit-scrollbar { width: 8px; }
+    .sh-board::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--line-2); }
+    .sh-board::-webkit-scrollbar-track { background: transparent; }
+
+    .sh-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 12px; row-gap: 12px;
+      align-content: start;
+    }
+
+    .sh-card {
+      min-width: 0;
+      display: flex; flex-direction: column;
+      padding: 8px 8px 9px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sh-card.is-sel { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 3px var(--accent); }
+
+    .sh-pic {
+      position: relative; width: 100%; aspect-ratio: 158 / 94; flex: none; display: block;
+      border-radius: 10px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+    }
+    .sh-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .sh-ax { stroke: var(--p-axis); stroke-width: 1.2; stroke-linecap: round; }
+    .sh-gr { stroke: var(--p-grid); stroke-width: 1; }
+    .sh-bar { fill: var(--p-rect); stroke: var(--p-rect-line); stroke-width: 1; }
+    .sh-fill { fill: var(--p-rect); }
+    .sh-cv { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .sh-fn { fill: none; stroke: var(--p-rect-line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .sh-dash { fill: none; stroke: var(--p-rect-line); stroke-width: 1.2; stroke-dasharray: 3 3; stroke-linecap: round; }
+    .sh-pt { fill: var(--accent); }
+
+    .sh-flabel {
+      position: absolute; left: 6px; top: 6px;
+      height: 19px; padding: 0 5px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--p-chip);
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .01em;
+      color: var(--p-ink); white-space: nowrap;
+    }
+    .sh-time {
+      position: absolute; right: 5px; bottom: 5px;
+      height: 20px; padding: 0 6px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--p-bar); color: var(--p-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .sh-card.is-cur .sh-time { background: var(--accent-strong); color: var(--accent-ink); }
+    .sh-check {
+      position: absolute; right: 5px; top: 5px;
+      width: 20px; height: 20px;
+      display: grid; place-items: center;
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent-ink);
+    }
+    .sh-card.is-sel .sh-check { background: var(--accent); box-shadow: inset 0 0 0 2px var(--line-ink); }
+
+    .sh-trow { margin-top: 6px; height: 24px; flex: none; display: flex; align-items: center; gap: 3px; min-width: 0; }
+    .sh-title {
+      flex: 1; min-width: 0;
+      font-size: 15px; line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sh-title:hover { color: var(--accent-strong); }
+    .sh-zoom, .sh-del {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 6px; color: var(--ink-3);
+    }
+    .sh-zoom:hover { background: var(--surface-3); color: var(--ink); }
+    .sh-del:hover { background: var(--surface-3); color: var(--danger-text); }
+
+    .sh-tags { margin-top: 5px; height: 22px; flex: none; display: flex; align-items: center; gap: 4px; overflow: hidden; min-width: 0; }
+    .sh-tags span {
+      height: 20px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .sh-meta {
+      margin-top: 5px; height: 16px; flex: none;
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* ---------- 灯箱 424×654：深蓝帧 + 甜橙硬影 ---------- */
+    .sh-lb {
+      position: relative; width: 424px; height: 700px;
+      display: flex; flex-direction: column;
+      padding: 14px; overflow: hidden;
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 52%, var(--p-3) 100%);
+      box-shadow: 4px 4px 0 var(--accent), var(--sh-2-soft);
+      color: var(--p-ink);
+    }
+    .sh-lb::before {
+      content: ""; position: absolute; right: -70px; top: -110px; width: 340px; height: 340px; border-radius: 50%;
+      background: radial-gradient(circle, var(--p-glow) 0%, var(--p-glow-0) 70%);
+      pointer-events: none;
+    }
+    .sh-lb > * { position: relative; z-index: 1; }
+
+    .sh-lb-head { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sh-lb-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .sh-lb-title i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--accent); }
+    .sh-lb-title b {
+      font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--p-ink); white-space: nowrap;
+    }
+    .sh-lb-close {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--p-chip);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      color: var(--p-ink);
+    }
+    .sh-lb-close:hover { background: var(--p-track); }
+    .sh-lb-headr { flex: none; display: flex; align-items: center; gap: 6px; }
+    .sh-lb-zoom {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--p-chip);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      color: var(--p-ink);
+    }
+    .sh-lb-zoom:hover { background: var(--p-track); }
+
+    .sh-lb-pic {
+      position: relative; width: 392px; height: 292px; flex: none; margin-top: 10px;
+      border-radius: 12px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      cursor: zoom-in;
+    }
+    .sh-lb-chip {
+      position: absolute; left: 14px; top: 12px; height: 22px; padding: 0 9px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill); background: var(--p-chip);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--p-ink); white-space: nowrap;
+    }
+    .sh-lb-chip i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent); }
+    .sh-lb-txt { position: absolute; left: 14px; top: 64px; width: 186px; }
+    .sh-lb-f { font-size: 21px; line-height: 30px; font-weight: 800; letter-spacing: -.01em; color: var(--p-ink); white-space: nowrap; }
+    .sh-lb-eq { margin-top: 2px; font-size: 30px; line-height: 38px; font-weight: 800; letter-spacing: -.01em; color: var(--p-ink); white-space: nowrap; }
+    .sh-lb-ul { display: block; margin-top: 4px; width: 44px; height: 5px; border-radius: 3px; background: var(--accent); }
+    .sh-lb-sub {
+      margin-top: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 18px; font-weight: 700;
+      color: var(--p-ink-2); white-space: nowrap;
+    }
+    .sh-lb-plot { position: absolute; right: 8px; top: 34px; width: 180px; height: 212px; }
+    .sh-lb-plot .sh-ax { stroke-width: 1.5; }
+    .sh-lb-plot .sh-bar { stroke-width: 1.3; }
+    .sh-lb-plot .sh-cv { stroke-width: 3; }
+    .sh-lb-time {
+      position: absolute; right: 10px; bottom: 10px; height: 24px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px; background: var(--accent-strong); color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+    }
+
+    .sh-lb-tags { margin-top: 10px; height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sh-lb-tagset { display: flex; align-items: center; gap: 5px; }
+    .sh-lbtag {
+      height: 22px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px; background: var(--p-chip); box-shadow: inset 0 0 0 1px var(--p-line);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--p-ink); white-space: nowrap;
+    }
+    .sh-lb-src {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--p-ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    .sh-lb-note {
+      margin-top: 8px; height: 46px; flex: none;
+      display: flex; align-items: center; gap: 8px; padding: 0 10px;
+      border-radius: 10px; background: var(--surface); color: var(--ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .sh-lb-note:hover { background: var(--surface-3); }
+    .sh-lb-note > .ico { color: var(--c-violet-d); }
+    .sh-lb-nch {
+      height: 22px; padding: 0 7px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 6px; background: var(--c-violet-1); color: var(--c-violet-d);
+      font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap;
+    }
+    .sh-lb-nch em { font-style: normal; font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .sh-lb-ntx {
+      flex: 1; min-width: 0;
+      font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sh-lb-narr { flex: none; color: var(--ink-3); }
+
+    .sh-lb-sp { flex: 1; }
+    .sh-lb-rule { height: 1px; flex: none; margin-bottom: 12px; background: var(--p-line); }
+
+    .sh-lb-acts { flex: none; height: 40px; display: flex; align-items: center; gap: 8px; }
+    .sh-lb-go {
+      height: 40px; padding: 0 12px; flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-btn);
+      background: var(--accent-soft); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sh-lb-go:hover { background: var(--c-yellow-1); }
+    .sh-lb-save {
+      height: 38px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 10px;
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sh-lb-save:hover { background: var(--surface-3); }
+    .sh-lb-del {
+      height: 38px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 10px;
+      background: var(--danger); color: var(--accent-ink);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+
+    .sh-film { flex: none; margin-top: 12px; height: 52px; display: grid; grid-template-columns: repeat(4, 92px); gap: 8px; }
+    .sh-fthumb {
+      position: relative; width: 92px; height: 52px; display: block;
+      border-radius: 8px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+    }
+    .sh-fthumb svg { position: absolute; left: 0; top: 0; width: 92px; height: 52px; }
+    .sh-fthumb .sh-time { right: 4px; bottom: 4px; height: 18px; padding: 0 5px; }
+    .sh-fthumb.on { box-shadow: 0 0 0 2px var(--accent); }
+    .sh-fthumb.on .sh-time { background: var(--accent-strong); color: var(--accent-ink); }
+  </style>
+</head>
+<body data-face="shots" data-crumb="课堂" data-leaf="截图库">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="classroom.html">课堂</a><i>/</i><b>截图库</b></div>
+          <div class="ph-meta">高等数学 · 第 4 讲 · 定积分 · 42 张 · 已看到 32:10</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="classroom.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回课堂</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 筛选行 -->
+      <div class="sh-bar">
+        <div class="sh-scope">
+          <span class="sh-subj"><i class="sh-dot-b" aria-hidden="true"></i>高等数学</span>
+          <a class="sh-lesson" href="shots.html" aria-current="page"><span>第 4 讲 · 定积分</span><b>42</b></a>
+        </div>
+        <div class="sh-tools">
+          <nav class="sh-src" aria-label="按来源">
+            <a class="sh-seg on" href="shots.html" aria-current="page">全部来源</a>
+            <a class="sh-seg" href="shots.html">视频截帧</a>
+            <a class="sh-seg" href="shots.html">画布导出</a>
+            <a class="sh-seg" href="shots.html">上传</a>
+            <a class="sh-seg" href="shots.html">笔记里的图</a>
+          </nav>
+          <label class="sh-search">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+            <input type="text" placeholder="搜索截图" aria-label="搜索截图">
+          </label>
+          <button class="sh-multi" type="button" aria-pressed="true">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12 3 3 5-6"/></svg>
+            <span>多选</span>
+          </button>
+          <span class="sh-count">42 张</span>
+        </div>
+      </div>
+
+      <div class="sh-main">
+        <div class="sh-left">
+          <!-- 多选态吸顶条 -->
+          <div class="sh-selbar">
+            <span class="sh-selcount"><b>3</b> 张已选</span>
+            <button class="sh-sbtn" type="button">全选</button>
+            <button class="sh-sbtn" type="button">反选</button>
+            <button class="sh-sbtn" type="button">清空</button>
+            <span class="sh-sp"></span>
+            <label class="sh-tagbox">
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+              <input type="text" placeholder="输入标签" aria-label="输入标签">
+            </label>
+            <button class="sh-apply" type="button">打标签</button>
+            <button class="sh-drop" type="button">删掉</button>
+          </div>
+
+          <!-- 网格板：本讲截图 42 张（画 12 张） -->
+          <section class="sh-board" aria-label="本讲截图">
+            <div class="sh-grid">
+
+              <!-- 1 · 08:40 已选 -->
+              <article class="sh-card is-sel">
+                <a class="sh-pic" href="shots.html" aria-label="打开 08:40 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <g class="sh-bar">
+                      <rect x="20" y="70" width="13" height="10"/>
+                      <rect x="36" y="66" width="13" height="14"/>
+                      <rect x="52" y="60" width="13" height="20"/>
+                      <rect x="68" y="52" width="13" height="28"/>
+                      <rect x="84" y="44" width="13" height="36"/>
+                      <rect x="100" y="38" width="13" height="42"/>
+                      <rect x="116" y="33" width="13" height="47"/>
+                      <rect x="132" y="29" width="13" height="51"/>
+                    </g>
+                    <path class="sh-cv" d="M18 80 C46 74 82 58 142 26"/>
+                  </svg>
+                  <span class="sh-flabel">∫ₐᵇ f(x) dx</span>
+                  <span class="sh-time">08:40</span>
+                  <span class="sh-check"><svg class="ico ico-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">定积分定义与四步法</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 定积分定义与四步法"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>定义</span><span>四步法</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 2 · 12:15 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 12:15 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <g class="sh-bar">
+                      <rect x="20" y="66" width="28" height="14"/>
+                      <rect x="49" y="58" width="28" height="22"/>
+                      <rect x="78" y="46" width="28" height="34"/>
+                      <rect x="107" y="32" width="28" height="48"/>
+                    </g>
+                    <path class="sh-cv" d="M18 80 C58 74 96 52 140 30"/>
+                  </svg>
+                  <span class="sh-flabel">分割 · 近似 · 求和</span>
+                  <span class="sh-time">12:15</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">分割 · 近似 · 求和</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 分割 · 近似 · 求和"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>定义</span><span>极限</span><span>矩形</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 3 · 15:30 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 15:30 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M18 80 L18 66 C48 62 80 48 132 30 L132 80 Z"/>
+                    <path class="sh-cv" d="M18 80 C48 62 80 48 132 30"/>
+                  </svg>
+                  <span class="sh-flabel">S = ∫ₐᵇ f(x) dx</span>
+                  <span class="sh-time">15:30</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">曲边梯形的面积</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 曲边梯形的面积"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>几何</span><span>面积</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 4 · 18:05 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 18:05 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <g class="sh-bar">
+                      <rect x="20" y="74" width="12" height="6"/>
+                      <rect x="34" y="70" width="12" height="10"/>
+                      <rect x="48" y="65" width="12" height="15"/>
+                      <rect x="62" y="60" width="12" height="20"/>
+                      <rect x="76" y="54" width="12" height="26"/>
+                      <rect x="90" y="47" width="12" height="33"/>
+                      <rect x="104" y="40" width="12" height="40"/>
+                      <rect x="118" y="32" width="12" height="48"/>
+                    </g>
+                    <path class="sh-cv" d="M18 80 C52 74 88 56 142 30"/>
+                    <circle class="sh-pt" cx="130" cy="38" r="2.6"/>
+                  </svg>
+                  <span class="sh-flabel">右端点 · n = 8</span>
+                  <span class="sh-time">18:05</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">右端点取高</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 右端点取高"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>近似</span><span>矩形</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 5 · 21:15 已选 -->
+              <article class="sh-card is-sel">
+                <a class="sh-pic" href="shots.html" aria-label="打开 21:15 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M18 80 L18 70 L48 70 L48 58 L84 58 L84 44 L120 44 L120 32 L142 32 L142 80 Z"/>
+                    <path class="sh-cv" d="M18 80 C52 76 88 58 142 26"/>
+                    <line class="sh-fn" x1="18" y1="74" x2="142" y2="28"/>
+                    <circle class="sh-pt" cx="84" cy="54" r="2.6"/>
+                  </svg>
+                  <span class="sh-flabel">F(b) − F(a)</span>
+                  <span class="sh-time">21:15</span>
+                  <span class="sh-check"><svg class="ico ico-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">面积的几何意义</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 面积的几何意义"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>几何</span><span>面积</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 6 · 23:40 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 23:40 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M18 80 L18 72 C46 68 76 56 100 44 L100 80 Z"/>
+                    <path class="sh-cv" d="M18 80 C46 68 76 56 104 42"/>
+                    <line class="sh-dash" x1="100" y1="44" x2="100" y2="80"/>
+                  </svg>
+                  <span class="sh-flabel">∫₀ˣ f(t) dt</span>
+                  <span class="sh-time">23:40</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">变上限积分</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 变上限积分"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>上限</span><span>导数</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 7 · 26:05 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 26:05 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M36 80 L36 68 C64 62 96 48 128 34 L128 80 Z"/>
+                    <path class="sh-cv" d="M36 80 C64 62 96 48 128 34"/>
+                    <line class="sh-dash" x1="36" y1="68" x2="36" y2="80"/>
+                    <line class="sh-dash" x1="128" y1="34" x2="128" y2="80"/>
+                    <line class="sh-fn" x1="18" y1="78" x2="146" y2="38"/>
+                  </svg>
+                  <span class="sh-flabel">F(b) − F(a)</span>
+                  <span class="sh-time">26:05</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">牛顿-莱布尼茨公式</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 牛顿-莱布尼茨公式"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>公式</span><span>原函数</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 8 · 28:50 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 28:50 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-cv" d="M20 76 C50 72 86 60 136 40"/>
+                    <path class="sh-fn" d="M20 80 C52 74 88 50 136 26"/>
+                  </svg>
+                  <span class="sh-flabel">k · ∫ₐᵇ f dx</span>
+                  <span class="sh-time">28:50</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">定积分的性质</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 定积分的性质"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>性质</span><span>线性</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 9 · 32:10 已选 · 当前灯箱 -->
+              <article class="sh-card is-sel is-cur">
+                <a class="sh-pic" href="shots.html" aria-label="打开 32:10 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <g class="sh-bar">
+                      <rect x="18" y="74" width="13" height="6"/>
+                      <rect x="33" y="70" width="13" height="10"/>
+                      <rect x="48" y="64" width="13" height="16"/>
+                      <rect x="63" y="56" width="13" height="24"/>
+                      <rect x="78" y="46" width="13" height="34"/>
+                      <rect x="93" y="38" width="13" height="42"/>
+                      <rect x="108" y="32" width="13" height="48"/>
+                      <rect x="123" y="28" width="13" height="52"/>
+                    </g>
+                    <path class="sh-cv" d="M18 80 C50 72 86 52 140 24"/>
+                    <circle class="sh-pt" cx="140" cy="24" r="2.8"/>
+                  </svg>
+                  <span class="sh-flabel">∫₀¹ (2x+1)³ dx = 10</span>
+                  <span class="sh-time">32:10</span>
+                  <span class="sh-check"><svg class="ico ico-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">换元时上下限跟着换</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 换元时上下限跟着换"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>换元</span><span>上下限</span><span>定积分</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 10 · 34:20 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 34:20 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-cv" d="M18 80 C50 72 86 52 140 26"/>
+                    <line class="sh-dash" x1="40" y1="38" x2="40" y2="80"/>
+                    <line class="sh-dash" x1="110" y1="30" x2="110" y2="80"/>
+                    <circle class="sh-pt" cx="40" cy="70" r="2.6"/>
+                    <circle class="sh-pt" cx="110" cy="44" r="2.6"/>
+                  </svg>
+                  <span class="sh-flabel">u = 2x+1</span>
+                  <span class="sh-time">34:20</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">换元 · 令 u = 2x+1</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 换元 · 令 u = 2x+1"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>换元</span><span>例题</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 11 · 36:15 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 36:15 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M18 80 L18 72 C54 70 96 62 140 42 L140 80 Z"/>
+                    <path class="sh-cv" d="M18 80 C54 70 96 62 140 42"/>
+                    <line class="sh-fn" x1="146" y1="22" x2="146" y2="82"/>
+                  </svg>
+                  <span class="sh-flabel">∫ u dv = uv − ∫ v du</span>
+                  <span class="sh-time">36:15</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">分部积分法</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 分部积分法"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>分部</span><span>公式</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+              <!-- 12 · 41:05 -->
+              <article class="sh-card">
+                <a class="sh-pic" href="shots.html" aria-label="打开 41:05 截图">
+                  <svg class="sh-svg" viewBox="0 0 158 94" aria-hidden="true">
+                    <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                    <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                    <path class="sh-fill" d="M18 80 L18 72 L38 72 L38 62 L58 62 L58 52 L78 52 L78 42 L98 42 L98 32 L118 32 L118 24 L138 24 L138 80 Z"/>
+                    <path class="sh-cv" d="M18 80 C54 68 92 50 142 22"/>
+                    <line class="sh-dash" x1="98" y1="32" x2="98" y2="80"/>
+                    <circle class="sh-pt" cx="98" cy="42" r="2.6"/>
+                  </svg>
+                  <span class="sh-flabel">2025 真题 · 第 3 题</span>
+                  <span class="sh-time">41:05</span>
+                  <span class="sh-check"></span>
+                </a>
+                <div class="sh-trow">
+                  <a class="sh-title" href="shots.html">2025 真题 · 第 3 题</a>
+                  <button class="sh-zoom" type="button" aria-label="放大查看这张截图"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg></button>
+                  <button class="sh-del" type="button" aria-label="删除 2025 真题 · 第 3 题"><svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></button>
+                </div>
+                <div class="sh-tags"><span>真题</span><span>换元</span></div>
+                <div class="sh-meta">高等数学 · 第 4 讲 · 定积分</div>
+              </article>
+
+            </div>
+          </section>
+        </div>
+
+        <!-- 灯箱：32:10 截图大图 -->
+        <aside class="sh-lb" aria-label="截图灯箱">
+          <div class="sh-lb-head">
+            <div class="sh-lb-title">
+              <i aria-hidden="true"></i>
+              <b>第 4 讲 · 定积分 · 32:10</b>
+            </div>
+            <div class="sh-lb-headr">
+              <button class="sh-lb-zoom" type="button" aria-label="放大查看当前截图">
+                <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg>
+              </button>
+              <a class="sh-lb-close" href="shots.html" aria-label="关闭预览">
+                <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="sh-lb-pic">
+            <span class="sh-lb-chip"><i aria-hidden="true"></i>换元积分法</span>
+            <div class="sh-lb-txt">
+              <div class="sh-lb-f">∫₀¹ (2x+1)³ dx</div>
+              <div class="sh-lb-eq">= 10</div>
+              <i class="sh-lb-ul" aria-hidden="true"></i>
+              <div class="sh-lb-sub">u = 2x+1 · du = 2dx</div>
+              <div class="sh-lb-sub">x 0→1 ⇒ u 1→3</div>
+            </div>
+            <svg class="sh-lb-plot" viewBox="0 0 180 212" aria-hidden="true">
+              <g class="sh-gr">
+                <line x1="20" y1="112" x2="170" y2="112"/>
+                <line x1="20" y1="152" x2="170" y2="152"/>
+                <line x1="70" y1="34" x2="70" y2="190"/>
+                <line x1="120" y1="34" x2="120" y2="190"/>
+              </g>
+              <g class="sh-ax">
+                <line x1="14" y1="190" x2="172" y2="190"/>
+                <line x1="20" y1="196" x2="20" y2="26"/>
+              </g>
+              <g class="sh-bar">
+                <rect x="24" y="180" width="13" height="10"/>
+                <rect x="38" y="174" width="13" height="16"/>
+                <rect x="52" y="166" width="13" height="24"/>
+                <rect x="66" y="156" width="13" height="34"/>
+                <rect x="80" y="144" width="13" height="46"/>
+                <rect x="94" y="130" width="13" height="60"/>
+                <rect x="108" y="114" width="13" height="76"/>
+                <rect x="122" y="96" width="13" height="94"/>
+                <rect x="136" y="76" width="13" height="114"/>
+                <rect x="150" y="54" width="13" height="136"/>
+              </g>
+              <path class="sh-cv" d="M20 190 C60 180 112 142 162 50"/>
+              <circle class="sh-pt" cx="156" cy="62" r="4.5"/>
+            </svg>
+            <span class="sh-lb-time">32:10</span>
+          </div>
+
+          <div class="sh-lb-tags">
+            <div class="sh-lb-tagset">
+              <span class="sh-lbtag">换元</span>
+              <span class="sh-lbtag">上下限</span>
+              <span class="sh-lbtag">定积分</span>
+            </div>
+            <span class="sh-lb-src">视频截帧 · 12-17 14:20</span>
+          </div>
+
+          <a class="sh-lb-note" href="canvas.html">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+            <span class="sh-lb-nch">笔记 <em>32:10</em></span>
+            <span class="sh-lb-ntx">换元时上下限跟着换</span>
+            <svg class="ico ico-14 sh-lb-narr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+
+          <div class="sh-lb-sp"></div>
+          <div class="sh-lb-rule"></div>
+
+          <div class="sh-lb-acts">
+            <a class="sh-lb-go" href="classroom.html" aria-label="跳到课堂这一帧 32:10">
+              <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1v12l9.5-6z" fill="currentColor"/></svg>
+              <span>跳到课堂 32:10</span>
+            </a>
+            <button class="sh-lb-save" type="button">
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+              <span>存下来</span>
+            </button>
+            <button class="sh-lb-del" type="button">
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg>
+              <span>从库里删</span>
+            </button>
+          </div>
+
+          <div class="sh-film">
+            <a class="sh-fthumb" href="shots.html" aria-label="08:40">
+              <svg viewBox="0 0 158 94" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                <g class="sh-bar">
+                  <rect x="20" y="70" width="13" height="10"/>
+                  <rect x="36" y="66" width="13" height="14"/>
+                  <rect x="52" y="60" width="13" height="20"/>
+                  <rect x="68" y="52" width="13" height="28"/>
+                  <rect x="84" y="44" width="13" height="36"/>
+                  <rect x="100" y="38" width="13" height="42"/>
+                  <rect x="116" y="33" width="13" height="47"/>
+                  <rect x="132" y="29" width="13" height="51"/>
+                </g>
+                <path class="sh-cv" d="M18 80 C46 74 82 58 142 26"/>
+              </svg>
+              <span class="sh-time">08:40</span>
+            </a>
+            <a class="sh-fthumb" href="shots.html" aria-label="21:15">
+              <svg viewBox="0 0 158 94" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                <path class="sh-fill" d="M18 80 L18 70 L48 70 L48 58 L84 58 L84 44 L120 44 L120 32 L142 32 L142 80 Z"/>
+                <path class="sh-cv" d="M18 80 C52 76 88 58 142 26"/>
+                <line class="sh-fn" x1="18" y1="74" x2="142" y2="28"/>
+              </svg>
+              <span class="sh-time">21:15</span>
+            </a>
+            <a class="sh-fthumb on" href="shots.html" aria-label="32:10" aria-current="true">
+              <svg viewBox="0 0 158 94" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                <g class="sh-bar">
+                  <rect x="18" y="74" width="13" height="6"/>
+                  <rect x="33" y="70" width="13" height="10"/>
+                  <rect x="48" y="64" width="13" height="16"/>
+                  <rect x="63" y="56" width="13" height="24"/>
+                  <rect x="78" y="46" width="13" height="34"/>
+                  <rect x="93" y="38" width="13" height="42"/>
+                  <rect x="108" y="32" width="13" height="48"/>
+                  <rect x="123" y="28" width="13" height="52"/>
+                </g>
+                <path class="sh-cv" d="M18 80 C50 72 86 52 140 24"/>
+              </svg>
+              <span class="sh-time">32:10</span>
+            </a>
+            <a class="sh-fthumb" href="shots.html" aria-label="41:05">
+              <svg viewBox="0 0 158 94" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <line class="sh-ax" x1="12" y1="80" x2="150" y2="80"/>
+                <line class="sh-ax" x1="16" y1="86" x2="16" y2="30"/>
+                <path class="sh-fill" d="M18 80 L18 72 L38 72 L38 62 L58 62 L58 52 L78 52 L78 42 L98 42 L98 32 L118 32 L118 24 L138 24 L138 80 Z"/>
+                <path class="sh-cv" d="M18 80 C54 68 92 50 142 22"/>
+              </svg>
+              <span class="sh-time">41:05</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

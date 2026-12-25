@@ -1,0 +1,105 @@
+/* ============================================================
+   replica-transition.css — 「承上启下」共享接力
+   —— 衡文点墨 · 拼贴工作台
+   主路径：被点的那张纸 → 目标页的下一块纸，同名 vt-relay 做 rect→rect 形变。
+   三对本来同物的静态共享（lesson / map / question）保留。
+   root 只做轻垫场（旧页 .985 下沉，新页淡入），不再整屏 clip。
+   ============================================================ */
+
+:root {
+  --pp-dur-sm: 160ms;
+  --pp-dur: 480ms;
+  --pp-ease: cubic-bezier(.22, .61, .36, 1);
+  --pp-soft: cubic-bezier(.4, 0, .2, 1);
+  /* ColorOS「柔性反馈 / 灵动回弹」：轻微过冲的 spring，不是一根僵硬 ease */
+  --pp-spring: linear(0, .059, .191, .347, .499, .632, .741, .827, .89, .935, .965, .985, .997, 1.004, 1.007, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1);
+}
+
+/* 桌沿（顶栏 / 侧栏）常驻，单独成层，不跟着内容闪 */
+.rp-top { view-transition-name: rp-top; }
+.rp-side { view-transition-name: rp-side; }
+
+/* 三对静态共享：只有 exact pair 时才挂名 */
+[data-vt-share] { view-transition-name: none; }
+html[data-pp="shared"][data-pp-share="lesson"] [data-vt-share="lesson"] { view-transition-name: vt-lesson; }
+html[data-pp="shared"][data-pp-share="map"] [data-vt-share="map"] { view-transition-name: vt-map; }
+html[data-pp="shared"][data-pp-share="question"] [data-vt-share="question"] { view-transition-name: vt-question; }
+
+::view-transition-group(vt-lesson),
+::view-transition-group(vt-map),
+::view-transition-group(vt-question) {
+  animation-duration: var(--pp-dur);
+  animation-timing-function: var(--pp-spring);
+}
+/* 共享纸壳（lesson / map / question）：同样用快退旧脸、早换新脸，别让旧文字跟着放大糊脸 */
+html[data-pp="shared"]::view-transition-old(vt-lesson),
+html[data-pp="shared"]::view-transition-old(vt-map),
+html[data-pp="shared"]::view-transition-old(vt-question) { animation: ppRelayOut var(--pp-dur) linear both; object-fit: cover; }
+html[data-pp="shared"]::view-transition-new(vt-lesson),
+html[data-pp="shared"]::view-transition-new(vt-map),
+html[data-pp="shared"]::view-transition-new(vt-question) { animation: ppRelayIn var(--pp-dur) linear both; object-fit: cover; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; }
+
+/* ===== 动态共享接力：被点元素 → 目标页落点，由 UA 做 rect 形变 ===== */
+::view-transition-group(vt-relay) {
+  animation-duration: var(--pp-dur);
+  animation-timing-function: var(--pp-spring);
+  border-radius: var(--relay-r, 24px);
+  overflow: clip;
+  background: #F1F0EC;
+}
+::view-transition-image-pair(vt-relay) {
+  overflow: clip;
+  border-radius: var(--relay-r, 24px);
+  background: #F1F0EC;
+  box-shadow: 0 24px 60px -26px rgba(25, 25, 25, .38);
+}
+/* 放大的是「同一张纸壳」，不是旧文字：旧脸 0→18% 就退掉，新脸 6% 起在壳里换好，
+   后面 82% 的放大过程里一直是新内容 —— 不会等到放大完才变脸。 */
+::view-transition-old(vt-relay) { animation: ppRelayOut var(--pp-dur) linear both; object-fit: cover; }
+::view-transition-new(vt-relay) { animation: ppRelayIn var(--pp-dur) linear both; object-fit: cover; }
+@keyframes ppRelayOut { 0% { opacity: 1; } 18%, 100% { opacity: 0; } }
+@keyframes ppRelayIn { 0% { opacity: 0; } 6% { opacity: .22; } 55%, 100% { opacity: 1; } }
+
+/* root 的垫场：只是轻淡的褪场/入场，不是整屏 clip，不做 scale(0) */
+@keyframes ppSink { to { transform: scale(.985); filter: brightness(.96); } }
+@keyframes ppFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ppFadeOut { to { opacity: 0; } }
+@keyframes ppSharedOld { to { opacity: 0; transform: scale(.985); filter: brightness(.96); } }
+@keyframes ppSharedNew { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ppLiquidOut {
+  0%, 20% { opacity: 1; transform: none; filter: none; }
+  100% { opacity: 0; transform: translateY(-4px) scale(.985); filter: brightness(.96); }
+}
+@keyframes ppLiquidIn {
+  0%, 30% { opacity: 0; transform: translateY(12px) scale(.992); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 关键帧自带「停一拍→加速收→落定」的节奏，所以这里用 linear 控时序，不再套一层 ease */
+html[data-pp="relay"]::view-transition-old(root) { animation: ppLiquidOut var(--pp-dur) linear both; }
+html[data-pp="relay"]::view-transition-new(root) { animation: ppLiquidIn var(--pp-dur) linear both; }
+
+/* shared：三对同名纸 —— 共享组自己 rect→rect；root 只做轻交接 */
+html[data-pp="shared"]::view-transition-old(root) { animation: ppSharedOld var(--pp-dur-sm) var(--pp-spring) both; }
+html[data-pp="shared"]::view-transition-new(root) { animation: ppSharedNew 300ms var(--pp-spring) 100ms both; }
+
+/* fade：没有接力源、太窄、重名等兜底（160ms 纯 opacity） */
+html[data-pp="fade"]::view-transition-old(root) { animation: ppFadeOut var(--pp-dur-sm) var(--pp-soft) both; }
+html[data-pp="fade"]::view-transition-new(root) { animation: ppFadeIn var(--pp-dur-sm) var(--pp-soft) both; }
+
+/* 过场进行时：屏内元素自己的入场动画先让位，由 VT 截图负责 */
+html[data-pp] .rp-static * { animation: none !important; }
+
+/* 第一次 View Transition 之后：页内入场动画不再重播（VT 已经演过一遍） */
+html.rp-vt-settled .rp-static.anim,
+html.rp-vt-settled .rp-static .page > *,
+html.rp-vt-settled .rp-static :is(.ov-grid, .td-grid, .st-kpis, .cl-links, .co-grid, .cs-grid, .sk-sums, .sk-list,
+  .hl-kpis, .mp-grid, .gd-steps, .pr-main, .st-main, .wr-grid, .li-grid, .pl-grid) > * { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-pp]::view-transition-old(root),
+  html[data-pp]::view-transition-new(root) { animation-duration: .01ms !important; }
+}

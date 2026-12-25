@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 今日</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* stats · 有壳：页头 36 + KPI 四格 120 + 结论条 40 + 两栏一 172 + 两栏二 144 + 两栏三 168 + 页脚 20 = 756（间距吸收） */
+    .page-head { height: 36px; }
+
+    /* ---------- KPI 四格 120（三张糖果面 + 1 张白卡） ---------- */
+    .st-kpis { width: 1160px; height: 120px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 12px; }
+    .st-kpi {
+      height: 120px; padding: 10px 16px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-candy);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .st-kpi:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .st-kpi:focus-visible { box-shadow: var(--focus-ring); }
+    .st-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .st-kpi-plain:hover { box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy); }
+    .st-kpi-top { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .st-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .st-kpi-plain .st-kpi-k { color: var(--ink-2); }
+    .st-icob {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--accent);
+    }
+    .st-icob .ico { width: 14px; height: 14px; }
+    .st-kpi-val { margin-top: 2px; height: 44px; flex: none; display: flex; align-items: baseline; gap: 5px; }
+    .st-kpi-val b { font-size: 44px; line-height: 44px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .st-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .st-kpi-val .st-pct { margin-left: -3px; font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .st-kpi-bot { margin-top: auto; height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .st-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .st-kpi-plain .st-kpi-cap { color: var(--ink-3); }
+    .st-meter { display: block; width: 92px; height: 8px; flex: none; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+    .st-meter b { display: block; height: 100%; border-radius: 4px; background: currentColor; }
+    .st-kpi-plain .st-meter { background: var(--line); }
+    .st-boxbars { display: flex; align-items: flex-end; gap: 3px; height: 14px; flex: none; }
+    .st-boxbars i { width: 5px; border-radius: 2px; background: currentColor; }
+    .st-week { display: flex; align-items: center; gap: 4px; flex: none; }
+    .st-week i { width: 8px; height: 10px; border-radius: 2px; background: var(--line); }
+    .st-week i.on { background: var(--ok); }
+
+    /* ---------- 结论条 40 ---------- */
+    .st-verdict {
+      margin-top: 18px; width: 1160px; height: 40px; flex: none;
+      padding: 0 14px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .st-verdict-chip {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .st-verdict-chip .ico { width: 14px; height: 14px; }
+    .st-verdict-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .08em; color: var(--ink-3); white-space: nowrap;
+    }
+    .st-verdict-t { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .st-verdict-checks { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+    .st-vchk {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .st-vchk .ico { width: 12px; height: 12px; color: var(--ok); }
+
+    /* ---------- 两栏行 ---------- */
+    .st-row { width: 1160px; flex: none; display: grid; column-gap: 16px; }
+    .st-row1 { margin-top: 20px; height: 172px; grid-template-columns: 640px 504px; }
+    .st-row2 { margin-top: 20px; height: 144px; grid-template-columns: 504px 640px; }
+    .st-row3 { margin-top: 20px; height: 168px; grid-template-columns: 560px 584px; }
+
+    .st-card {
+      height: 100%;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .st-ch { height: 24px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .st-ch-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .st-tags { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+    /* ---------- 两栏一左：讲题记录 + 可讲率 640×172 ---------- */
+    .st-explain { padding: 10px 16px; }
+    .st-ex-body { margin-top: 8px; height: 120px; flex: none; display: grid; grid-template-columns: 236px 1px 1fr; column-gap: 16px; }
+    .st-xf { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px 8px; }
+    .st-xf-cell {
+      padding: 0 10px;
+      display: flex; flex-direction: column; justify-content: center;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .st-xf-k { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+    .st-xf-v { height: 28px; display: flex; align-items: baseline; gap: 3px; }
+    .st-xf-v b { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .st-xf-v span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .st-xf-v.ok b { color: var(--ok-text); }
+    .st-xf-v.bad b { color: var(--danger-text); }
+    .st-vsep { width: 1px; background: var(--line); }
+
+    .st-cov { height: 120px; display: flex; flex-direction: column; }
+    .st-cov-head { height: 20px; flex: none; display: flex; align-items: baseline; gap: 7px; }
+    .st-cov-t { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .st-cov-n { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .st-cov-p { margin-left: auto; font-size: 20px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--c-green-d); font-variant-numeric: tabular-nums; }
+    .st-cov-rows { margin-top: 4px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .st-cov-row { height: 24px; display: grid; grid-template-columns: 106px 1fr 52px; align-items: center; column-gap: 8px; }
+    .st-cov-k { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .st-cov-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .st-cov-track i { display: block; height: 100%; border-radius: 4px; }
+    .st-cov-v { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .st-fill-ok { background: var(--ok); }
+    .st-fill-warn { background: var(--warn); }
+    .st-fill-mute { background: var(--ink-3); }
+
+    /* ---------- 两栏一右：打卡 70 格 504×172 ---------- */
+    .st-checkin { padding: 10px 16px; }
+    .st-ci-body { margin-top: 6px; height: 122px; flex: none; display: flex; align-items: center; gap: 24px; }
+    .st-cal { width: 176px; height: 122px; flex: none; display: grid; grid-template-rows: repeat(7, 14px); grid-auto-flow: column; grid-auto-columns: 14px; gap: 4px; }
+    .st-cal i { display: block; width: 14px; height: 14px; border-radius: 3px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); }
+    .st-cal i.a { background: var(--c-green-2); }
+    .st-cal i.b { background: var(--c-green-d); }
+    .st-cal i.today { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
+    .st-cal-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .st-cal-big { height: 44px; display: flex; align-items: baseline; gap: 5px; }
+    .st-cal-big b { font-size: 44px; line-height: 44px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .st-cal-big span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .st-cal-leg { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 16px; row-gap: 4px; }
+    .st-leg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+    .st-leg i { width: 10px; height: 10px; flex: none; border-radius: 3px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); }
+    .st-leg i.a { background: var(--c-green-2); }
+    .st-leg i.b { background: var(--c-green-d); }
+    .st-leg i.today { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
+
+    /* ---------- 两栏二左：讲次 · 按科目 504×144 ---------- */
+    .st-subj { padding: 12px 16px; }
+    .st-subj-body { margin-top: 6px; height: 90px; flex: none; display: flex; flex-direction: column; }
+    .st-subj-top { height: 20px; display: flex; align-items: baseline; gap: 6px; }
+    .st-subj-k { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .st-subj-v { margin-left: auto; font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 800; color: var(--c-blue-d); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .st-subj-track { margin-top: 4px; height: 10px; flex: none; border-radius: 5px; background: var(--line); overflow: hidden; }
+    .st-subj-track b { display: block; height: 100%; border-radius: 5px; background: var(--c-blue-d); }
+    .st-subj-pills { margin-top: 8px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; row-gap: 4px; }
+    .st-spill {
+      height: 20px; padding: 0 8px;
+      display: flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .st-spill i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--line-2); }
+    .st-spill span { margin-left: auto; font-weight: 600; color: var(--ink-3); }
+
+    /* ---------- 两栏二右：词记忆分布 640×144 ---------- */
+    .st-boxes { padding: 12px 16px; }
+    .st-box-grid { margin-top: 8px; height: 88px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 12px; }
+    .st-box {
+      padding: 7px 10px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .st-box-top { height: 28px; display: flex; align-items: baseline; gap: 3px; }
+    .st-box-top b { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: -.02em; color: var(--c-pink-d); font-variant-numeric: tabular-nums; }
+    .st-box-top span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-pink-d); white-space: nowrap; }
+    .st-box-k { height: 16px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+    .st-box-track { margin-top: auto; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .st-box-track i { display: block; height: 100%; border-radius: 3px; background: var(--c-pink-d); }
+
+    /* ---------- 两栏三左：熟练度（主对象卡 · 奶白 + 2px 墨线 + 切角 + 4px 硬投影） 560×168 ---------- */
+    .st-mastery { padding: 12px 16px; }
+    .st-mastery .st-icob { background: var(--surface-2); }
+    .st-ms-bar { margin-top: 10px; height: 14px; flex: none; display: flex; gap: 2px; }
+    .st-ms-bar i { display: block; height: 14px; border-radius: 4px; }
+    .st-ms-1 { flex: 31 1 0; background: var(--c-green-d); }
+    .st-ms-2 { flex: 42 1 0; background: var(--ok); }
+    .st-ms-3 { flex: 15 1 0; background: var(--warn); }
+    .st-ms-4 { flex: 12 1 0; background: var(--line-2); }
+    .st-ms-cells { margin-top: 10px; height: 76px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 10px; }
+    .st-ms-cell { display: flex; flex-direction: column; }
+    .st-ms-v { height: 38px; font-size: 34px; line-height: 38px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .st-ms-k { height: 20px; display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .st-ms-k i { width: 8px; height: 8px; flex: none; border-radius: 2px; }
+    .st-ms-c1 { background: var(--c-green-d); }
+    .st-ms-c2 { background: var(--ok); }
+    .st-ms-c3 { background: var(--warn); }
+    .st-ms-c4 { background: var(--line-2); }
+    .st-ms-sub { height: 16px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* ---------- 两栏三右：五档分布柱 + 最不牢的 5 条 584×168 ---------- */
+    .st-third { padding: 12px 16px; display: grid; grid-template-columns: 236px 1px 1fr; column-gap: 14px; }
+    .st-dist, .st-weak { height: 144px; display: flex; flex-direction: column; min-width: 0; }
+    .st-sub-h { height: 24px; flex: none; display: flex; align-items: center; gap: 6px; }
+    .st-sub-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .st-sub-h .tag { margin-left: auto; height: 20px; }
+
+    .st-hist { margin-top: 4px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); column-gap: 6px; }
+    .st-hist-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+    .st-hist-n { height: 16px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .st-hist-bar { margin-top: 2px; width: 100%; max-width: 26px; border-radius: 6px 6px 2px 2px; flex: none; }
+    .st-hb-1, .st-hb-2 { background: var(--danger); }
+    .st-hb-3 { background: var(--warn); }
+    .st-hb-4, .st-hb-5 { background: var(--ok); }
+    .st-hist-x { margin-top: 4px; height: 16px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .st-hist-x.is-long { letter-spacing: -.02em; }
+
+    .st-weak-list { margin-top: 4px; display: flex; flex-direction: column; }
+    .st-weak-row { height: 22px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .st-weak-n { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-weak-r { flex: none; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .st-weak-s { width: 24px; flex: none; text-align: right; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--danger-text); font-variant-numeric: tabular-nums; }
+
+    /* ---------- 页脚家底 20 ---------- */
+    .st-foot {
+      margin-top: 14px; width: 1160px; height: 20px; flex: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 3px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .st-foot b { font-weight: 800; color: var(--ink); }
+
+    /* ---------- 今日：快捷入口 / AI 建议条 / 今日打卡 / 薄弱项可点 ---------- */
+    .td-quick { display: flex; align-items: center; gap: 6px; }
+    .td-qbtn, .td-qchat {
+      height: 30px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 1; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .td-qbtn:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .td-qdot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blue-d); flex: none; }
+    .td-qdot.pink { background: var(--c-pink-d); }
+    .td-qdot.yellow { background: var(--c-yellow-d); }
+    .td-qchat { background: var(--line-ink); color: var(--accent-ink); box-shadow: 2px 2px 0 var(--accent); }
+    .td-qchat:hover { color: var(--accent-ink); box-shadow: 3px 3px 0 var(--accent); }
+    .td-qchat .ico { width: 13px; height: 13px; color: var(--accent); }
+    .td-qchat-sm { height: 26px; padding: 0 9px; font-size: 12px; box-shadow: 1px 1px 0 var(--accent); }
+    .st-ai { position: relative; }
+    .st-ai .st-verdict-chip { background: var(--accent-strong); color: var(--accent-ink); }
+    /* 建议正文：inline-block 才能做位移/遮罩；换文走 WAAPI（120ms 遮罩滑出 → 220ms 滑入） */
+    .st-ai .st-verdict-t { display: inline-block; transform-origin: left center; }
+    .st-ai-pager { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .st-ai-count {
+      flex: none; min-width: 22px; text-align: right;
+      font-family: var(--mono); font-size: 12px; line-height: 20px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    /* 底部 5 段进度：当前条序号一目了然；当前段 7s 走满（悬停/键盘聚焦暂停），减少动效时静态高亮 */
+    .st-ai-prog {
+      position: absolute; left: 14px; right: 14px; bottom: 0;
+      height: 2px; display: flex; gap: 4px; pointer-events: none;
+    }
+    .st-ai-prog i {
+      position: relative; flex: 1 1 0; height: 2px; border-radius: 1px;
+      background: var(--line-2); overflow: hidden;
+    }
+    .st-ai-prog i::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit;
+      background: var(--accent);
+      transform-origin: left center; transform: scaleX(0);
+    }
+    .st-ai-prog i.is-past { background: rgba(18, 61, 53, .42); }
+    .st-ai-prog i.is-on::after { animation: mv-td-tip-prog 7s linear forwards; }
+    .st-ai.is-paused .st-ai-prog i.is-on::after { animation-play-state: paused; }
+    @keyframes mv-td-tip-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    .td-ai-next {
+      height: 26px; padding: 0 9px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 1; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+      transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out),
+        color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+        transform calc(var(--mv-k, 1) * 100ms) var(--mv-ease-out);
+    }
+    .td-ai-next:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .td-ai-next:active { transform: translateY(1px); }
+    .td-ai-next .ico {
+      width: 12px; height: 12px;
+      transition: transform calc(var(--mv-k, 1) * 220ms) var(--mv-ease-out);
+    }
+    .td-ai-next:hover .ico { transform: rotate(-90deg); }
+
+    .st-checkin-btn {
+      margin-left: auto; height: 24px; padding: 0 10px; flex: none;
+      border-radius: var(--r-pill);
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 12px; line-height: 1; font-weight: 700; white-space: nowrap;
+      transition: background-color calc(var(--mv-k, 1) * 180ms) var(--mv-ease-soft),
+        color calc(var(--mv-k, 1) * 180ms) var(--mv-ease-soft),
+        box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out),
+        transform calc(var(--mv-k, 1) * 100ms) var(--mv-ease-out);
+    }
+    .st-checkin-btn:hover { box-shadow: 3px 3px 0 rgba(18, 61, 53, .30); }
+    .st-checkin-btn:active { transform: translateY(1px); box-shadow: 1px 1px 0 rgba(18, 61, 53, .28); }
+    .st-checkin-btn.on { background: var(--c-green-1); color: var(--c-green-d); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .st-checkin-btn.on:hover { box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .st-checkin-btn.on:active { transform: translateY(1px); box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .st-checkin .st-tags { margin-left: 6px; }
+
+    /* 打卡矩阵浮标：贴在格子正上方，显示日期与当天记录；不出卡片、不吃鼠标事件 */
+    .st-checkin { position: relative; }
+    .st-cal-tip {
+      position: absolute; left: 0; top: 0; z-index: 6;
+      display: inline-flex; align-items: baseline; gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px 8px 8px 3px;
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+      pointer-events: none;
+      opacity: 0; visibility: hidden;
+      transform: translate(-50%, calc(-100% - 4px)) translateY(3px);
+      transition: opacity calc(var(--mv-k, 1) * 110ms) var(--mv-ease-soft),
+        transform calc(var(--mv-k, 1) * 140ms) var(--mv-ease-out),
+        visibility 0s linear calc(var(--mv-k, 1) * 140ms);
+    }
+    .st-cal-tip.is-on {
+      opacity: 1; visibility: visible;
+      transform: translate(-50%, calc(-100% - 4px));
+      transition: opacity calc(var(--mv-k, 1) * 110ms) var(--mv-ease-soft),
+        transform calc(var(--mv-k, 1) * 140ms) var(--mv-ease-out), visibility 0s;
+    }
+    .st-cal-tip b { font-family: var(--mono); font-weight: 800; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+    .st-cal-tip span { color: rgba(255, 253, 246, .82); }
+
+    .st-cal i.today.is-done { background: var(--c-green-2); box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent); }
+    .st-week i { transition: background-color calc(var(--mv-k, 1) * 200ms) var(--mv-ease-soft); }
+
+    a.st-weak-row { text-decoration: none; }
+    .st-weak-row { position: relative; }
+    .st-weak-row::after {
+      content: '→'; flex: none; width: 10px; margin-left: 0;
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 800;
+      color: var(--accent-strong); text-align: right;
+      opacity: 0; transform: translateX(-3px);
+      transition: opacity calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+        transform calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out);
+    }
+    .st-weak-row:hover .st-weak-n, .st-weak-row:focus-visible .st-weak-n { color: var(--accent-strong); }
+    .st-weak-row:hover .st-weak-r { color: var(--ink-2); }
+    .st-weak-row:hover::after, .st-weak-row:focus-visible::after { opacity: 1; transform: none; }
+
+    /* ---------- 今日 hover：硬边影加深 1px / 细线·进度条高亮 / 箭头位移（全为一次性响应，无循环） ---------- */
+    .st-kpi { transition: box-shadow calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out); }
+    .st-kpi:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 rgba(18, 61, 53, .24); }
+    .st-kpi-plain:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink), 3px 3px 0 rgba(18, 61, 53, .24); }
+    .st-kpi-k { margin-right: auto; }
+    .st-kpi-go {
+      flex: none; display: inline-block;
+      font-family: var(--sans); font-size: 13px; line-height: 1; font-weight: 800;
+      color: currentColor; opacity: 0; transform: translateX(-4px);
+      transition: opacity calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+        transform calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out);
+    }
+    .st-kpi:hover .st-kpi-go, .st-kpi:focus-visible .st-kpi-go { opacity: .72; transform: none; }
+    .st-meter { transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-kpi:hover .st-meter { box-shadow: 0 0 0 1px var(--line-ink); }
+    .st-kpi-plain:hover .st-week i.on { background: var(--c-green-d); }
+
+    .st-box { transition: transform calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out), box-shadow calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out); }
+    .st-box:hover { transform: translate(-1px, -1px); box-shadow: inset 0 0 0 1px var(--line-ink), 2px 2px 0 rgba(18, 61, 53, .22); }
+    .st-box-track { transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-box:hover .st-box-track { box-shadow: 0 0 0 1px var(--line-ink); }
+
+    .st-card { transition: box-shadow calc(var(--mv-k, 1) * 180ms) var(--mv-ease-out); }
+    .st-card:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink), 3px 3px 0 rgba(18, 61, 53, .20); }
+    .st-card.hero-card:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 5px 5px 0 var(--line-ink); }
+
+    .st-cov-row, .st-weak-row, .st-hist-col, .st-ms-cell { transition: background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft), transform calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-cov-track { transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-cov-row:hover .st-cov-track { box-shadow: 0 0 0 1px var(--line-ink); }
+    .st-cov-row:hover .st-cov-k { color: var(--ink); }
+    .st-cov-row:hover .st-cov-v { color: var(--ink-2); }
+    .st-cov-k, .st-cov-v, .st-weak-r, .st-ms-sub { transition: color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft); }
+
+    .st-hist-col:hover .st-hist-bar { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--accent-soft); }
+    .st-hist-col:hover .st-hist-x { color: var(--ink-2); }
+    .st-hist-x { transition: color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft); }
+
+    .st-ms-bar i { transition: box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-mastery:has(.st-ms-cell:nth-child(1):hover) .st-ms-1,
+    .st-mastery:has(.st-ms-cell:nth-child(2):hover) .st-ms-2,
+    .st-mastery:has(.st-ms-cell:nth-child(3):hover) .st-ms-3,
+    .st-mastery:has(.st-ms-cell:nth-child(4):hover) .st-ms-4 {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--line-ink);
+    }
+    .st-ms-cell:hover .st-ms-sub { color: var(--ink-2); }
+
+    .st-cal i:hover { position: relative; z-index: 3; transform: scale(1.28); box-shadow: 0 0 0 1.5px var(--surface-2), 0 0 0 3px var(--accent-strong); }
+
+    /* 页面入场补充（两处，仅今日层）：建议条展开后徽标落印；打卡格落定后「今天」一圈墨晕散开 */
+    .mv-layer.mv-play[data-mv-file="today.html"] .st-ai .st-verdict-chip {
+      animation: mv-td-chip calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 420ms) backwards;
+    }
+    @keyframes mv-td-chip {
+      0% { opacity: 0; transform: scale(.72) rotate(-10deg); }
+      100% { opacity: 1; transform: none; }
+    }
+    .mv-layer.mv-play[data-mv-file="today.html"] .st-cal i.today {
+      animation:
+        mv-c-cell calc(var(--mv-k, 1) * 240ms) var(--mv-ease-out) calc(var(--mv-k, 1) * (60ms + var(--mv-i, 0) * 9ms)) backwards,
+        mv-td-today-ring calc(var(--mv-k, 1) * 620ms) var(--mv-ease-out) calc(var(--mv-k, 1) * 1080ms) backwards;
+    }
+    @keyframes mv-td-today-ring {
+      0% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 0 rgba(18, 61, 53, .32); }
+      100% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 6px rgba(18, 61, 53, 0); }
+    }
+
+    /* 减少动效：进度条静态高亮；过渡一律即时 */
+    html.mv-reduce .st-ai-prog i.is-on::after { animation: none; transform: scaleX(1); }
+    html.mv-reduce .st-kpi, html.mv-reduce .st-box, html.mv-reduce .st-card,
+    html.mv-reduce .st-cal i, html.mv-reduce .st-cal-tip, html.mv-reduce .st-weak-row::after { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+      html:not(.mv-slow):not(.mv-reduce-off) .st-ai-prog i.is-on::after { animation: none; transform: scaleX(1); }
+    }
+
+    /* 今日卡片轮询：KPI 底部说明 / 最不牢行 轻量焦点切换（悬停暂停，减少动效关闭） */
+    .st-kpi-cap { display: inline-block; transition: opacity calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft), transform calc(var(--mv-k, 1) * 160ms) var(--mv-ease-out); }
+    .st-kpi-cap.is-swap { opacity: 0; transform: translateY(-2px); }
+    .st-weak-row { transition: background-color calc(var(--mv-k, 1) * 220ms) var(--mv-ease-soft), box-shadow calc(var(--mv-k, 1) * 220ms) var(--mv-ease-soft), transform calc(var(--mv-k, 1) * 200ms) var(--mv-ease-out); }
+    .st-weak-row.is-focus { background: var(--surface); box-shadow: inset 3px 0 0 var(--accent-strong); transform: translateX(2px); }
+    html.mv-reduce .st-kpi-cap, html.mv-reduce .st-weak-row { transition: none; }
+  </style>
+</head>
+<body data-face="today" data-crumb="今日" data-leaf="今日总览">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="home.html">首页</a><i>/</i><b>今日</b></div>
+          <div class="ph-meta">正在读取…</div>
+        </div>
+        <div class="ph-r td-quick" aria-label="今日快捷入口">
+          <a class="td-qbtn" href="classroom.html"><i class="td-qdot" aria-hidden="true"></i>继续学习</a>
+          <a class="td-qbtn" href="vocab.html"><i class="td-qdot pink" aria-hidden="true"></i>背单词</a>
+          <a class="td-qbtn" href="practice.html"><i class="td-qdot yellow" aria-hidden="true"></i>去练习</a>
+          <a class="td-qchat" href="chat.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            <span>问点墨</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- KPI 四格 120：前三格可点，第四格普通块 -->
+      <div class="st-kpis">
+        <a class="st-kpi candy candy-green" href="courses.html" aria-label="完成率">
+          <div class="st-kpi-top">
+            <span class="st-kpi-k">完成</span>
+            <span class="st-kpi-go" aria-hidden="true">→</span>
+            <span class="st-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+            </span>
+          </div>
+          <div class="st-kpi-val"><b>—</b><span class="st-pct"></span></div>
+          <div class="st-kpi-bot">
+            <span class="st-kpi-cap">正在读取…</span>
+            <i class="st-meter" aria-hidden="true"><b style="width:0%"></b></i>
+          </div>
+        </a>
+
+        <a class="st-kpi candy candy-pink" href="vocab.html" aria-label="待复习，去背单词">
+          <div class="st-kpi-top">
+            <span class="st-kpi-k">待复习</span>
+            <span class="st-kpi-go" aria-hidden="true">→</span>
+            <span class="st-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 9.5h8M8 13.5h5"/></svg>
+            </span>
+          </div>
+          <div class="st-kpi-val"><b>—</b></div>
+          <div class="st-kpi-bot">
+            <span class="st-kpi-cap">正在读取…</span>
+            <i class="st-boxbars" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <a class="st-kpi candy candy-yellow" href="practice.html" aria-label="作答正确率，去练习">
+          <div class="st-kpi-top">
+            <span class="st-kpi-k">作答</span>
+            <span class="st-kpi-go" aria-hidden="true">→</span>
+            <span class="st-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5 8.5 15 19 4.5a2 2 0 0 1 3 3L11.5 18 4 19.5z"/><path d="M14.6 6.4l3 3"/></svg>
+            </span>
+          </div>
+          <div class="st-kpi-val"><b>—</b><span class="st-pct"></span></div>
+          <div class="st-kpi-bot">
+            <span class="st-kpi-cap">正在读取…</span>
+            <i class="st-meter" aria-hidden="true"><b style="width:0%"></b></i>
+          </div>
+        </a>
+
+        <div class="st-kpi st-kpi-plain" aria-label="连续打卡">
+          <div class="st-kpi-top">
+            <span class="st-kpi-k">连续</span>
+            <span class="st-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>
+            </span>
+          </div>
+          <div class="st-kpi-val"><b>—</b><span>天</span></div>
+          <div class="st-kpi-bot">
+            <span class="st-kpi-cap">正在读取…</span>
+            <i class="st-week" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结论条 40：换成问点墨的今日建议（会自动轮换，也能手动换一条） -->
+      <section class="st-verdict st-ai" id="st-ai" aria-label="问点墨今日建议">
+        <span class="st-verdict-chip" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+        </span>
+        <span class="st-verdict-k">问点墨 · 今日建议</span>
+        <span class="st-verdict-t" id="st-ai-text">正在读取今日建议…</span>
+        <div class="st-verdict-checks">
+          <a class="td-qchat td-qchat-sm" id="st-ai-cta" href="today.html">去看看 →</a>
+          <span class="st-ai-pager">
+            <span class="st-ai-count" id="st-ai-count" aria-hidden="true">—</span>
+            <button class="td-ai-next" id="st-ai-next" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+              <span>换一条</span>
+            </button>
+          </span>
+        </div>
+        <span class="st-ai-prog" id="st-ai-prog" aria-hidden="true"></span>
+      </section>
+
+      <!-- 两栏一：讲题记录 + 可讲率 ｜ 打卡 70 格 -->
+      <div class="st-row st-row1">
+        <section class="st-card st-explain" aria-label="讲题记录与可讲率">
+          <div class="st-ch">
+            <h2 class="st-ch-t">讲题记录</h2>
+            <div class="st-tags">
+              <span class="tag">讲对率 —</span>
+              <span class="tag">留底 — 版</span>
+            </div>
+          </div>
+          <div class="st-ex-body">
+            <div class="st-xf">
+              <div class="st-xf-cell">
+                <span class="st-xf-k">讲过</span>
+                <span class="st-xf-v"><b>0</b><span>道</span></span>
+              </div>
+              <div class="st-xf-cell">
+                <span class="st-xf-k">依据全过</span>
+                <span class="st-xf-v ok"><b>0</b><span>道</span></span>
+              </div>
+              <div class="st-xf-cell">
+                <span class="st-xf-k">说讲得对</span>
+                <span class="st-xf-v"><b>0</b><span>次</span></span>
+              </div>
+              <div class="st-xf-cell">
+                <span class="st-xf-k">说讲错了</span>
+                <span class="st-xf-v bad"><b>0</b><span>次</span></span>
+              </div>
+            </div>
+
+            <i class="st-vsep" aria-hidden="true"></i>
+
+            <div class="st-cov">
+              <div class="st-cov-head">
+                <span class="st-cov-t">可讲率</span>
+                <span class="st-cov-n">正在计算…</span>
+                <span class="st-cov-p">—</span>
+              </div>
+              <div class="st-cov-rows">
+                <div class="st-cov-row">
+                  <span class="st-cov-k">有据可依</span>
+                  <span class="st-cov-track"><i class="st-fill-ok" style="width:0%"></i></span>
+                  <span class="st-cov-v">—</span>
+                </div>
+                <div class="st-cov-row">
+                  <span class="st-cov-k">依据部分成立</span>
+                  <span class="st-cov-track"><i class="st-fill-warn" style="width:0%"></i></span>
+                  <span class="st-cov-v">—</span>
+                </div>
+                <div class="st-cov-row">
+                  <span class="st-cov-k">无解析 · 可定位</span>
+                  <span class="st-cov-track"><i class="st-fill-mute" style="width:0%"></i></span>
+                  <span class="st-cov-v">—</span>
+                </div>
+                <div class="st-cov-row">
+                  <span class="st-cov-k">只能靠背</span>
+                  <span class="st-cov-track"><i class="st-fill-mute" style="width:0%"></i></span>
+                  <span class="st-cov-v">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="st-card st-checkin" aria-label="打卡 70 格">
+          <div class="st-ch">
+            <h2 class="st-ch-t">打卡</h2>
+            <button class="st-checkin-btn" id="st-checkin-btn" type="button">去背词打卡</button>
+            <div class="st-tags"><span class="tag">最近 70 天</span></div>
+          </div>
+          <div class="st-ci-body">
+            <div class="st-cal" role="img" aria-label="最近 70 天打卡格">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="st-cal-side">
+              <div class="st-cal-big"><b>—</b><span>天有记录</span></div>
+              <div class="st-cal-leg">
+                <span class="st-leg"><i></i>无记录</span>
+                <span class="st-leg"><i class="a"></i>1–59 次</span>
+                <span class="st-leg"><i class="b"></i>60+ 次</span>
+                <span class="st-leg"><i class="today"></i>今天</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 两栏二：讲次 · 按科目 ｜ 词记忆四盒分布 -->
+      <div class="st-row st-row2">
+        <section class="st-card st-subj" aria-label="讲次按科目">
+          <div class="st-ch">
+            <h2 class="st-ch-t">讲次 · 按科目</h2>
+            <div class="st-tags"><span class="tag">0 门</span></div>
+          </div>
+          <div class="st-subj-body">
+            <div class="st-subj-top">
+              <span class="st-subj-k">正在读取…</span>
+              <span class="st-subj-v">—</span>
+            </div>
+            <i class="st-subj-track" aria-hidden="true"><b style="width:0%"></b></i>
+            <div class="st-subj-pills"></div>
+          </div>
+        </section>
+
+        <section class="st-card st-boxes" aria-label="词记忆四盒分布：42 词">
+          <div class="st-ch">
+            <h2 class="st-ch-t">词记忆分布</h2>
+            <div class="st-tags"><span class="tag">— 盒 · — 词</span></div>
+          </div>
+          <div class="st-box-grid">
+            <div class="st-box">
+              <div class="st-box-top"><b>—</b><span>词</span></div>
+              <div class="st-box-k">盒 1 · 今天</div>
+              <i class="st-box-track" aria-hidden="true"><i style="width:0%"></i></i>
+            </div>
+            <div class="st-box">
+              <div class="st-box-top"><b>—</b><span>词</span></div>
+              <div class="st-box-k">盒 2 · 2 天</div>
+              <i class="st-box-track" aria-hidden="true"><i style="width:0%"></i></i>
+            </div>
+            <div class="st-box">
+              <div class="st-box-top"><b>—</b><span>词</span></div>
+              <div class="st-box-k">盒 3 · 4 天</div>
+              <i class="st-box-track" aria-hidden="true"><i style="width:0%"></i></i>
+            </div>
+            <div class="st-box">
+              <div class="st-box-top"><b>—</b><span>词</span></div>
+              <div class="st-box-k">盒 4 · 7 天</div>
+              <i class="st-box-track" aria-hidden="true"><i style="width:0%"></i></i>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 两栏三：熟练度（主对象） ｜ 五档分布柱 + 最不牢的 5 条 -->
+      <div class="st-row st-row3">
+        <section class="st-card hero-card st-mastery" aria-label="熟练度">
+          <div class="st-ch">
+            <span class="st-icob" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            </span>
+            <h2 class="st-ch-t">熟练度</h2>
+            <div class="st-tags"><span class="tag">— 考点</span></div>
+          </div>
+          <div class="st-ms-bar" aria-hidden="true">
+            <i class="st-ms-1" style="flex:0 1 0"></i><i class="st-ms-2" style="flex:0 1 0"></i><i class="st-ms-3" style="flex:0 1 0"></i><i class="st-ms-4" style="flex:0 1 0"></i>
+          </div>
+          <div class="st-ms-cells">
+            <div class="st-ms-cell">
+              <div class="st-ms-v">—</div>
+              <div class="st-ms-k"><i class="st-ms-c1" aria-hidden="true"></i>熟练</div>
+              <div class="st-ms-sub">0 考点</div>
+            </div>
+            <div class="st-ms-cell">
+              <div class="st-ms-v">—</div>
+              <div class="st-ms-k"><i class="st-ms-c2" aria-hidden="true"></i>掌握</div>
+              <div class="st-ms-sub">0 考点</div>
+            </div>
+            <div class="st-ms-cell">
+              <div class="st-ms-v">—</div>
+              <div class="st-ms-k"><i class="st-ms-c3" aria-hidden="true"></i>生疏</div>
+              <div class="st-ms-sub">0 考点</div>
+            </div>
+            <div class="st-ms-cell">
+              <div class="st-ms-v">—</div>
+              <div class="st-ms-k"><i class="st-ms-c4" aria-hidden="true"></i>未学</div>
+              <div class="st-ms-sub">0 考点</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="st-card st-third" aria-label="五档分布与最不牢的 5 条">
+          <div class="st-dist">
+            <div class="st-sub-h">
+              <h2 class="st-sub-t">五档分布</h2>
+            </div>
+            <div class="st-hist">
+              <div class="st-hist-col">
+                <span class="st-hist-n">0</span>
+                <i class="st-hist-bar st-hb-1" style="height:2px" aria-hidden="true"></i>
+                <span class="st-hist-x">0–20</span>
+              </div>
+              <div class="st-hist-col">
+                <span class="st-hist-n">0</span>
+                <i class="st-hist-bar st-hb-2" style="height:2px" aria-hidden="true"></i>
+                <span class="st-hist-x">20–40</span>
+              </div>
+              <div class="st-hist-col">
+                <span class="st-hist-n">0</span>
+                <i class="st-hist-bar st-hb-3" style="height:2px" aria-hidden="true"></i>
+                <span class="st-hist-x">40–60</span>
+              </div>
+              <div class="st-hist-col">
+                <span class="st-hist-n">0</span>
+                <i class="st-hist-bar st-hb-4" style="height:2px" aria-hidden="true"></i>
+                <span class="st-hist-x">60–80</span>
+              </div>
+              <div class="st-hist-col">
+                <span class="st-hist-n">0</span>
+                <i class="st-hist-bar st-hb-5" style="height:2px" aria-hidden="true"></i>
+                <span class="st-hist-x is-long">80–100</span>
+              </div>
+            </div>
+          </div>
+
+          <i class="st-vsep" aria-hidden="true"></i>
+
+          <div class="st-weak">
+            <div class="st-sub-h">
+              <h2 class="st-sub-t">最不牢的</h2>
+              <span class="tag">0 条</span>
+            </div>
+            <div class="st-weak-list">
+              <div class="st-weak-row is-empty"><span class="st-weak-n">还没有作答记录，先做几套题</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 页脚家底 20 -->
+      <footer class="st-foot">
+        <span>本机家底合计 <b>—</b> 条 · 正在读取…</span>
+        <span></span>
+      </footer>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

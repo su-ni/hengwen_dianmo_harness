@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 提问抽屉 · 练习第 3 题</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* askpractice · 有壳：底页 = 练习页题纸（压一层 scrim），右缘 420×844 提问抽屉（主对象） */
+
+    /* ============================================================
+       底页：练习 · 题纸（被抽屉盖住右半，压暗后仍可辨）
+       ============================================================ */
+    .page-head { height: 36px; }
+    .ap-under { width: 1160px; height: 804px; flex: none; display: flex; flex-direction: column; }
+    .ap-under-grid { height: 756px; flex: none; display: grid; grid-template-columns: 756px 388px; column-gap: 16px; }
+    .ap-under-main { width: 756px; height: 756px; display: flex; flex-direction: column; }
+
+    /* 范围条 34 + 筛选行 32 */
+    .ap-scope { height: 34px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ap-scope-p {
+      height: 32px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ap-scope-p.on {
+      background: var(--line-ink); color: var(--accent-ink); font-weight: 700;
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ap-scope-sp { flex: 1; }
+    .ap-gen {
+      height: 32px; padding: 0 12px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .ap-filters { margin-top: 8px; height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ap-filter {
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ap-filter .ico { width: 12px; height: 12px; color: var(--ink-3); }
+    .ap-filters-n {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 题纸 756×512：练习黄糖果面 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .ap-paper {
+      margin-top: 12px; width: 756px; height: 558px; flex: none;
+      padding: 22px 26px 20px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+      display: flex; flex-direction: column;
+    }
+    .ap-paper-head { height: 28px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ap-paper-tag {
+      height: 22px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .ap-paper-les { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--c-yellow-d); white-space: nowrap; }
+    .ap-paper-type { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--c-yellow-d); white-space: nowrap; }
+    .ap-paper-count {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ap-paper-f {
+      margin-top: 14px;
+      font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ap-paper-line { display: block; margin-top: 8px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .ap-paper-opts { margin-top: 18px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ap-popt {
+      height: 58px; display: flex; align-items: center; gap: 10px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ap-popt b {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2);
+    }
+    .ap-popt-v { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ap-popt em {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 3px;
+      font-style: normal; font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+    .ap-popt em .ico { width: 14px; height: 14px; }
+    .ap-popt em.ok { color: var(--ok-text); }
+    .ap-popt em.bad { color: var(--danger-text); }
+
+    .ap-paper-verdict {
+      margin-top: 14px; height: 26px; padding: 0 10px;
+      align-self: flex-start;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      font-size: 14px; line-height: 1; font-weight: 800; color: var(--ink); white-space: nowrap;
+    }
+    .ap-paper-verdict .ico { width: 14px; height: 14px; color: var(--danger); }
+    .ap-paper-verdict i { font-style: normal; color: var(--ink-3); }
+
+    /* 纸内答题格 10 格：贴底部动作行 */
+    .ap-sheet { margin-top: auto; height: 34px; flex: none; display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+    .ap-sheet i {
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--surface-3);
+      font-style: normal;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .ap-sheet i.ok { background: var(--surface-2); color: var(--ok-text); box-shadow: inset 0 0 0 1px var(--line); }
+    .ap-sheet i.cur { background: var(--surface-2); color: var(--danger-text); box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+
+    .ap-paper-foot { margin-top: 14px; height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .ap-paper-foot .btn { height: 40px; }
+    .ap-paper-foot .btn-sec { padding: 0 14px; }
+    .ap-paper-foot .btn-sec .ico { width: 14px; height: 14px; }
+    .ap-asking { background: var(--line-ink); color: var(--accent-ink); }
+    .ap-asking .ico { color: var(--accent); }
+    .ap-paper-note {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 错题条 756×100 */
+    .ap-wrong {
+      margin-top: 12px; width: 756px; height: 100px; flex: none;
+      padding: 11px 16px 12px;
+      background: var(--surface);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .ap-wrong-head { height: 26px; display: flex; align-items: center; gap: 8px; }
+    .ap-wrong-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ap-wrong-more {
+      margin-left: auto;
+      font-size: 14px; line-height: 20px; font-weight: 700; color: var(--accent-strong); white-space: nowrap;
+    }
+    .ap-wrong-row {
+      margin-top: 8px; height: 40px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 10px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink);
+      white-space: nowrap;
+    }
+    .ap-wrong-why { color: var(--danger-text); font-weight: 700; }
+    .ap-wrong-go { margin-left: auto; font-weight: 700; color: var(--accent-strong); }
+
+    /* 右栏（在抽屉之下） */
+    .ap-under-rail { width: 388px; height: 756px; display: flex; flex-direction: column; gap: 12px; }
+    .ap-rail-card {
+      padding: 14px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .ap-rail-head { height: 26px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ap-rail-head b { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ap-sheetgrid { margin-top: 10px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .ap-sheetgrid span {
+      height: 40px; display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .ap-sheetgrid span.ok { color: var(--ok-text); }
+    .ap-sheetgrid span.cur {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+    }
+    .ap-rail-legend { margin-top: 10px; height: 16px; display: flex; gap: 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+    .ap-rail-k { margin-top: 12px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .ap-rail-big { margin-top: 2px; display: flex; align-items: baseline; gap: 4px; font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ap-rail-big span { font-size: var(--fs-xl); font-weight: 800; color: var(--ink-2); }
+    .ap-rail-line { display: block; margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); }
+    .ap-rail-row { margin-top: 8px; height: 24px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .ap-rail-row b { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    /* ============================================================
+       遮罩 + 提问抽屉 420×844（贴右，从顶栏下沿到屏底）
+       ============================================================ */
+    .ap-scrim { position: absolute; inset: 0; z-index: 25; background: var(--scrim); }
+
+    .ap-drawer {
+      position: absolute; top: 0; right: 0; z-index: 30;
+      width: 420px; height: 844px;
+      display: flex; flex-direction: column;
+      background: var(--drawer-bg);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-left: 2px solid var(--line-ink);
+      box-shadow: -24px 0 44px -28px var(--line-ink), var(--sh-3);
+    }
+
+    /* ---------- 头行 57（含 1px 分隔线）：来自：练习 · 第 3 题 + 关闭 ---------- */
+    .ap-head {
+      height: 57px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .ap-ava {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ap-ava .ico { width: 16px; height: 16px; }
+    .ap-src {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center;
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .ap-src-k { font-weight: 600; color: var(--ink-2); }
+    .ap-src-v { font-weight: 700; color: var(--ink); }
+    .ap-src-v:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ap-close {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ap-close:hover { background: var(--surface-3); }
+    .ap-close .ico { width: 14px; height: 14px; }
+
+    /* ---------- 题面摘要卡：奶白 + 2px 墨线 + 切角 + 3px 硬投影 ---------- */
+    .ap-sum { flex: none; padding: 12px 16px 10px; }
+    .ap-q {
+      padding: 12px 14px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+    }
+    .ap-q-top { height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ap-q-meta {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ap-verdict {
+      height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+    .ap-verdict .bad { color: var(--danger-text); }
+    .ap-verdict .ok { color: var(--ok-text); }
+    .ap-verdict i { font-style: normal; color: var(--ink-3); }
+
+    .ap-q-f {
+      margin-top: 6px;
+      font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: .01em;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ap-q-line { display: block; margin-top: 5px; width: 40px; height: 4px; border-radius: 2px; background: var(--accent); }
+
+    .ap-opts { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .ap-opt {
+      height: 36px; padding: 0 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-2);
+    }
+    .ap-opt b { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ap-opt em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+    .ap-opt em .ico { width: 13px; height: 13px; }
+    .ap-opt-ok {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-green-d);
+    }
+    .ap-opt-bad {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+    }
+
+    /* ---------- 对话区 flex:1 ---------- */
+    .ap-thread {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 14px 16px 12px;
+    }
+    .ap-date {
+      height: 16px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ap-date i { flex: 1; height: 1px; background: var(--line); }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ap-bubble {
+      position: relative; align-self: flex-end; flex: none;
+      max-width: 320px;
+      padding: 12px 20px 12px 14px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; line-height: 1.55; font-weight: 600;
+      box-shadow: var(--sh-candy);
+    }
+    .ap-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 助手回复：头像 + 白卡 */
+    .ap-msg { flex: none; display: flex; align-items: flex-start; gap: 8px; }
+    .ap-ava-sm { width: 26px; height: 26px; box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent); }
+    .ap-ava-sm .ico { width: 14px; height: 14px; }
+    .ap-reply {
+      flex: 1; min-width: 0;
+      padding: 11px 12px 12px;
+      border-radius: 4px 14px 14px 14px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .ap-reply-lead { font-size: 14px; line-height: 22px; font-weight: 800; color: var(--ink); }
+    .ap-reply-lead .bad { color: var(--danger-text); }
+    .ap-reply-lead .ok { color: var(--ok-text); }
+    .ap-calc {
+      margin-top: 8px; padding: 7px 10px;
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      background: var(--surface-3);
+      font-size: 14px; line-height: 21px; font-weight: 700;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ap-reply-fix { margin-top: 8px; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--ink-2); }
+    .ap-reply-fix b { font-weight: 800; color: var(--ink); }
+
+    /* 4 条建议胶囊：贴输入区上方 */
+    .ap-sugg { margin-top: auto; flex: none; padding-left: 34px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .ap-chip {
+      height: 28px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ap-chip:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .ap-chip .ico { width: 12px; height: 12px; color: var(--accent-strong); }
+
+    /* ---------- 底区 132 ---------- */
+    .ap-foot {
+      height: 132px; flex: none;
+      display: flex; flex-direction: column;
+      padding: 9px 16px 10px;
+      border-top: 1px solid var(--line);
+    }
+    .ap-ctx-row { height: 24px; flex: none; display: flex; align-items: center; }
+    .ap-ctx {
+      height: 24px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .02em;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ap-ctx i { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex: none; }
+
+    /* 输入框 44：奶白 + 2px 墨线 + 空态光标；发送 32 深橙 */
+    .ap-composer {
+      margin-top: 8px; height: 44px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 4px 0 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ap-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); flex: none; }
+    .ap-sp { flex: 1; }
+    .ap-send {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ap-send:hover { background: var(--accent-strong-2); }
+    .ap-send .ico { width: 16px; height: 16px; }
+
+    .ap-nav { margin-top: 4px; height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+    .ap-back, .ap-full {
+      height: 32px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 14px; line-height: 20px; white-space: nowrap;
+    }
+    .ap-back { font-weight: 600; color: var(--ink-2); }
+    .ap-back:hover { color: var(--ink); }
+    .ap-back .ico { width: 14px; height: 14px; }
+    .ap-full { font-weight: 700; color: var(--accent-strong); }
+    .ap-full:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ap-full .ico { width: 14px; height: 14px; }
+  </style>
+</head>
+<body data-face="practice" data-crumb="练习" data-leaf="提问">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page mv-ask-open">
+      <!-- ============================ 底页：练习页与题纸 ============================ -->
+      <div class="ap-under">
+        <div class="page-head">
+          <div class="ph-l">
+            <div class="crumb"><a href="today.html">今日</a><i>/</i><b>练习</b></div>
+            <div class="ph-meta">2026-12-17 周四 · 本讲练习 10 题 · 已做 3 题</div>
+          </div>
+          <div class="ph-r">
+            <a class="btn btn-sec" href="today.html">
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>返回今日</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="ap-under-grid">
+          <div class="ap-under-main">
+            <!-- 范围条 -->
+            <div class="ap-scope">
+              <span class="ap-scope-p on">本讲</span>
+              <span class="ap-scope-p">整门课</span>
+              <span class="ap-scope-p">全部课程</span>
+              <i class="ap-scope-sp"></i>
+              <span class="ap-gen">按这一科出 3 题</span>
+              <span class="ap-gen">按我的弱项出 5 题</span>
+            </div>
+
+            <!-- 筛选行 -->
+            <div class="ap-filters">
+              <span class="ap-filter">科目 · 高等数学
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <span class="ap-filter">题型 · 单项选择
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <span class="ap-filter">题源 · 2025 真题
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <span class="ap-filters-n">第 1–10 题</span>
+            </div>
+
+            <!-- 题纸：第 3 题 -->
+            <article class="ap-paper">
+              <div class="ap-paper-head">
+                <span class="ap-paper-tag">第 3 题</span>
+                <span class="ap-paper-les">第 4 讲 · 定积分</span>
+                <span class="ap-paper-type">单项选择</span>
+                <span class="ap-paper-count">本讲练习 10 题 · 已做 3 题</span>
+              </div>
+              <div class="ap-paper-f">∫₀¹ (2x+1)³ dx = ?</div>
+              <i class="ap-paper-line"></i>
+
+              <div class="ap-paper-opts">
+                <div class="ap-popt"><b>A</b><span class="ap-popt-v">8</span></div>
+                <div class="ap-popt">
+                  <b>B</b><span class="ap-popt-v">10</span>
+                  <em class="ok">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                    正确答案
+                  </em>
+                </div>
+                <div class="ap-popt">
+                  <b>C</b><span class="ap-popt-v">12</span>
+                  <em class="bad">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    你选的
+                  </em>
+                </div>
+                <div class="ap-popt"><b>D</b><span class="ap-popt-v">16</span></div>
+              </div>
+
+              <div class="ap-paper-verdict">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                <b>错</b><i>·</i><span>答案 B</span>
+              </div>
+
+              <div class="ap-sheet" aria-hidden="true">
+                <i class="ok">1</i><i class="ok">2</i><i class="cur">3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i>
+              </div>
+
+              <div class="ap-paper-foot">
+                <a class="btn btn-primary" href="explain.html">
+                  <span>讲这题</span>
+                  <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+                <button class="btn btn-sec" type="button">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5 8.5 15 19 4.5a2 2 0 0 1 3 3L11.5 18 4 19.5z"/><path d="M14.6 6.4l3 3"/></svg>
+                  <span>标个错因</span>
+                </button>
+                <span class="btn btn-sec ap-asking">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                  <span>问助手</span>
+                </span>
+                <span class="ap-paper-note">第 3 / 10 题</span>
+              </div>
+            </article>
+
+            <!-- 错题条 -->
+            <div class="ap-wrong">
+              <div class="ap-wrong-head">
+                <span class="ap-wrong-t">错题 10 道</span>
+                <span class="tag">错在哪 · 自己标的</span>
+                <span class="ap-wrong-more">全部 10 道 →</span>
+              </div>
+              <div class="ap-wrong-row">
+                <span class="tag">第 3 题</span>
+                <span>∫₀¹ (2x+1)³ dx = ?</span>
+                <span class="ap-wrong-why">错因 · 算错</span>
+                <a class="ap-wrong-go" href="explain.html">讲这题 →</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右栏：答题卡 + 今日累计（在抽屉之下） -->
+          <aside class="ap-under-rail">
+            <div class="ap-rail-card">
+              <div class="ap-rail-head"><b>答题卡</b><span class="tag">已答 3 / 10</span></div>
+              <div class="ap-sheetgrid">
+                <span class="ok">1</span><span class="ok">2</span><span class="cur">3</span><span>4</span><span>5</span>
+                <span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+              </div>
+              <div class="ap-rail-legend"><span>答对 2</span><span>答错 1</span><span>未答 7</span></div>
+            </div>
+            <div class="ap-rail-card">
+              <div class="ap-rail-head"><b>今日累计</b><span class="tag">12-17</span></div>
+              <div class="ap-rail-k">正确率</div>
+              <div class="ap-rail-big">78<span>%</span></div>
+              <i class="ap-rail-line"></i>
+              <div class="ap-rail-row"><span>完成</span><b>73%</b></div>
+              <div class="ap-rail-row"><span>连续</span><b>12 天</b></div>
+              <div class="ap-rail-row"><span>待复习</span><b>42</b></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ============================ 遮罩 + 提问抽屉 ============================ -->
+      <div class="ap-scrim" aria-hidden="true"></div>
+
+      <aside class="ap-drawer" aria-label="提问抽屉 · 来自练习第 3 题">
+        <!-- 头行 57：来自：练习 · 第 3 题 + 关闭 -->
+        <header class="ap-head">
+          <span class="ap-ava" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          </span>
+          <div class="ap-src"><span class="ap-src-k">来自：</span><a class="ap-src-v" href="practice.html">练习 · 第 3 题</a></div>
+          <a class="ap-close" href="practice.html" aria-label="关闭 · 返回练习">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </a>
+        </header>
+
+        <!-- 题面摘要：题面 + 判定 + 四选项 -->
+        <section class="ap-sum" aria-label="题面摘要">
+          <div class="ap-q">
+            <div class="ap-q-top">
+              <span class="ap-q-meta">第 3 题 · 单项选择</span>
+              <span class="ap-verdict"><b class="bad">错</b><i>·</i><b class="ok">答案 B</b></span>
+            </div>
+            <div class="ap-q-f">∫₀¹ (2x+1)³ dx = ?</div>
+            <i class="ap-q-line"></i>
+            <div class="ap-opts">
+              <div class="ap-opt"><b>A 8</b></div>
+              <div class="ap-opt ap-opt-ok">
+                <b>B 10</b>
+                <em>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  正确答案
+                </em>
+              </div>
+              <div class="ap-opt ap-opt-bad">
+                <b>C 12</b>
+                <em>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  你选的
+                </em>
+              </div>
+              <div class="ap-opt"><b>D 16</b></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 对话区 -->
+        <div class="ap-thread">
+          <div class="ap-date"><i></i><span>今天 · 2026-12-17 周四</span><i></i></div>
+
+          <div class="ap-bubble">这一步为什么错</div>
+
+          <div class="ap-msg">
+            <span class="ap-ava ap-ava-sm" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            </span>
+            <div class="ap-reply">
+              <div class="ap-reply-lead">你选 <span class="bad">C</span>，正确答案 <span class="ok">B</span>。</div>
+              <div class="ap-calc">
+                <div>u = 2x+1，du = 2dx</div>
+                <div>x: 0→1 ⇒ u: 1→3</div>
+                <div>½∫₁³ u³ du = ½·[u⁴/4]₁³ = 10</div>
+              </div>
+              <div class="ap-reply-fix"><b>错在第三步：</b>u⁴/8 已经含 ½，又乘了一次 ½。</div>
+            </div>
+          </div>
+
+          <nav class="ap-sugg" aria-label="继续问">
+            <button class="ap-chip" type="button">换元后上下限怎么换</button>
+            <button class="ap-chip" type="button">为什么 du = 2dx</button>
+            <button class="ap-chip" type="button">第 3 步再讲一遍</button>
+            <a class="ap-chip" href="explain.html">
+              <span>看完整讲题</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 底区：上下文胶囊 + 输入框 + 发送 + 返回练习 / 整屏对话 -->
+        <footer class="ap-foot">
+          <div class="ap-ctx-row">
+            <span class="ap-ctx"><i aria-hidden="true"></i>第 4 讲 · 定积分 · 本章 6 讲</span>
+          </div>
+
+          <div class="ap-composer">
+            <i class="ap-caret" aria-hidden="true"></i>
+            <span class="ap-sp"></span>
+            <button class="ap-send" type="button" aria-label="发送">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="ap-nav">
+            <a class="ap-back" href="practice.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>返回练习</span>
+            </a>
+            <a class="ap-full" href="chat.html">
+              <span>整屏对话</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </footer>
+      </aside>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

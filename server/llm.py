@@ -156,11 +156,13 @@ def chat_stream(system, user, temperature=None, max_tokens=None, timeout=None,
         return
 
     # 逐行读 SSE。用 iter_lines 而不是自己切 buffer：requests 已经处理了跨包半行。
+    # 注意：上游 text/event-stream 通常不带 charset，requests 会按 ISO-8859-1 解码，
+    # 中文 token 会变成乱码（实测“连接正常”→“è¿žæŽ¥æ­£å¸¸”）。这里拿原始字节自己按 UTF-8 解。
     try:
-        for raw in r.iter_lines(decode_unicode=True):
+        for raw in r.iter_lines(decode_unicode=False):
             if not raw:
                 continue
-            line = raw.strip()
+            line = raw.decode("utf-8", errors="replace").strip()
             if not line.startswith("data:"):
                 continue                      # 忽略 event: / id: / 注释行
             body = line[5:].strip()

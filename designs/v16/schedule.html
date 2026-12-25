@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 课表</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* schedule · 有壳：页头 36 + 四格 96 + 主对象七天板 406 + 底栏 230（96+12+406+12+230 = 756） */
+    .page-head { height: 36px; }
+
+    /* ---------- 顶四格 96：统计绿（距考试）+ 3 张奶白 ---------- */
+    .sc-kpis { width: 1160px; height: 96px; flex: none; display: grid; grid-template-columns: 360px 1fr 1fr 1fr; column-gap: 12px; }
+    .sc-kpi {
+      height: 96px; padding: 8px 14px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-candy);
+    }
+    .sc-kpi-green {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .sc-kpi-top { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sc-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .sc-kpi-plain .sc-kpi-k { color: var(--ink-2); }
+    .sc-icob {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--accent);
+    }
+    .sc-icob .ico { width: 14px; height: 14px; }
+    .sc-kpi-val { margin-top: 2px; height: 36px; flex: none; display: flex; align-items: baseline; gap: 5px; }
+    .sc-kpi-val b { font-size: 36px; line-height: 36px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .sc-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .sc-kpi-val .sc-of { margin-left: 2px; font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .sc-kpi-bot { margin-top: auto; height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sc-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-kpi-plain .sc-kpi-cap { color: var(--ink-3); }
+    .sc-kpi-green .sc-kpi-cap { color: var(--c-green-d); }
+
+    /* 距考试格内的真链接：白药丸 + 2px 墨线 */
+    .sc-set {
+      height: 26px; padding: 0 9px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap;
+    }
+    .sc-set:hover { background: var(--surface-3); }
+    .sc-set .ico { width: 12px; height: 12px; color: var(--accent); }
+
+    /* 覆盖率条 */
+    .sc-meter { width: 52px; height: 8px; flex: none; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .sc-meter b { display: block; height: 100%; border-radius: 4px; background: var(--c-blue-d); }
+
+    /* 每天格：深橙主按钮「重排」+ 粉点 */
+    .sc-re {
+      margin-left: auto; align-self: center;
+      height: 34px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sc-re:hover { background: var(--accent-strong-2); }
+    .sc-re .ico { width: 14px; height: 14px; }
+    .sc-pdot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--c-pink-d); flex: none; }
+
+    /* ---------- 主对象：这一周七天 1160×360（奶白 + 2px 墨线 + 切角 + 4px 硬投影） ---------- */
+    .sc-board {
+      margin-top: 12px; width: 1160px; height: 406px; flex: none;
+      padding: 14px;
+      display: grid; grid-template-columns: repeat(7, 1fr); column-gap: 10px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .sc-col {
+      height: 378px; min-width: 0;
+      padding: 8px;
+      display: flex; flex-direction: column;
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .sc-col.today {
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+    }
+    .sc-col-head { height: 24px; flex: none; display: flex; align-items: center; gap: 5px; }
+    .sc-wd { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-today {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--accent-strong); color: var(--accent-ink);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+    }
+    .sc-daymin {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 800;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-date {
+      margin-top: 1px; height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    .sc-slots { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+    /* 块：高数（课堂蓝糖果面）/ 背单词（背单词粉糖果面） */
+    .sc-blk {
+      flex: none;
+      padding: 8px 9px;
+      display: flex; flex-direction: column;
+      border-radius: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .sc-blk-lesson {
+      height: 76px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-blk-vocab {
+      height: 68px;
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      color: var(--c-pink-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-blk-lesson:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .sc-blk-vocab:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .sc-blk-top { height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .sc-blk-sub { font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .05em; }
+    .sc-blk-go { width: 12px; height: 12px; flex: none; }
+    .sc-blk-t { flex: 1; min-height: 0; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; }
+    .sc-blk-m {
+      height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; font-variant-numeric: tabular-nums;
+    }
+
+    /* 留白块：奶灰底 + 虚线边，吃掉列内剩余高度 */
+    .sc-blk-blank {
+      flex: 1; min-height: 60px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1.5px dashed var(--line-2);
+      color: var(--ink-3);
+    }
+    .sc-blank-n { font-family: var(--mono); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .sc-blank-k { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .08em; }
+
+    /* ---------- 底栏 230：本周合计 444 ｜ 砍掉的讲次 704 ---------- */
+    .sc-bottom { margin-top: 12px; width: 1160px; height: 230px; flex: none; display: grid; grid-template-columns: 444px 704px; column-gap: 12px; }
+
+    /* 本周合计卡 444×230 */
+    .sc-sum {
+      height: 230px; padding: 16px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: var(--r-card);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sc-sum-head { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sc-sum-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-sum-range {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-sum-big { flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+    .sc-sum-n { height: 64px; display: flex; align-items: baseline; gap: 6px; }
+    .sc-sum-n b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .sc-sum-n span { font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .sc-uline { display: block; margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+    .sc-sum-bar { height: 14px; flex: none; display: flex; gap: 3px; }
+    .sc-sum-bar i { display: block; height: 14px; border-radius: 7px; flex: 0 1 0; }
+    .sc-sum-bar .sc-b-blue { flex-grow: 278; background: var(--c-blue-d); }
+    .sc-sum-bar .sc-b-pink { flex-grow: 140; background: var(--c-pink-d); }
+    .sc-sum-leg { height: 24px; flex: none; display: flex; align-items: center; gap: 22px; }
+    .sc-leg { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .sc-leg i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+    .sc-i-blue { background: var(--c-blue-d); }
+    .sc-i-pink { background: var(--c-pink-d); }
+    .sc-leg b { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); }
+    .sc-leg span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+    /* 砍掉的讲次 704×230：头 26 + 2×2 卡 92 */
+    .sc-cuts { width: 704px; height: 230px; display: flex; flex-direction: column; }
+    .sc-cuts-head { height: 26px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .sc-cuts-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-cuts-n {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-cut-grid { margin-top: 10px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+    .sc-cut {
+      min-width: 0; padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sc-cut-bar { width: 4px; height: 44px; flex: none; border-radius: 2px; background: var(--c-blue-d); }
+    .sc-cut-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sc-cut-r1 { height: 22px; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .sc-cut-sub {
+      flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--c-blue-1); color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
+    }
+    .sc-cut-t { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sc-cut-min {
+      margin-left: auto; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-cut-why { height: 16px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+
+    /* ---------- 页头视图胶囊：当前「课表」深松胶囊 ---------- */
+    .sc-vp-on {
+      height: 34px; padding: 0 13px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--line-ink); color: var(--accent-ink);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+      box-shadow: var(--sh-btn-sm);
+    }
+  </style>
+</head>
+<body data-face="schedule" data-crumb="今日" data-leaf="课表">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>课表</b></div>
+          <div class="ph-meta">正在读取…</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+          <a class="pill-link" href="coursehome.html">课程主页</a>
+          <a class="pill-link" href="classroom.html">课堂</a>
+          <span class="sc-vp-on" aria-current="page">课表</span>
+          <a class="pill-link" href="practice.html">练习</a>
+          <a class="pill-link" href="notes.html">笔记</a>
+          <a class="pill-link" href="vocab.html">背单词</a>
+        </div>
+      </div>
+
+      <!-- 计划设置入口（无考试日期/每日时长时显示；真实写入走工作区设置） -->
+      <section class="sc-setup" id="sc-setup" aria-label="计划设置" hidden>
+        <span class="sc-setup-tx" id="sc-setup-tx">还没设每日时长 / 考试日期，先设一下</span>
+        <span class="sc-setup-legacy" id="sc-setup-legacy" hidden>
+          <span class="sc-setup-legacy-tx" id="sc-setup-legacy-tx"></span>
+          <button class="sc-setup-btn sc-setup-primary" type="button" data-act="legacy-copy">写入当前工作区</button>
+        </span>
+        <span class="sc-setup-err" id="sc-setup-err" role="status"></span>
+        <span class="sc-setup-acts">
+          <button class="sc-setup-btn sc-setup-primary" type="button" data-act="open-exam">去设置</button>
+        </span>
+      </section>
+
+      <!-- 顶四格 96 -->
+      <div class="sc-kpis">
+        <section class="sc-kpi sc-kpi-green" aria-label="距考试">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">距考试</span>
+            <a class="sc-set" href="agent.html">
+              <span>去设置考试日期</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span>天</span></div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap">正在读取…</span></div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="待学">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">待学</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span>小时</span></div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap">正在读取…</span></div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="吃下 / 砍掉">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">吃下 / 砍掉</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span class="sc-of">/ — 小时</span></div>
+          <div class="sc-kpi-bot">
+            <i class="sc-meter" aria-hidden="true"><b style="width:0%"></b></i>
+            <span class="sc-kpi-cap">正在读取…</span>
+          </div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="每天">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">每天</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val">
+            <b>—</b><span>分钟</span>
+            <button class="sc-re" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+              <span>重排</span>
+            </button>
+          </div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap"><i class="sc-pdot"></i>正在读取…</span></div>
+        </section>
+      </div>
+
+      <!-- 主对象：这一周七天 1160×360 -->
+      <section class="sc-board" aria-label="这一周七天">
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 底栏：本周合计 444 ｜ 砍掉的讲次 704 -->
+      <div class="sc-bottom">
+        <section class="sc-sum" aria-label="本周合计">
+          <div class="sc-sum-head">
+            <h2 class="sc-sum-t">本周合计</h2>
+            <span class="sc-sum-range">— → —</span>
+          </div>
+          <div class="sc-sum-big">
+            <div class="sc-sum-n"><b>—</b><span>分钟</span></div>
+            <i class="sc-uline" aria-hidden="true"></i>
+          </div>
+          <div class="sc-sum-bar" aria-hidden="true">
+            <i class="sc-b-blue"></i><i class="sc-b-pink"></i>
+          </div>
+          <div class="sc-sum-leg">
+            <span class="sc-leg"><i class="sc-i-blue" aria-hidden="true"></i><b>—</b><span>— 分钟</span></span>
+            <span class="sc-leg"><i class="sc-i-pink" aria-hidden="true"></i><b>—</b><span>— 分钟</span></span>
+          </div>
+        </section>
+
+        <section class="sc-cuts" aria-label="砍掉的讲次">
+          <div class="sc-cuts-head">
+            <h2 class="sc-cuts-t">砍掉的讲次</h2>
+            <span class="tag">0 讲</span>
+            <span class="sc-cuts-n"></span>
+          </div>
+          <div class="sc-cut-grid">
+            <article class="sc-cut sc-cut-empty">
+              <i class="sc-cut-bar" aria-hidden="true"></i>
+              <div class="sc-cut-in">
+                <div class="sc-cut-why">正在读取…</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

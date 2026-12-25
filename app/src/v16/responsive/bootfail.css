@@ -1,0 +1,45 @@
+/* bootfail 响应式覆盖：无壳启动失败状态屏。
+   stage 改为纵向弹性：顶行在上，760px 中轴列吃掉剩余高度并垂直居中，矮窗下自动收紧间距。 */
+.stage {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 28px 0;
+}
+.bf-top {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  flex: none;
+}
+.bf-col {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+  flex: 1;
+  min-height: 0;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: clamp(14px, 2.4vh, 26px);
+  padding-bottom: 18px;
+}
+.bf-loading { width: 100%; }
+.bf-fail { width: 100%; max-width: 760px; }
+
+/* ---------- 交互新状态：重新加载中 / 重试次数 ---------- */
+.bf-reload.v16-busy { opacity: .72; }
+.bf-reload.v16-busy .ico { animation: v16-bf-spin .8s linear infinite; }
+.bf-loading.v16-busy { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn), 0 0 0 3px var(--accent-soft); }
+.bf-loading.v16-busy .bf-cell { animation: v16-bf-pulse .8s ease-in-out infinite alternate; }
+.bf-err .bf-retry-n {
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+}
+.bf-err > span:first-of-type { min-width: 0; max-width: 520px; overflow: hidden; text-overflow: ellipsis; }
+.bf-err { padding: 0 12px; }
+@keyframes v16-bf-spin { to { transform: rotate(360deg); } }
+@keyframes v16-bf-pulse { from { opacity: .55; } to { opacity: 1; } }

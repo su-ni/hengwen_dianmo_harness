@@ -1,0 +1,279 @@
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+}
+
+/* writing 响应式铺满：写作纸 / 批改结果按 628:520 吃满主区宽高；矮窗收紧行距与结果区间距 */
+.page-head { height: 36px; }
+
+.wr-kpis { width: 100%; min-width: 0; }
+.wr-bar { width: 100%; min-width: 0; }
+/* 壳行轨道锁定视口，避免内容最小高度把壳撑高 */
+.shell { grid-template-rows: minmax(0, 1fr) !important; }
+.wr-main {
+  width: 100%; height: auto; flex: 1; min-height: 0;
+  grid-template-columns: minmax(0, 628fr) minmax(0, 520fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.wr-paper { width: auto; height: 100%; min-width: 0; min-height: 0; }
+.wr-result { width: auto; height: 100%; min-width: 0; min-height: 0; }
+/* 写作框 / 范文框 = 本屏两个内部滚动区（登记 scroll/writing.json）；
+   横线纸背景随正文一起滚，长文不脱行；范文短时上下居中、长时从顶可滚。 */
+.wr-sheet {
+  overflow-y: auto; overflow-x: hidden;
+  background-attachment: local;
+}
+.wr-model-box {
+  display: flex; flex-direction: column;
+  overflow-y: auto; overflow-x: hidden;
+}
+.wr-model-box p { margin: auto 0; }
+
+@media (max-height: 820px) {
+  .wr-paper { padding: 10px 16px; }
+  .wr-phead { height: 46px; }
+  .wr-row-points { margin-top: 4px; }
+  .wr-row-words { margin-top: 4px; }
+  .wr-sheet {
+    margin-top: 6px;
+    padding: 6px 12px 24px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 17px, var(--line) 17px, var(--line) 18px);
+  }
+  .wr-sheet p { font-size: 12.5px; line-height: 18px; }
+  .wr-pfoot { margin-top: 6px; height: 34px; }
+  .wr-grade { height: 34px; }
+  .wr-saved { font-size: 12px; }
+
+  .wr-result { padding: 8px 12px; }
+  .wr-rhead { height: 20px; }
+  .wr-stats { margin-top: 3px; height: 48px; }
+  .wr-stat { height: 48px; padding: 3px 8px; }
+  .wr-stat-v b { font-size: 18px; line-height: 22px; }
+  .wr-dims { margin-top: 4px; row-gap: 3px; }
+  .wr-dim-top { height: 16px; }
+  .wr-track { height: 5px; margin-top: 2px; }
+  .wr-split { margin-top: 4px; }
+  .wr-shead { height: 18px; }
+  .wr-errs, .wr-advice { margin-top: 2px; gap: 1px; }
+  .wr-erow, .wr-arow { height: 20px; }
+  .wr-model { margin-top: 4px; }
+  .wr-model-box { margin-top: 3px; padding: 4px 9px; }
+  .wr-model-box p { font-size: 12px; line-height: 15px; }
+}
+
+/* ---------- 交互反馈（writing）：批改结果出/收 / 写作区编辑 / 范文聚焦 / 旧稿标记 / 提示条 ---------- */
+.wr-main.result-off { grid-template-columns: minmax(0, 1fr); }
+.wr-main.result-off .wr-result { display: none; }
+
+.wr-sheet { cursor: text; }
+.wr-sheet.is-edit { box-shadow: inset 0 0 0 2px var(--line-ink), inset 0 2px 6px -4px var(--line-2); }
+.wr-sheet p[contenteditable="true"] { outline: none; }
+
+.wr-model-box { cursor: pointer; }
+.wr-model-box.is-focus { box-shadow: inset 0 0 0 2px var(--line-ink); }
+
+.wr-old.is-on {
+  background: var(--c-yellow-1);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  color: var(--c-yellow-d);
+}
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 60; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* ---------- 窄窗 / 半屏（≤1100）：写作纸与批改结果上下叠放（修复单列时两卡重叠），整页可滚动 ---------- */
+@media (max-width: 1100px) {
+  .wr-main {
+    flex: none !important;
+    grid-template-rows: none !important;
+    height: auto !important;
+    row-gap: 12px;
+  }
+  .wr-paper, .wr-result { height: auto !important; min-height: 0 !important; }
+  .wr-sheet { min-height: 240px; max-height: none; }
+}
+
+@media (max-width: 760px) {
+  .wr-kpis { grid-template-columns: 1fr 1fr !important; }
+  .wr-kpi { height: 80px; }
+  .wr-paper { padding: 10px 12px; }
+  .wr-result { padding: 10px 12px; }
+  .wr-phead { height: auto !important; min-height: 54px; flex-wrap: wrap; row-gap: 4px; }
+  .wr-title { font-size: 24px; line-height: 30px; }
+  .wr-pills { flex-wrap: wrap; padding-top: 0; }
+  .wr-row-points, .wr-row-words { height: auto !important; min-height: 26px; flex-wrap: wrap; row-gap: 4px; }
+  .wr-pts { flex-wrap: wrap; row-gap: 4px; }
+  .wr-pfoot { flex-wrap: wrap; height: auto !important; row-gap: 6px; }
+  .wr-stats { grid-template-columns: 1fr 1fr !important; height: auto !important; row-gap: 6px; }
+  .wr-stat { height: 54px; }
+  .wr-split { grid-template-columns: 1fr !important; row-gap: 8px; }
+  .wr-rhead { height: auto !important; min-height: 22px; flex-wrap: wrap; row-gap: 2px; }
+}
+
+/* ---------- 真实数据接入补充：年份多时横向滚动 / 结果说明 / 箭头包裹 ---------- */
+.wr-segs { flex-wrap: nowrap; max-width: calc(100% - 132px); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.wr-seg { flex: none; }
+.wr-note {
+  margin: 2px 0 4px; padding: 6px 9px; border-radius: 10px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 11.5px; line-height: 16px; font-weight: 600; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.wr-note:empty { display: none; }
+.wr-erow-arrow { display: inline-flex; align-items: center; flex: none; }
+.wr-model-box p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wr-errs .wr-erow, .wr-advice .wr-arow { font-size: 12px; }
+.wr-kpis .wr-kpi-val b[data-v16-count], .wr-score-dummy { display: inline-block; }
+.wr-row-points { height: auto !important; min-height: 26px; align-items: flex-start; }
+.wr-row-points .wr-lab { margin-top: 1px; }
+.wr-pts { flex-wrap: wrap; max-height: 62px; overflow-y: auto; scrollbar-width: thin; row-gap: 4px; }
+.wr-words { overflow-x: auto; max-width: 100%; scrollbar-width: thin; }
+.wr-errs, .wr-advice { max-height: 94px; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
+.wr-erow, .wr-arow { flex: none; }
+/* 年份/题型筛选条横向滚动：给细墨条留出高度，不压住 tab 边框 */
+.wr-segs { padding-bottom: 4px; scrollbar-width: thin; }
+
+/* ---------- 全场景适配（2026-12-24）：切换条滚动条常驻、批改结果不横向溢出、长错因/建议折行可滚 ---------- */
+/* 切换条保持单行：年份/题型多时可横向滚动，但隐藏滚动条，不占高度 */
+.wr-bar {
+  height: 40px;
+  min-height: 40px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.wr-segs {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 3px;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.wr-segs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.wr-segs .wr-seg { height: 34px; flex: none; }
+.wr-old { align-self: center; margin-top: 0; flex: none; }
+
+/* 矮窗/窄窗下让页面自己纵向滚动，别把主区压成一条缝 */
+.wr-main { min-height: 520px; }
+
+/* 批改结果：两列都允许收缩，长建议/错因折行，列内各自出现明显墨条 */
+.wr-result { overflow: hidden; }
+.wr-split {
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  column-gap: 12px;
+  align-items: start;
+}
+.wr-split > div { min-width: 0; }
+.wr-errs, .wr-advice {
+  min-width: 0;
+  max-height: clamp(92px, 18vh, 140px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 61, 53, .52) rgba(18, 61, 53, .10);
+}
+.wr-errs::-webkit-scrollbar, .wr-advice::-webkit-scrollbar,
+.wr-model-box::-webkit-scrollbar, .wr-sheet::-webkit-scrollbar { width: 8px; }
+.wr-errs::-webkit-scrollbar-track, .wr-advice::-webkit-scrollbar-track,
+.wr-model-box::-webkit-scrollbar-track, .wr-sheet::-webkit-scrollbar-track { background: rgba(18, 61, 53, .10); border-radius: 999px; }
+.wr-errs::-webkit-scrollbar-thumb, .wr-advice::-webkit-scrollbar-thumb,
+.wr-model-box::-webkit-scrollbar-thumb, .wr-sheet::-webkit-scrollbar-thumb {
+  background: rgba(18, 61, 53, .52); border-radius: 999px;
+}
+.wr-erow, .wr-arow {
+  height: auto;
+  min-height: 24px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding: 4px 8px;
+  white-space: normal;
+  overflow: visible;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.wr-erow > * { min-width: 0; }
+.wr-erow .wr-wrong { flex: 0 1 auto; }
+.wr-erow .wr-right { flex: 1 1 8em; }
+.wr-erow .wr-erow-arrow, .wr-erow .ico { flex: none; margin-top: 2px; }
+.wr-erow .wr-etag { flex: none; margin-left: auto; align-self: center; white-space: nowrap; }
+.wr-arow i { margin-top: 6px; }
+.wr-arow span { flex: 1 1 auto; min-width: 0; }
+.wr-model-box, .wr-sheet {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(18, 61, 53, .52) rgba(18, 61, 53, .10);
+}
+.wr-model { min-height: 110px; }
+
+@media (max-width: 1100px) {
+  .wr-main { min-height: 0; }
+  .wr-errs, .wr-advice { max-height: 150px; }
+}
+@media (max-width: 760px) {
+  .wr-old { margin-top: 0; }
+  .wr-split { grid-template-columns: 1fr !important; row-gap: 8px; }
+}
+
+/* ============================================================================
+   作文页自然文档流（2026-12-24）：去掉批改结果/写作框/范文框的内部滚动条与高度限制；
+   长作文、多条错因/建议全部撑开，整页自然滚动
+   ============================================================================ */
+.wr-main { height: auto !important; min-height: 0 !important; flex: none !important; align-items: start; grid-template-rows: none !important; }
+.wr-paper, .wr-result { height: auto !important; min-height: 0 !important; align-self: start; }
+.wr-result { overflow: visible !important; }
+.wr-sheet { flex: none !important; min-height: 260px; max-height: none !important; overflow: visible !important; }
+.wr-errs, .wr-advice { max-height: none !important; overflow: visible !important; padding-right: 0 !important; }
+.wr-model { flex: none !important; min-height: 0 !important; }
+.wr-model-box { flex: none !important; overflow: visible !important; }
+.wr-model-box p { margin: 0 !important; }
+.wr-note { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+.wr-pts { max-height: none !important; overflow: visible !important; }
+.wr-words { overflow-x: visible !important; flex-wrap: wrap; row-gap: 4px; max-width: none !important; }
+@media (max-width: 1100px) {
+  .wr-main { height: auto !important; }
+  .wr-paper, .wr-result { height: auto !important; }
+}
+
+/* ---------- 2026-12-25 可用词：长词条允许折行，行高自然撑开，不与写作框重叠 ---------- */
+.wr-row-words { height: auto !important; min-height: 26px; align-items: flex-start; }
+.wr-row-words .wr-lab { margin-top: 1px; }
+.wr-words {
+  flex-wrap: wrap; row-gap: 5px; align-items: flex-start;
+  overflow: visible !important; max-width: 100%;
+}
+.wr-word {
+  height: auto; min-height: 26px; max-width: 100%;
+  flex-wrap: wrap; align-items: center;
+  white-space: normal; overflow-wrap: anywhere;
+  line-height: 1.35; padding: 3px 8px;
+}
+.wr-word b, .wr-word span { white-space: normal; overflow-wrap: anywhere; }

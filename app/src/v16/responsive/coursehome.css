@@ -1,0 +1,185 @@
+/* coursehome · 响应式铺满：封面通栏铺满、主体两栏弹性吃满宽高，矮窗压缩封面与右侧卡片 */
+.ch-cover {
+  width: auto !important;
+  height: clamp(176px, 26vh, 232px) !important;
+  padding: clamp(12px, 1.8vh, 18px) 28px clamp(12px, 2vh, 20px);
+}
+.ch-cover-top { height: clamp(30px, 4vh, 34px); }
+.ch-cover-main { height: auto; flex: 1; min-height: 0; margin-top: clamp(4px, 1.2vh, 10px); }
+.ch-h1 { font-size: clamp(44px, 7.4vh, 64px); line-height: 1.06; overflow: hidden; text-overflow: ellipsis; }
+.ch-cover-media { flex: 0 0 auto; height: clamp(96px, 78%, 140px); aspect-ratio: 16 / 9; }
+.ch-cover-img { border-radius: 14px; }
+.ch-stats { width: clamp(400px, 42%, 560px); height: clamp(80px, 11vh, 100px); }
+.ch-stat { padding: 0 clamp(8px, 1vw, 14px) 0 clamp(10px, 1.1vw, 16px); }
+.ch-stat-v { height: clamp(28px, 4vh, 36px); }
+.ch-stat-v b { font-size: clamp(24px, 3.6vh, 32px); line-height: 1; }
+.ch-stat-v span { font-size: clamp(12px, 1.6vh, 14px); }
+
+/* 主体两栏 */
+.ch-body {
+  margin-top: clamp(8px, 1.5vh, 14px);
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 792fr) minmax(280px, 352fr) !important;
+  column-gap: 16px;
+}
+.ch-left, .ch-right { width: auto !important; height: 100% !important; min-height: 0; }
+.ch-left { gap: clamp(8px, 1.2vh, 12px); }
+
+/* 接着学主卡 */
+.ch-next {
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 clamp(136px, 20vh, 180px);
+  padding: clamp(12px, 1.8vh, 16px) clamp(14px, 1.5vw, 20px);
+  gap: clamp(10px, 1.2vw, 16px);
+  overflow: hidden;
+}
+.ch-next-t { overflow: hidden; text-overflow: ellipsis; font-size: clamp(22px, 3.2vh, 28px); line-height: 1.2; }
+.ch-next-acts { width: clamp(120px, 14vw, 156px); }
+.ch-go { width: 100% !important; height: clamp(38px, 5vh, 44px); font-size: clamp(14px, 1.8vh, 16px); }
+.ch-dir { width: 100% !important; height: clamp(32px, 4.2vh, 38px); }
+
+/* 讲次面板：吃满剩余高度 */
+.ch-chapters {
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 10px 14px 12px;
+}
+.ch-rows {
+  margin-top: 8px;
+  height: auto !important;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.ch-row { flex: 0 0 auto !important; height: auto !important; min-height: 40px; padding: 0 12px; gap: 10px; }
+.ch-row-n { width: 56px; flex: none; white-space: nowrap; }
+.ch-row-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-row-bar { width: clamp(96px, 18%, 132px); }
+.ch-row-min { width: 58px; }
+.ch-rows::-webkit-scrollbar { width: 8px; }
+.ch-rows::-webkit-scrollbar-track { background: transparent; }
+.ch-rows::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 4px; }
+.ch-rows::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+/* 题源黄条 */
+.ch-src {
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 clamp(60px, 9vh, 82px);
+  padding: 0 clamp(12px, 1.5vw, 18px);
+  gap: clamp(8px, 1vw, 14px);
+}
+.ch-src-ic { width: clamp(34px, 4.6vh, 42px); height: clamp(34px, 4.6vh, 42px); }
+.ch-src-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: clamp(16px, 2.2vh, 20px); }
+.ch-src-n b { font-size: clamp(22px, 3.2vh, 28px); }
+.ch-src-go { height: clamp(32px, 4.2vh, 38px); }
+
+/* 右栏三卡：按比例弹性分配 */
+.ch-right { gap: clamp(8px, 1.2vh, 12px); }
+.ch-card { width: auto !important; padding: clamp(10px, 1.5vh, 14px) 16px; }
+.ch-assets { height: auto !important; flex: 1.22 1 0; min-height: 0; }
+.ch-ring-card { height: auto !important; flex: 1 1 0; min-height: 0; gap: clamp(8px, 1vw, 16px); }
+.ch-gaps { height: auto !important; flex: 1.13 1 0; min-height: 0; }
+.ch-asset-rows { min-height: 0; }
+.ch-ring-wrap { width: clamp(76px, 11vh, 112px); height: clamp(76px, 11vh, 112px); }
+.ch-ring-wrap svg { width: 100%; height: 100%; }
+.ch-ring-num { padding-top: 37.5%; }
+.ch-ring-num b { font-size: clamp(18px, 2.4vh, 24px); }
+.ch-ring-v { font-size: clamp(16px, 2.2vh, 20px); }
+.ch-gaps-list { min-height: 0; }
+.ch-gap { min-height: 0; }
+.ch-gap-ic { width: clamp(22px, 2.8vh, 28px); height: clamp(22px, 2.8vh, 28px); }
+.ch-gap-ic .ico { width: 14px; height: 14px; }
+
+@media (max-height: 800px) {
+  .ch-caps { margin-top: 4px; height: 24px; }
+  .ch-cap { height: 24px; padding: 0 8px; font-size: 12px; }
+  .ch-resume { margin-top: auto; }
+  .ch-row { min-height: 36px; }
+  .ch-row-min { width: 52px; }
+  .ch-row-n { width: 52px; }
+  .ch-panel-head { height: 24px; }
+}
+
+/* 目录按钮聚焦反馈 + 接着学 chip 可切选 */
+.ch-dir { cursor: pointer; }
+.ch-cap { cursor: pointer; user-select: none; }
+.ch-chapters.is-focus { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+
+/* 矮窗口压缩侧栏导航（壳共用，避免 16 项导航撑出 900 画布高度） */
+@media (max-height: 800px) {
+  .side { padding: 10px 12px 8px; }
+  .side-brand { height: 36px; }
+  .side-ws, .side-ai { margin-top: 8px; height: 40px; }
+  .side-nav { margin-top: 10px; gap: 2px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+}
+
+/* 壳网格单行锁死视口高，避免内容把隐式行撑高 */
+.shell { grid-template-rows: minmax(0, 1fr) !important; }
+
+/* ---------- 窄窗 / 半屏（≤1080）：封面统计卡自适应，主体两栏折成单列，整页可滚动 ---------- */
+@media (max-width: 1080px) {
+  .v16-root .page-head { height: auto !important; flex-wrap: wrap; row-gap: 6px; }
+  .v16-root .page-head .ph-l { flex: 1 1 auto; min-width: 0; }
+  .v16-root .page-head .ph-r { flex-wrap: wrap; height: auto !important; row-gap: 6px; max-width: 100%; }
+  .v16-root .page-head .ph-meta { white-space: normal; }
+
+  .ch-cover { height: auto !important; padding: 12px 16px 14px; }
+  .ch-cover-main { height: auto; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .ch-h1 { font-size: clamp(32px, 7vh, 44px); }
+  .ch-cover-media { display: none; }
+  .ch-stats { width: min(100%, 400px); height: 76px; }
+  .ch-stat-l { font-size: 11px; }
+  .ch-stat-v b { font-size: 22px; }
+
+  .ch-body {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important; flex: none !important;
+    row-gap: 12px;
+  }
+  .ch-left, .ch-right { height: auto !important; gap: 12px; }
+  .ch-next { flex: none !important; height: auto !important; flex-wrap: wrap; row-gap: 10px; }
+  .ch-next-main { flex: 1 1 260px; min-width: 0; }
+  .ch-next-acts { width: 100% !important; flex-direction: row; }
+  .ch-go, .ch-dir { flex: 1; width: auto !important; }
+  .ch-chapters { flex: none !important; height: auto !important; }
+  .ch-rows { overflow: visible; scrollbar-gutter: auto; padding-right: 0; }
+  .ch-row { min-height: 44px; }
+  .ch-src { flex: none !important; height: auto !important; min-height: 60px; flex-wrap: wrap; row-gap: 6px; padding: 8px 12px; }
+  .ch-card { flex: none !important; height: auto !important; }
+}
+
+@media (max-width: 760px) {
+  .ch-cover-media { display: none; }
+  .ch-stats { width: 100%; height: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ch-stat { padding: 0 6px; }
+  .ch-stat-v b { font-size: 20px; }
+  .ch-caps { height: auto; flex-wrap: wrap; row-gap: 4px; }
+  .ch-resume { margin-top: 6px; }
+}
+
+/* 真实数据补充：长目录在面板内滚动、讲次序号不换行、空态行 */
+.ch-rows.v16-scroll { overflow-y: auto; overflow-x: hidden; }
+.ch-row { text-decoration: none; }
+.ch-row-n { white-space: nowrap; }
+.ch-row-t { white-space: nowrap; }
+.ch-row.zero .ch-row-pct { color: var(--ink-3); }
+.ch-row[data-v16-disabled="1"] { cursor: default; }
+.ch-row[data-v16-disabled="1"]:hover { background: transparent; }
+.ch-src-t { overflow: hidden; text-overflow: ellipsis; }

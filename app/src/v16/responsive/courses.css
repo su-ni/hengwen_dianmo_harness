@@ -1,0 +1,189 @@
+/* courses · 响应式铺满：KPI 四格铺满宽、左右两栏弹性吃满高度，矮窗压缩 KPI/封面/卡片 */
+.page-head { height: 36px; }
+
+.cs-kpis {
+  width: 100% !important;
+  height: clamp(90px, 12vh, 100px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(8px, 1vw, 12px);
+}
+.cs-kpi { height: 100%; padding: 6px clamp(10px, 1.4vw, 16px); }
+.cs-kpi-top { height: clamp(22px, 2.8vh, 28px); }
+.cs-icob { width: clamp(24px, 3vh, 28px); height: clamp(24px, 3vh, 28px); }
+.cs-icob .ico { width: 14px; height: 14px; }
+.cs-kpi-k { font-size: clamp(12px, 1.6vh, 14px); }
+.cs-kpi-val { height: clamp(32px, 4.4vh, 40px); }
+.cs-kpi-val b { flex: none; font-size: clamp(28px, 4.4vh, 38px); line-height: 1; }
+.cs-kpi-val span { font-size: clamp(12px, 1.6vh, 14px); }
+.cs-kpi-val .cs-pct { font-size: clamp(18px, 2.6vh, 22px); line-height: 1; }
+.cs-kpi-bot { height: clamp(14px, 1.9vh, 16px); }
+.cs-kpi-cap { font-size: 12px; }
+.cs-meter { width: clamp(56px, 7vw, 96px); }
+
+.cs-grid {
+  margin-top: clamp(8px, 1.4vh, 14px);
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 800fr) minmax(280px, 344fr) !important;
+  column-gap: 16px;
+}
+.cs-left, .cs-right { width: auto !important; height: 100% !important; min-height: 0; }
+.cs-right { gap: clamp(8px, 1.3vh, 12px); }
+
+/* 主卡：高等数学 */
+.cs-hero {
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: clamp(10px, 1.4vh, 14px);
+  gap: clamp(6px, 1vh, 10px);
+  overflow: hidden;
+}
+.cs-cover { height: clamp(70px, 10vh, 100px); padding: 0 clamp(12px, 1.8vw, 20px); gap: clamp(8px, 1vw, 14px); }
+.cs-cover-t { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; font-size: clamp(20px, 3vh, 28px); line-height: 1.2; }
+.cs-cover-tags { flex: none; }
+.cs-ctag { height: 22px; padding: 0 8px; }
+.cs-art { width: clamp(130px, 24%, 220px); height: clamp(46px, 8vh, 76px); }
+.cs-hero-body { gap: clamp(10px, 1.4vw, 18px); padding: 0 4px; }
+.cs-big { flex: none; width: clamp(120px, 16.5vh, 156px); }
+.cs-big-v { height: clamp(40px, 6.4vh, 64px); white-space: nowrap; }
+.cs-big-v b { font-size: clamp(40px, 7.4vh, 64px); line-height: clamp(40px, 6.4vh, 64px); }
+.cs-big-v span { font-size: clamp(20px, 3.2vh, 28px); }
+.cs-info { min-width: 0; gap: clamp(4px, 0.8vh, 7px); }
+.cs-info-t { overflow: hidden; text-overflow: ellipsis; font-size: clamp(12px, 1.6vh, 14px); }
+.cs-info-m { overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.cs-continue { height: clamp(36px, 5vh, 46px); padding: 0 clamp(14px, 1.6vw, 22px); font-size: clamp(14px, 1.8vh, 16px); }
+
+/* 其余课程卡：完整列出，超过 4 门时在卡片区内滚动（不隐藏第 5 门之后的课） */
+.cs-cards {
+  margin-top: clamp(8px, 1.1vh, 12px);
+  flex: 1.05 1 0;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: none;
+  grid-auto-rows: minmax(92px, 1fr);
+  column-gap: clamp(8px, 1vw, 12px);
+  row-gap: clamp(8px, 1.1vh, 12px);
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+.cs-card { height: auto; min-height: 0; min-width: 0; overflow: hidden; padding: clamp(8px, 1.2vh, 10px); gap: clamp(8px, 1vw, 12px); }
+.cs-card-cv { width: clamp(54px, 6.4vh, 88px); height: clamp(54px, 6.4vh, 88px); }
+.cs-card-in { height: 100%; min-height: 0; }
+.cs-card-top { height: clamp(22px, 2.8vh, 26px); min-width: 0; }
+.cs-card-top b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(14px, 1.9vh, 17px); line-height: 1.3; }
+.cs-card-go { flex: none; }
+.cs-card-m { overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+
+/* 入库虚线卡 */
+.cs-add {
+  margin-top: clamp(8px, 1.1vh, 12px);
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 clamp(56px, 8vh, 108px);
+  padding: 0 12px;
+}
+.cs-add-plus { width: clamp(30px, 4.2vh, 38px); height: clamp(30px, 4.2vh, 38px); }
+.cs-add-t { font-size: clamp(14px, 1.8vh, 16px); }
+
+/* 右栏两面板：按原比例弹性 */
+.cs-panel { height: auto !important; min-height: 0; padding: clamp(10px, 1.4vh, 14px); }
+.cs-src { flex: 0.7 1 0; }
+.cs-mats { flex: 1 1 0; }
+.cs-panel-head { height: 28px; }
+.cs-src-list { min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding-right: 2px; }
+.cs-row { min-width: 0; min-height: 44px; overflow: hidden; }
+.cs-row-ic { flex: none; }
+.cs-row-n { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-row-c { flex: none; }
+.cs-judge { flex: none; }
+.cs-mats-list { min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding-right: 2px; gap: clamp(5px, 0.9vh, 8px); }
+.cs-mat { min-width: 0; min-height: 56px; overflow: hidden; padding: 0 clamp(8px, 1vw, 14px) 0 clamp(8px, 1vw, 12px); gap: clamp(8px, 1vw, 12px); }
+.cs-mat-ic { width: clamp(34px, 4.4vh, 48px); height: clamp(34px, 4.4vh, 48px); }
+.cs-mat-ic .ico { width: 18px; height: 18px; }
+.cs-mat-t { font-size: clamp(12px, 1.6vh, 15px); }
+
+/* 筛选 pill：按类别切换左右两栏显示（单栏铺满，无新滚动区） */
+.cs-pill { cursor: pointer; }
+.cs-pill-n { display: inline-block; min-width: 2ch; text-align: right; }
+.cs-grid.filter-courses, .cs-grid.filter-src, .cs-grid.filter-mats { grid-template-columns: minmax(0, 1fr) !important; }
+.cs-grid.filter-courses .cs-right,
+.cs-grid.filter-src .cs-left,
+.cs-grid.filter-src .cs-mats,
+.cs-grid.filter-mats .cs-left,
+.cs-grid.filter-mats .cs-src { display: none; }
+.cs-grid.filter-src .cs-src,
+.cs-grid.filter-mats .cs-mats { flex: 1 1 auto; max-height: clamp(260px, 48vh, 460px); }
+
+/* 真实数据补充：卡片进度条填充 / 空态卡 / 空行 */
+.cs-card-track { overflow: hidden; }
+.cs-card-track i { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); }
+.cs-card.cs-empty-card { cursor: default; grid-column: 1 / -1; justify-content: center; }
+.cs-empty-in { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.cs-empty-t { font-size: 15px; line-height: 22px; font-weight: 800; color: var(--ink); }
+.cs-empty-m { font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.cs-empty-acts { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.cs-empty-acts .btn { height: 30px; padding: 0 12px; font-size: 12px; }
+.cs-row.cs-row-empty { cursor: default; }
+.cs-row.cs-row-empty:hover { background: transparent; }
+.cs-mat.cs-mat-empty { justify-content: center; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.cs-mat.cs-mat-empty .cs-mat-t { text-align: center; color: var(--ink-3); font-weight: 600; }
+.cs-empty-card .cs-card-track { display: none; }
+.cs-card.cs-card-more { justify-content: center; text-decoration: none; }
+
+
+/* 矮窗口压缩侧栏导航（壳共用，避免 16 项导航撑出 900 画布高度） */
+
+/* 壳网格单行锁死视口高，避免内容把隐式行撑高 */
+.shell { grid-template-rows: minmax(0, 1fr) !important; }
+@media (max-height: 800px) {
+  .side { padding: 10px 12px 8px; }
+  .side-brand { height: 36px; }
+  .side-ws, .side-ai { margin-top: 8px; height: 40px; }
+  .side-nav { margin-top: 10px; gap: 2px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+}
+
+/* ---------- 窄窗 / 半屏（≤1180）：主体左（主课卡 + 其余课程）右（题源/资料）折成单列，整页可滚动 ---------- */
+@media (max-width: 1180px) {
+  .cs-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important; flex: none !important;
+    row-gap: 12px;
+  }
+  .cs-left, .cs-right { height: auto !important; }
+  .cs-hero { flex: none !important; height: auto !important; }
+  .cs-cards { flex: none !important; grid-template-rows: none !important; }
+  .cs-card { min-height: 96px; }
+  .cs-add { flex: none !important; height: 56px !important; }
+  .cs-right { flex-direction: row !important; flex-wrap: wrap; align-items: flex-start; }
+  .cs-panel { flex: 1 1 300px !important; height: auto !important; min-height: 0; }
+  .cs-src-list, .cs-mats-list { overflow: visible; scrollbar-gutter: auto; padding-right: 0; }
+  .cs-row { height: auto; min-height: 44px; flex-wrap: wrap; row-gap: 4px; padding: 6px 0; overflow: visible; }
+  .cs-judge { flex: none; }
+}
+
+@media (max-width: 760px) {
+  .cs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; height: auto !important; flex: none !important; row-gap: 8px; }
+  .cs-kpi { height: 86px; }
+  .cs-cover { height: auto !important; min-height: 76px; flex-wrap: wrap; row-gap: 6px; padding: 10px 12px; }
+  .cs-cover-t { font-size: 20px; }
+  .cs-art { display: none; }
+  .cs-hero-body { flex-wrap: wrap; row-gap: 8px; }
+  .cs-continue { margin-left: 0; }
+  .cs-cards { grid-template-columns: minmax(0, 1fr) !important; }
+  .cs-card { min-height: 84px; }
+  .cs-right { flex-direction: column !important; }
+  .cs-panel { flex: none !important; width: 100%; }
+  .v16-root .page-head { height: auto !important; flex-wrap: wrap; row-gap: 6px; }
+  .v16-root .page-head .ph-r { flex-wrap: wrap; height: auto !important; row-gap: 6px; max-width: 100%; }
+  .v16-root .page-head .ph-meta { white-space: normal; }
+}

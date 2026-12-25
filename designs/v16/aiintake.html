@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · AI 执行 · 核时长入库</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* aiintake · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 对话；主对象 = 一门课从核到入库的课卡 */
+    .ai { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / airun 同构） ========== */
+    .ai-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ai-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .ai-brand-tx { display: flex; flex-direction: column; }
+    .ai-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .ai-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    .ai-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ai-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .ai-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .ai-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ai-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .ai-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .ai-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .ai-new:hover { background: var(--surface-3); }
+
+    .ai-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .ai-menu a:hover { color: var(--ink); }
+
+    .ai-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .ai-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .ai-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .ai-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ai-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .ai-sess a:hover { background: var(--hover); color: var(--ink); }
+    .ai-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ai-sess a.on .ico { color: var(--accent); }
+    .ai-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    .ai-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .ai-ws:hover { background: var(--surface-3); }
+    .ai-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .ai-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ai-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .ai-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ai-ws-arr { color: var(--accent); }
+
+    .ai-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .ai-newws .ico { color: var(--ink-3); }
+    .ai-newws:hover { color: var(--ink); }
+    .ai-newws:hover .ico { color: var(--ink); }
+
+    .ai-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .ai-foot-row { height: 16px; display: flex; align-items: center; }
+    .ai-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .ai-foot-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .ai-foot-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 点阵 ========== */
+    .ai-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .ai-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .ai-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .ai-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ai-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ai-crumb a { color: var(--ink-2); }
+    .ai-crumb a:hover { color: var(--ink); }
+    .ai-crumb i { font-style: normal; color: var(--line-2); }
+    .ai-crumb b { font-weight: 700; color: var(--ink); }
+    .ai-back { height: 34px; padding: 0 12px; }
+    .ai-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列居中 ---------- */
+    .ai-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .ai-thread {
+      width: 800px; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    /* 助手头行 32 */
+    .ai-head { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ai-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ai-ava .ico { width: 16px; height: 16px; }
+    .ai-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ai-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ai-bubble {
+      position: relative;
+      margin-top: 12px; flex: none;
+      align-self: flex-end;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .ai-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 工具行 36：绿点 · 核对课程 · 参数 · 2300ms · 收起 */
+    .ai-tool {
+      margin-top: 12px; width: 100%; height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      white-space: nowrap;
+    }
+    .ai-tool-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .ai-tool-arg { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--ink-3); }
+    .ai-tool-ms { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); }
+    .ai-collapse {
+      margin-left: 4px;
+      height: 26px; padding: 0 6px;
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 7px;
+      font-size: 12px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ai-collapse .ico { width: 12px; height: 12px; }
+    .ai-collapse:hover { background: var(--hover); color: var(--ink); }
+
+    /* 核过回执条 44：统计绿糖果面 + 白圆勾 */
+    .ai-receipt {
+      margin-top: 12px; width: 800px; height: 44px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 0 10px;
+      border-radius: 14px 14px 4px 14px;
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .ai-receipt-ico {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ink);
+    }
+    .ai-receipt-ico .ico { width: 13px; height: 13px; }
+    .ai-receipt-tx {
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: -.005em; color: var(--c-green-d);
+      white-space: nowrap;
+    }
+    .ai-receipt-tx b { font-weight: 800; }
+
+    /* ---------- 主对象：课卡（奶白 + 2px 墨线 + 切角 + 4px 硬投影） ---------- */
+    .ai-course {
+      margin-top: 14px; width: 800px; flex: none;
+      padding: 14px 16px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .ai-course-head { height: 64px; display: flex; align-items: center; gap: 12px; }
+
+    /* 封面 104×64 */
+    .ai-cv {
+      position: relative; width: 104px; height: 64px; flex: none;
+      border-radius: 10px; overflow: hidden;
+      background: linear-gradient(155deg, var(--ink) 0%, var(--p-1) 100%);
+      color: var(--accent);
+    }
+    .ai-cv-art { position: absolute; inset: 0; width: 100%; height: 100%; color: inherit; }
+    .ai-cv-label {
+      position: absolute; left: 8px; top: 5px;
+      font-size: 18px; line-height: 22px; font-weight: 800; letter-spacing: .01em;
+      color: var(--accent-ink); white-space: nowrap;
+    }
+    .ai-cv-tag {
+      position: absolute; right: 5px; top: 5px;
+      height: 18px; padding: 0 5px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      box-shadow: inset 0 0 0 1px var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+    .ai-cv-dur {
+      position: absolute; right: 5px; bottom: 5px;
+      height: 18px; padding: 0 5px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--sh-candy);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    .ai-course-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .ai-course-t { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ai-course-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ai-course-acts { flex: none; display: flex; align-items: center; gap: 8px; }
+    .ai-use { height: 36px; padding: 0 12px; gap: 5px; }
+    .ai-use .ico { width: 14px; height: 14px; color: var(--ok); }
+    .ai-all { height: 40px; padding: 0 14px; gap: 6px; }
+    .ai-all .ico { width: 14px; height: 14px; }
+
+    /* 分集表（课堂蓝糖果面） */
+    .ai-pages {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .ai-pages-head { height: 20px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ai-pages-head .ico { width: 14px; height: 14px; color: var(--c-blue-d); }
+    .ai-pages-title { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.005em; color: var(--c-blue-d); }
+    .ai-pages-meta {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-blue-d); font-variant-numeric: tabular-nums;
+    }
+    .ai-pages-more {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-blue-d); font-variant-numeric: tabular-nums;
+    }
+    .ai-ep-grid { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 4px; }
+    .ai-ep {
+      height: 26px; min-width: 0;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: var(--ink);
+    }
+    .ai-ep-p {
+      width: 26px; height: 18px; flex: none;
+      display: inline-grid; place-items: center;
+      border-radius: 5px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-blue-d); font-variant-numeric: tabular-nums;
+    }
+    .ai-ep-t { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: -.005em; color: var(--ink); white-space: nowrap; }
+    .ai-ep-d {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .01em; color: var(--c-blue-d); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    /* 当前讲（第 4 讲）：白底 + 2px 墨线 + 硬影；P4 章墨底奶白字 + 甜橙偏移影 */
+    .ai-ep.on {
+      height: 28px; padding: 0 7px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+    .ai-ep.on .ai-ep-p {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .ai-ep.on .ai-ep-t { font-weight: 800; }
+    .ai-ep.on .ai-ep-d { color: var(--ink); }
+
+    /* 归到哪一科：橙竖条 + 标题 + 五颗胶囊（高数选中） */
+    .ai-subj { margin-top: 10px; height: 32px; display: flex; align-items: center; gap: 8px; }
+    .ai-subj-bar { width: 4px; height: 16px; flex: none; border-radius: 2px; background: var(--accent); }
+    .ai-subj-h { margin-right: 2px; font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ai-pills { display: flex; align-items: center; gap: 6px; }
+    .ai-pill {
+      height: 30px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; font-weight: 700; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ai-pill:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .ai-pill.on {
+      padding: 0 11px 0 9px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-weight: 800;
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .ai-pill.on .ico { width: 14px; height: 14px; color: var(--accent-soft); }
+
+    /* 卡内三步：取基本信息 / 拉分集表 / 写进课程库 */
+    .ai-steps { margin-top: 10px; height: 36px; display: flex; align-items: center; }
+    .ai-step { flex: none; display: flex; align-items: center; gap: 8px; }
+    .ai-step-node {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--ok);
+      color: var(--ok);
+    }
+    .ai-step-node .ico { width: 12px; height: 12px; }
+    .ai-step-tx { display: flex; flex-direction: column; }
+    .ai-step-tx b { font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: -.005em; color: var(--ink); white-space: nowrap; }
+    .ai-step-tx em {
+      font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ai-step-link { flex: 1; min-width: 20px; height: 2px; margin: 0 12px; border-radius: 1px; background: var(--line-2); }
+
+    /* 入库绿字结果 */
+    .ai-done { margin-top: 8px; height: 26px; display: flex; align-items: center; gap: 8px; }
+    .ai-done-ico {
+      width: 22px; height: 22px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent-ink);
+    }
+    .ai-done-ico .ico { width: 12px; height: 12px; }
+    .ai-done-tx { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ok-text); white-space: nowrap; }
+    .ai-done-tag {
+      margin-left: 2px;
+      height: 22px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--c-green-1);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-green-d); white-space: nowrap;
+    }
+
+    /* ---------- 今日安排卡（练习黄糖果面） ---------- */
+    .ai-today {
+      margin-top: 14px; width: 800px; flex: none;
+      padding: 10px 14px 12px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .ai-today-head { height: 30px; display: flex; align-items: center; gap: 8px; }
+    .ai-today-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .ai-today-ico .ico { width: 16px; height: 16px; }
+    .ai-today-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .ai-today-date {
+      margin-left: 2px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ai-ask {
+      margin-left: auto; flex: none;
+      height: 30px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 14px; font-weight: 700; line-height: 1; color: var(--warn-text);
+      white-space: nowrap;
+    }
+    .ai-ask:hover { background: var(--surface-3); }
+    .ai-ask .ico { width: 14px; height: 14px; }
+    .ai-ask .ico:first-child { color: var(--warn); }
+    .ai-ask .ico:last-child { color: var(--ink); }
+
+    .ai-today-tiles { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; height: 56px; }
+    .ai-tile {
+      min-width: 0;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .ai-num {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ai-tile-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ai-tile-tx b { font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ai-tile-tx em {
+      font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .01em; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .ai-tile-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .ai-tile-r b {
+      font-family: var(--mono); font-size: 20px; line-height: 20px; font-weight: 800;
+      letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .ai-bar { display: block; width: 72px; height: 6px; border-radius: 3px; background: var(--c-line); overflow: hidden; }
+    .ai-bar b { display: block; width: 66.5%; height: 100%; border-radius: 3px; background: var(--c-blue-d); }
+    .ai-words {
+      margin-left: auto; flex: none;
+      display: grid; grid-template-columns: repeat(12, 3px); column-gap: 3px; row-gap: 4px;
+    }
+    .ai-words i { width: 3px; height: 6px; border-radius: 1.5px; background: var(--c-pink-d); }
+
+    /* ---------- 底部状态条：本机服务指示（→ aioffline）+ 轮次 + 上下文环 ---------- */
+    .ai-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ai-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .ai-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .ai-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .ai-stat b { font-weight: 700; color: var(--ink-2); }
+    .ai-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .ai-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .ai-ring { width: 18px; height: 18px; flex: none; }
+    .ai-ring circle { fill: none; stroke-width: 3; }
+    .ai-ring .trk { stroke: var(--line-2); }
+    .ai-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：发送键换成红色停止键 ---------- */
+    .ai-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ai-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ai-add:hover { background: var(--surface-3); }
+    .ai-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .ai-caret-in { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .ai-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .ai-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ai-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .ai-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .ai-toolbtn .ico { width: 16px; height: 16px; }
+    .ai-stop {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--danger);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 15px; font-weight: 800; line-height: 1; letter-spacing: .02em;
+    }
+    .ai-stop:hover { background: var(--danger-text); }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <div class="ai">
+      <aside class="ai-side">
+        <a class="ai-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="ai-brand-tx">
+            <span class="ai-brand-name">衡文点墨</span>
+            <span class="ai-brand-tag">HARNESS</span>
+          </span>
+        </a>
+        <div class="ai-exam">
+          <div class="ai-exam-top"><span>距考</span><span>未设</span></div>
+          <div class="ai-exam-num"><b>—</b><span>天</span></div>
+          <i class="ai-exam-line"></i>
+        </div>
+        <a class="ai-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+        <nav class="ai-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+        <div class="ai-group"><span>会话</span><b>0</b></div>
+        <nav class="ai-sess" aria-label="会话">
+          <a href="home.html"><span>还没有会话</span></a>
+        </nav>
+        <div class="ai-group"><span>工作区</span><b>0</b></div>
+        <a class="ai-ws" href="today.html">
+          <span class="ai-ws-ava">—</span>
+          <span class="ai-ws-tx">
+            <b>—</b>
+            <em>—</em>
+          </span>
+          <svg class="ico ico-16 ai-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="ai-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+      </aside>
+      <main class="ai-main">
+        <div class="ai-top">
+          <nav class="ai-crumb" aria-label="当前位置">
+            <a href="home.html">首页</a><i>/</i><b>AI 执行 · 核时长入库</b>
+          </nav>
+          <a class="btn btn-sec ai-back" href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 首页</span>
+          </a>
+        </div>
+        <div class="ai-body">
+          <div class="ai-thread">
+            <div class="ai-head">
+              <span class="ai-ava" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              </span>
+              <span class="ai-name">研学台助手</span>
+              <span class="ai-date">今天</span>
+            </div>
+            <div class="ai-bubble">…</div>
+            <div class="ai-tool">
+              <i class="dot" aria-hidden="true"></i>
+              <span class="ai-tool-name">核对课程</span>
+              <span class="ai-tool-arg mono">—</span>
+              <span class="ai-tool-ms mono">—</span>
+              <button class="ai-collapse" type="button">
+                <span>收起</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+              </button>
+            </div>
+            <div class="ai-receipt" role="status">
+              <span class="ai-receipt-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5M10.3 3.8 2.8 17a1.8 1.8 0 0 0 1.6 2.7h15.2a1.8 1.8 0 0 0 1.6-2.7L13.7 3.8a1.9 1.9 0 0 0-3.4 0z"/></svg>
+              </span>
+              <p class="ai-receipt-tx">还没有待核验的课程</p>
+            </div>
+            <section class="ai-course" aria-label="核验课程">
+              <div class="ai-course-head">
+                <div class="ai-cv">
+                  <svg class="ai-cv-art" viewBox="0 0 92 58" aria-hidden="true">
+                    <path d="M2 54 C 20 50, 26 34, 42 37 S 66 30, 90 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+                    <circle cx="78" cy="36" r="2.4" fill="currentColor" opacity=".9"/>
+                  </svg>
+                  <span class="ai-cv-label">—</span>
+                  <span class="ai-cv-tag">待核验</span>
+                  <span class="ai-cv-dur">—</span>
+                </div>
+                <div class="ai-course-tx">
+                  <h2 class="ai-course-t">—</h2>
+                  <p class="ai-course-m">—</p>
+                </div>
+                <div class="ai-course-acts">
+                  <button class="btn btn-sec ai-use" type="button" data-v16-act="recheck" disabled>
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 18v-5h5"/></svg>
+                    <span>重新核验</span>
+                  </button>
+                  <button class="btn btn-primary ai-all" type="button" data-v16-act="add" disabled>
+                    <span>入库这门</span>
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="ai-pages">
+                <div class="ai-pages-head">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+                  <span class="ai-pages-title">分集表</span>
+                  <span class="ai-pages-meta mono">—</span>
+                  <span class="ai-pages-more mono"></span>
+                </div>
+                <div class="ai-ep-grid">
+                  <div class="ai-ep">
+                    <span class="ai-ep-p mono">—</span>
+                    <span class="ai-ep-t">正在读取…</span>
+                    <span class="ai-ep-d mono">—</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ai-subj">
+                <i class="ai-subj-bar" aria-hidden="true"></i>
+                <span class="ai-subj-h">归到哪一科</span>
+                <div class="ai-pills" role="group" aria-label="归到哪一科"></div>
+              </div>
+              <div class="ai-steps" aria-label="入库过程">
+                <div class="ai-step">
+                  <span class="ai-step-node" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  </span>
+                  <div class="ai-step-tx">
+                    <b>取基本信息</b>
+                    <em>待核验</em>
+                  </div>
+                </div>
+                <i class="ai-step-link" aria-hidden="true"></i>
+                <div class="ai-step">
+                  <span class="ai-step-node" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  </span>
+                  <div class="ai-step-tx">
+                    <b>拉分集表</b>
+                    <em>待拉取</em>
+                  </div>
+                </div>
+                <i class="ai-step-link" aria-hidden="true"></i>
+                <div class="ai-step">
+                  <span class="ai-step-node" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  </span>
+                  <div class="ai-step-tx">
+                    <b>写进课程库</b>
+                    <em>待入库</em>
+                  </div>
+                </div>
+              </div>
+              <div class="ai-done" hidden>
+                <span class="ai-done-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                </span>
+                <span class="ai-done-tx">—</span>
+                <span class="ai-done-tag mono"></span>
+              </div>
+            </section>
+            <section class="ai-today" aria-label="今日安排">
+              <div class="ai-today-head">
+                <span class="ai-today-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M16 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
+                </span>
+                <h2 class="ai-today-title">今日安排</h2>
+                <span class="ai-today-date mono">—</span>
+                <button class="ai-ask" type="button" data-v16-act="go-schedule" hidden>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5M10.3 3.8 2.8 17a1.8 1.8 0 0 0 1.6 2.7h15.2a1.8 1.8 0 0 0 1.6-2.7L13.7 3.8a1.9 1.9 0 0 0-3.4 0z"/></svg>
+                  <span>还差考试日期</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div class="ai-today-tiles">
+                <div class="ai-tile">
+                  <div class="ai-tile-tx">
+                    <b>正在读取…</b>
+                    <em>今日安排来自 /api/today/overview</em>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="ai-stat">
+            <a class="ai-svc" href="aioffline.html">
+              <i class="dot" aria-hidden="true"></i>
+              <span>本机服务</span>
+              <span class="ai-svc-addr">—</span>
+            </a>
+            <span><b>0 轮 0 步</b> · — tok/s</span>
+            <i class="ai-stat-sep" aria-hidden="true"></i>
+            <span>待核验</span>
+            <span class="ai-stat-r">
+              <svg class="ai-ring" viewBox="0 0 18 18" aria-hidden="true">
+                <circle class="trk" cx="9" cy="9" r="7"/>
+                <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="0 43.98"/>
+              </svg>
+              <span>上下文 <b>—</b></span>
+            </span>
+          </div>
+          <div class="ai-composer">
+            <a class="ai-add" href="home.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="ai-field"><i class="ai-caret-in"></i></div>
+            <div class="ai-tools">
+              <button class="ai-toolbtn ai-tool-at" type="button">@</button>
+              <button class="ai-toolbtn" type="button">模式</button>
+              <button class="ai-toolbtn" type="button">权限</button>
+              <button class="ai-toolbtn" type="button">模型</button>
+              <button class="ai-toolbtn" type="button" aria-label="麦克风">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <button class="ai-stop" type="button" aria-label="停止" title="停止">停</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

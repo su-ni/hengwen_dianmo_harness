@@ -1,0 +1,206 @@
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+}
+
+/* ============================================================
+   canvas 响应式：正常壳内页面（侧栏 224 + 顶栏 56 + page-head）
+   画布板 / 图库面板随主区宽高伸缩；顶条与概览在窄窗折行，
+   卡片 3 → 2 → 1 列，页面允许纵向滚动，卡片文字 / 标签不超出容器。
+   ============================================================ */
+.page-head { height: 36px; margin-bottom: 10px; }
+.page-head .ph-meta { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cv-bar { width: 100%; min-width: 0; }
+.cv-board, .cv-gallery { width: 100%; min-width: 0; height: auto; flex: 1; min-height: 0; }
+.cv-cards { min-height: 0; align-content: start; }
+.cv-subj-sel { max-width: min(232px, 100%); }
+
+/* 卡片文字 / 标签：任何列宽下都不顶出容器 */
+.cv-card .cv-title,
+.cv-card .cv-meta,
+.cv-card .cv-tag { min-width: 0; max-width: 100%; }
+.cv-card .cv-tags { min-width: 0; }
+
+/* ---------- 中窗：顶条收紧，搜索框可压缩，继续编辑的标题截短 ---------- */
+@media (max-width: 1320px) {
+  .cv-search { flex: 0 1 168px; }
+  .cv-continue em { max-width: 88px; }
+}
+/* 顶条放不下一行时折两行：左 tab + 筛选，右搜索 + 继续编辑 + 新建 */
+@media (max-width: 1240px) {
+  .cv-bar { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 8px; }
+  .cv-bar-r { flex: 1 1 100%; justify-content: flex-end; }
+  .cv-search { flex: 1 1 160px; }
+}
+
+/* 概览四格在 1101–1180 会挤到副标题：先藏副标题，≤1100 再改 2×2 */
+@media (max-width: 1180px) and (min-width: 1101px) {
+  .cv-stat-sub { display: none; }
+}
+
+/* ---------- 窄窗 ≤1100：卡片 2 列、画布板自然展开、整页纵向滚动 ---------- */
+@media (max-width: 1100px) {
+  .cv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
+  .cv-stat { height: 54px; }
+  .cv-bar-r { flex-wrap: wrap; row-gap: 8px; }
+  .cv-search { flex: 1 1 190px; }
+  .cv-board, .cv-gallery { flex: none; height: auto; min-height: 0; }
+  .cv-cards { flex: none; overflow: visible; grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* 选择器带 .cv-board 提高优先级：压过 shell.css 窄窗对 canvas 的单列兜底 */
+  .mv-layer[data-mv-file="canvas.html"] .cv-board .cv-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .cv-wall { flex: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important; }
+  .mv-layer[data-mv-file="canvas.html"] .cv-gallery .cv-wall {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
+  }
+  .cv-gal-h { height: auto; min-height: 34px; flex-wrap: wrap; row-gap: 6px; }
+  .cv-chips { flex-wrap: wrap; }
+  .cv-gal-h .cv-find { margin-left: auto; }
+}
+
+/* ---------- 很窄 ≤900：卡片 1 列（侧栏此时已收成 64px 图标栏） ---------- */
+@media (max-width: 900px) {
+  .cv-cards { grid-template-columns: minmax(0, 1fr) !important; }
+  .mv-layer[data-mv-file="canvas.html"] .cv-board .cv-cards {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .cv-bar-r { justify-content: flex-start; }
+  .cv-search { flex: 1 1 200px; max-width: none; }
+  .cv-continue em { max-width: 120px; }
+  .cv-gal-h .cv-find { flex: 1 1 200px; width: auto; }
+}
+
+@media (max-width: 620px) {
+  .cv-stats { grid-template-columns: minmax(0, 1fr); }
+  .cv-subj { height: auto; min-height: 52px; flex-wrap: wrap; padding: 8px 12px; row-gap: 6px; }
+  .cv-subj-n { margin-left: 0; }
+  .cv-continue { display: none; }
+  .cv-subj-sel { max-width: calc(100vw - 32px); }
+  .cv-subj-pop { right: 0; left: auto; }
+  .cv-tpl-pop { right: 8px !important; left: 8px !important; width: auto !important; }
+  .cv-empty { min-height: 120px; padding: 14px; }
+}
+
+/* ---------- 矮窗 ≤820：收紧概览与板内留白（仅宽屏；窄窗已转为整页滚动） ---------- */
+@media (max-height: 820px) and (min-width: 1101px) {
+  .cv-stats { height: 50px; margin-bottom: 8px; }
+  .cv-stat { height: 50px; padding: 5px 10px; gap: 8px; }
+  .cv-stat-ico { width: 28px; height: 28px; }
+  .cv-stat-ico .ico { width: 14px; height: 14px; }
+  .cv-stat-v { height: 20px; }
+  .cv-stat-v b { font-size: 18px; line-height: 20px; }
+  .cv-board, .cv-gallery { padding: 12px; }
+  .cv-subj { height: 50px; padding: 0 12px; }
+  .cv-subj-ico { width: 30px; height: 30px; }
+  .cv-les { margin-top: 6px; height: 26px; }
+  .cv-cards { margin-top: 6px; gap: 8px; }
+  .cv-card { padding: 6px; gap: 5px; }
+  .cv-thumb { max-height: 120px; }
+  .cv-gal-h { height: 32px; }
+  .cv-wall { margin-top: 8px; column-gap: 10px; row-gap: 10px; }
+}
+
+/* ---------- 图库灯箱 ---------- */
+.cv-lightbox {
+  position: fixed; inset: 0; z-index: 95;
+  display: grid; place-items: center;
+  padding: 28px;
+  background: rgba(28, 30, 28, .58);
+  animation: cv-lb-in 180ms var(--mv-ease-out) both;
+}
+@keyframes cv-lb-in { from { opacity: 0; } to { opacity: 1; } }
+html.mv-reduce .cv-lightbox { animation: none; }
+.cv-lb-card {
+  width: min(880px, 100%); max-height: 100%;
+  display: flex; flex-direction: column; gap: 0;
+  border-radius: var(--r-hero);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+  overflow: hidden;
+}
+.cv-lb-stage {
+  flex: 1 1 auto; min-height: 0; padding: 16px;
+  display: grid; place-items: center;
+  background: var(--surface);
+}
+.cv-lb-art {
+  position: relative; width: 100%; max-width: 760px; aspect-ratio: 360 / 156;
+  border-radius: 16px; overflow: hidden;
+  background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+}
+.cv-lb-art.is-dark { background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 52%, var(--p-3) 100%); }
+.cv-lb-art.is-yellow { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); }
+.cv-lb-art.is-slate { background: linear-gradient(160deg, var(--c-slate-1), var(--c-slate-2)); }
+.cv-lb-art .cv-gthumb { position: absolute; inset: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.cv-lb-art svg { width: 100%; height: 100%; }
+.cv-lb-bar {
+  flex: none; min-height: 62px; padding: 10px 16px;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.cv-lb-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cv-lb-meta b { font-size: 16px; line-height: 22px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-lb-meta span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-lb-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.cv-lb-acts .btn, .cv-lb-nav, .cv-lb-close {
+  height: 36px; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border-radius: var(--r-ctl);
+  font-size: 13px; font-weight: 800; line-height: 1; white-space: nowrap;
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.cv-lb-acts .btn:hover, .cv-lb-nav:hover, .cv-lb-close:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.cv-lb-acts .btn-primary { background: var(--accent-strong); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+.cv-lb-nav { width: 36px; padding: 0; }
+.cv-lb-nav .ico { width: 14px; height: 14px; }
+@media (max-width: 760px) {
+  .cv-lb-bar { flex-wrap: wrap; }
+  .cv-lb-meta { width: 100%; }
+  .cv-lb-acts { margin-left: 0; flex-wrap: wrap; }
+}
+@media (max-height: 560px) {
+  .cv-lb-art { max-height: 46vh; }
+  .cv-lb-art .cv-gthumb svg { object-fit: contain; }
+}
+
+/* ---------- 提示条 + 空态补充（画布库 / 图库共用） ---------- */
+.cv-empty-gal { min-height: 110px; }
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 60; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* ---------- 真实数据接线补充：状态区 / 真实图片缩略图 / 灯箱大图 / 停用态 ---------- */
+.cv-status { flex: 1; min-height: 0; display: flex; }
+.cv-status[hidden] { display: none !important; }
+.cv-empty.cv-card {
+  background: var(--surface-2); border: 2px dashed var(--line-2); box-shadow: none;
+  border-radius: 14px; min-height: 140px;
+}
+.cv-gthumb img.cv-gimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cv-lb-art img.cv-lb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-2); }
+.cv-del.is-armed, .cv-gdel.is-armed {
+  background: var(--danger); color: var(--accent-ink); box-shadow: none;
+}
+.cv-lb-jump.is-disabled { opacity: .5; cursor: not-allowed; }

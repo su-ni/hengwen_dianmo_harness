@@ -14,6 +14,7 @@ import os
 import sqlite3
 import datetime as dt
 import platform
+import time
 import uuid
 
 from . import config
@@ -49,11 +50,13 @@ CREATE TABLE IF NOT EXISTS word_mem(
 );
 
 CREATE TABLE IF NOT EXISTS lesson_progress(
-  lesson_id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL DEFAULT '',
+  lesson_id TEXT NOT NULL,
   subject TEXT,
   status TEXT NOT NULL DEFAULT 'doing',
   pos_sec REAL DEFAULT 0,
-  updated_ts TEXT
+  updated_ts TEXT,
+  PRIMARY KEY (workspace_id, lesson_id)
 );
 
 CREATE TABLE IF NOT EXISTS answers(
@@ -83,10 +86,16 @@ CREATE TABLE IF NOT EXISTS tool_calls(
 );
 
 CREATE TABLE IF NOT EXISTS notes(
-  lesson_id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  lesson_id TEXT NOT NULL,
   text TEXT,
   pos_sec REAL DEFAULT 0,
-  updated_ts TEXT
+  created_at TEXT,
+  updated_ts TEXT,
+  alt_text TEXT,
+  alt_ts TEXT,
+  workspace_id TEXT,
+  uid TEXT
 );
 
 CREATE TABLE IF NOT EXISTS error_tags(
@@ -276,7 +285,22 @@ def init(db_path=None):
         ensure_sync_columns(con)
         con.executescript(_SCHEMA)
         ensure_sync_columns(con)
+        _ensure_v16_columns(con)
         _backfill_answer_source(con)   # schema 落下来之后才谈得上回填
+        con.commit()
+        # 笔记表 v2 迁移（独立连接 + 显式事务）：失败时旧表保持原样，不半迁。
+        # 必须在 workspaces.init 之前（workspace 初始化不依赖 notes，但顺序固定好排查）。
+        try:
+            _migrate_notes_v2(con, _db_file(con) or db_path or config.DB_PATH)
+        except Exception as e:
+            global _NOTES_MIGRATE_ERROR
+            _NOTES_MIGRATE_ERROR = "%s: %s" % (type(e).__name__, e)
+            try:
+                kv_set("notes.migrate_error", _NOTES_MIGRATE_ERROR)
+            except Exception as _e:
+                _silent.log_squash(__name__, _e)
+        else:
+            _NOTES_MIGRATE_ERROR = None
         # 工作区（最高层实体）：建表 + 老库幂等迁移。放最后，因为它要读
         # plan.json、还要 ALTER sessions，得等上游 schema 齐了才动。
         try:
@@ -288,9 +312,316 @@ def init(db_path=None):
                 kv_set("ws.init_error", "%s: %s" % (type(e).__name__, e))
             except Exception as _e:
                 _silent.log_squash(__name__, _e)
+        # 讲次进度 v2：旧表 lesson_id 单列主键会把同一讲在两个工作区的进度
+        # 挤成一行；改 (workspace_id, lesson_id) 复合主键。放在 workspaces.init
+        # 之后，迁移时才有活跃工作区可用于安置历史空/归档行。
+        try:
+            con.commit()
+            _migrate_lesson_progress_v2(con)
+        except Exception as e:
+            try:
+                kv_set("lesson_progress.migrate_error",
+                       "%s: %s" % (type(e).__name__, e))
+            except Exception as _e:
+                _silent.log_squash(__name__, _e)
         con.commit()
     finally:
         con.close()
+
+
+_NOTES_MIGRATE_ERROR = None
+# 测试钩子：迁移事务里 COMMIT 前调用，抛异常 → 整段回滚（生产环境为 None）。
+_NOTES_MIGRATE_HOOK = None
+
+
+def notes_migrate_error():
+    """笔记表 v2 迁移失败原因；None = 正常可用。"""
+    return _NOTES_MIGRATE_ERROR
+
+
+def _db_file(con):
+    try:
+        r = con.execute("PRAGMA database_list").fetchone()
+        return r["file"] if r and r["file"] else None
+    except Exception:
+        return None
+
+
+def _table_cols(con, table):
+    try:
+        return [r[1] for r in con.execute("PRAGMA table_info(%s)" % table).fetchall()]
+    except sqlite3.Error:
+        return []
+
+
+def _ensure_v16_columns(con):
+    """v16 需要的新列（幂等 ALTER）：exam_sessions / writings / error_tags 的 workspace_id。
+
+    旧行保持 NULL（不猜归属）；读取方按「严格当前工作区 / 单条允许 NULL 旧行」处理。
+    任何 ALTER/建索引失败都直接抛出，不静默带着缺列继续跑。
+    """
+    for t in ("exam_sessions", "writings", "error_tags"):
+        cols = _table_cols(con, t)
+        if not cols:
+            continue
+        if "workspace_id" not in cols:
+            con.execute("ALTER TABLE %s ADD COLUMN workspace_id TEXT" % t)
+        con.execute("CREATE INDEX IF NOT EXISTS ix_%s_ws ON %s(workspace_id)"
+                    % (t, t))
+        if "workspace_id" not in set(_table_cols(con, t)):
+            raise RuntimeError("v16 列补齐失败：%s.workspace_id" % t)
+
+
+def _ensure_notes_indexes(con):
+    """新 notes 表的三条索引（v2 名称，避免与旧表遗留的 ix_notes_ws 撞名）。
+    建索引失败直接抛 sqlite3.Error；缺索引返回 False 由调用方抛错。"""
+    cols = set(_table_cols(con, "notes"))
+    if not {"id", "uid", "workspace_id", "lesson_id"} <= cols:
+        return False
+    for ddl in (
+        "CREATE INDEX IF NOT EXISTS ix_notes_lesson_v2 ON notes(lesson_id)",
+        "CREATE INDEX IF NOT EXISTS ix_notes_ws_v2 ON notes(workspace_id)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_notes_uid_v2 ON notes(uid)",
+    ):
+        con.execute(ddl)
+    names = {r["name"] for r in con.execute("PRAGMA index_list(notes)").fetchall()}
+    return {"ix_notes_lesson_v2", "ix_notes_ws_v2", "ux_notes_uid_v2"} <= names
+
+
+def _migrate_notes_v2(con, db_file):
+    """notes 表 v1（lesson_id 主键）→ v2（id 自增主键 + uid/created_at/workspace_id）。
+
+    - 幂等：检测到 id/created_at/uid 列就直接补索引返回；
+    - 先备份（整库在线 backup + 旧 notes 行 JSON）再动表；
+    - 独立连接 + 显式 BEGIN IMMEDIATE/COMMIT/ROLLBACK，失败整段回滚、旧表原样；
+    - 旧表改名 notes_legacy_v1 保留（库内备份），不 DROP。
+    """
+    cols = _table_cols(con, "notes")
+    if not cols:
+        return "new"
+    if {"id", "created_at", "uid"} <= set(cols):
+        if not _ensure_notes_indexes(con):
+            raise RuntimeError("notes 索引校验失败：ix_notes_lesson_v2/ix_notes_ws_v2/ux_notes_uid_v2 不全")
+        con.commit()
+        return "already"
+    if not db_file:
+        raise RuntimeError("拿不到数据库文件路径，notes 迁移中止")
+    # 1) 备份（硬前提：备份失败就不做破坏性重建；异常向上抛，旧表保持原样）
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    os.makedirs(config.BACKUP_DIR, exist_ok=True)
+    bak_db = os.path.join(config.BACKUP_DIR,
+                          "studydeck_v16_notes_before_%s.db" % ts)
+    prev_bak = None
+    try:
+        prev_bak = kv_get("migrate.notes_v2.backup")
+    except Exception:
+        prev_bak = None
+    if not prev_bak or not os.path.exists(prev_bak):
+        dst = sqlite3.connect(bak_db)
+        try:
+            con.backup(dst)
+        finally:
+            dst.close()
+        old_rows = [dict(r) for r in
+                    con.execute("SELECT * FROM notes").fetchall()]
+        bak_json = os.path.join(config.BACKUP_DIR,
+                                "studydeck_v16_notes_before_%s.rows.json" % ts)
+        with open(bak_json, "w", encoding="utf-8") as fh:
+            json.dump({"created_at": ts, "db": config.DB_PATH,
+                       "columns": cols, "rows": old_rows},
+                      fh, ensure_ascii=False, indent=1)
+        try:
+            kv_set("migrate.notes_v2.backup", bak_db)
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
+    # 2) 独立连接 + 显式事务重建
+    mcon = sqlite3.connect(db_file, timeout=10, isolation_level=None)
+    mcon.row_factory = sqlite3.Row
+    try:
+        mcon.execute("BEGIN IMMEDIATE")
+        cur_cols = {r["name"] for r in
+                    mcon.execute("PRAGMA table_info(notes)").fetchall()}
+        for c, ddl in (
+            ("alt_text", "ALTER TABLE notes ADD COLUMN alt_text TEXT"),
+            ("alt_ts", "ALTER TABLE notes ADD COLUMN alt_ts TEXT"),
+            ("workspace_id", "ALTER TABLE notes ADD COLUMN workspace_id TEXT"),
+            ("uid", "ALTER TABLE notes ADD COLUMN uid TEXT"),
+        ):
+            if c not in cur_cols:
+                mcon.execute(ddl)
+                cur_cols.add(c)
+        legacy = "notes_legacy_v1"
+        if mcon.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                        (legacy,)).fetchone():
+            legacy = "notes_legacy_v1_%s" % ts
+        mcon.execute("ALTER TABLE notes RENAME TO %s" % legacy)
+        # 旧表遗留的 ix_notes_ws（_ensure_workspace_columns 在迁移前建于旧 notes）
+        # 随改名仍占同名；删掉它，新表只用 _v2 索引。
+        mcon.execute("DROP INDEX IF EXISTS ix_notes_ws")
+        mcon.execute("""
+            CREATE TABLE notes(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              lesson_id TEXT NOT NULL,
+              text TEXT,
+              pos_sec REAL DEFAULT 0,
+              created_at TEXT,
+              updated_ts TEXT,
+              alt_text TEXT,
+              alt_ts TEXT,
+              workspace_id TEXT,
+              uid TEXT
+            )""")
+        now_s = now()
+        mcon.execute(
+            "INSERT INTO notes(lesson_id,text,pos_sec,created_at,updated_ts,"
+            "alt_text,alt_ts,workspace_id,uid)"
+            " SELECT lesson_id, text, pos_sec, COALESCE(updated_ts, ?), updated_ts,"
+            " alt_text, alt_ts, workspace_id, 'legacy-note-' || lesson_id"
+            " FROM %s ORDER BY updated_ts, lesson_id" % legacy, (now_s,))
+        old_n = mcon.execute("SELECT COUNT(*) c FROM %s" % legacy).fetchone()["c"]
+        new_n = mcon.execute("SELECT COUNT(*) c FROM notes").fetchone()["c"]
+        if old_n != new_n:
+            raise RuntimeError("notes 迁移行数不一致：旧 %d / 新 %d" % (old_n, new_n))
+        for ddl in (
+            "CREATE INDEX IF NOT EXISTS ix_notes_lesson_v2 ON notes(lesson_id)",
+            "CREATE INDEX IF NOT EXISTS ix_notes_ws_v2 ON notes(workspace_id)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_notes_uid_v2 ON notes(uid)",
+        ):
+            mcon.execute(ddl)
+        if _NOTES_MIGRATE_HOOK is not None:
+            _NOTES_MIGRATE_HOOK(mcon)
+        mcon.execute("COMMIT")
+    except Exception:
+        try:
+            mcon.execute("ROLLBACK")
+        except Exception:
+            pass
+        mcon.close()
+        raise
+    mcon.close()
+    if not _ensure_notes_indexes(con):
+        raise RuntimeError("notes 迁移后索引校验失败")
+    con.commit()
+    return "migrated"
+
+
+def _active_workspace_ids(con):
+    """当前活跃工作区 id 列表 + 默认安置工作区（优先 kv ws.current）。"""
+    try:
+        rows = con.execute(
+            "SELECT id FROM workspaces WHERE archived=0"
+            " ORDER BY created_at DESC, id DESC").fetchall()
+    except sqlite3.Error:
+        return [], ""
+    active = [r["id"] for r in rows if r["id"]]
+    if not active:
+        return [], ""
+    cur = ""
+    try:
+        row = con.execute("SELECT v FROM kv WHERE k='ws.current'").fetchone()
+        cur = (row["v"] if row else "") or ""
+    except sqlite3.Error:
+        cur = ""
+    if cur not in active:
+        cur = active[0]
+    return active, cur
+
+
+def _migrate_lesson_progress_v2(con):
+    """lesson_progress 旧表（lesson_id 单列主键）→ (workspace_id, lesson_id) 复合主键。
+
+    旧结构下同一讲在两个工作区只能共用一行，A 工作区点「标记看完」会把
+    B 工作区的断点/完成状态搬走。迁移按以下规则保留每一条真实进度：
+      · workspace_id 指向活跃工作区的行原样保留；
+      · workspace_id 为空或指向已归档/不存在工作区的历史行，归到当前活跃
+        工作区（kv ws.current 有效则用它，否则第一个活跃工作区）；
+      · 若回收行与活跃行撞到同一 (workspace_id, lesson_id)，保留活跃行，
+        同性质则保留 updated_ts 更新的那条；
+      · 表重建在单事务里，失败回滚、旧表不动。
+    幂等：已经是复合主键就直接返回。
+    """
+    cols = _table_cols(con, "lesson_progress")
+    if not cols:
+        return "missing"
+    info = con.execute("PRAGMA table_info(lesson_progress)").fetchall()
+    pk = [r["name"] for r in info if int(r["pk"] or 0) > 0]
+    if set(pk) == {"workspace_id", "lesson_id"}:
+        try:
+            con.execute("CREATE INDEX IF NOT EXISTS ix_lesson_progress_ws"
+                        " ON lesson_progress(workspace_id)")
+        except sqlite3.Error as _e:
+            _silent.log_squash(__name__, _e)
+        return "already"
+    if "workspace_id" not in cols:
+        con.execute("ALTER TABLE lesson_progress ADD COLUMN workspace_id TEXT")
+    active, fallback = _active_workspace_ids(con)
+    active_set = set(active)
+    rows = [dict(r) for r in con.execute(
+        "SELECT lesson_id, subject, status, pos_sec, updated_ts, workspace_id"
+        " FROM lesson_progress ORDER BY updated_ts, lesson_id").fetchall()]
+    keyed = {}
+    for r in rows:
+        lid = r.get("lesson_id")
+        if not lid:
+            continue
+        raw = str(r.get("workspace_id") or "").strip()
+        valid = bool(raw and raw in active_set)
+        wid = raw if valid else (fallback if fallback else raw)
+        cand = dict(r)
+        cand["workspace_id"] = wid
+        key = (wid, str(lid))
+        prev = keyed.get(key)
+        if prev is None:
+            keyed[key] = (valid, cand)
+        else:
+            pv, pc = prev
+            if (valid and not pv) or (
+                    valid == pv and str(cand.get("updated_ts") or "")
+                    >= str(pc.get("updated_ts") or "")):
+                keyed[key] = (valid, cand)
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        legacy = "lesson_progress_legacy_v1"
+        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                       (legacy,)).fetchone():
+            legacy = "lesson_progress_legacy_v1_%s" % time.strftime("%Y%m%d_%H%M%S")
+        con.execute("ALTER TABLE lesson_progress RENAME TO %s" % legacy)
+        con.execute("DROP INDEX IF EXISTS ix_lesson_progress_ws")
+        con.execute("""
+            CREATE TABLE lesson_progress(
+              workspace_id TEXT NOT NULL DEFAULT '',
+              lesson_id TEXT NOT NULL,
+              subject TEXT,
+              status TEXT NOT NULL DEFAULT 'doing',
+              pos_sec REAL DEFAULT 0,
+              updated_ts TEXT,
+              PRIMARY KEY (workspace_id, lesson_id)
+            )""")
+        for (_wid, _lid), (_valid, r) in keyed.items():
+            con.execute(
+                "INSERT INTO lesson_progress(workspace_id,lesson_id,subject,status,"
+                "pos_sec,updated_ts) VALUES(?,?,?,?,?,?)",
+                (r.get("workspace_id") or "", r.get("lesson_id"), r.get("subject"),
+                 r.get("status") or "doing", float(r.get("pos_sec") or 0),
+                 r.get("updated_ts")))
+        con.execute("CREATE INDEX IF NOT EXISTS ix_lesson_progress_ws"
+                    " ON lesson_progress(workspace_id)")
+        old_n = con.execute(
+            "SELECT COUNT(*) FROM %s WHERE lesson_id IS NOT NULL AND lesson_id != ''"
+            % legacy).fetchone()[0]
+        new_n = con.execute("SELECT COUNT(*) FROM lesson_progress").fetchone()[0]
+        if old_n != new_n:
+            raise RuntimeError("lesson_progress 迁移行数不一致：旧 %d / 新 %d"
+                               % (old_n, new_n))
+        con.execute("DROP TABLE %s" % legacy)
+        con.commit()
+    except Exception:
+        try:
+            con.rollback()
+        except Exception:
+            pass
+        raise
+    return "migrated"
 
 
 def ensure_sync_columns(con):
@@ -408,6 +739,39 @@ def _ensure_workspace_columns(con):
             _silent.log_squash(__name__, _e)
 
 
+def current_workspace_id():
+    """有效当前工作区：kv ws.current 指向未归档且存在的工作区才用它，
+    否则回退到第一个未归档工作区（与 workspaces.current 同口径），不回写 kv。
+    没有任何工作区时返回 None。"""
+    try:
+        raw = kv_get("ws.current") or None
+    except Exception:
+        raw = None
+    try:
+        con = connect()
+        try:
+            tables = {r["name"] for r in con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "workspaces" not in tables:
+                return raw
+            if raw and con.execute(
+                    "SELECT 1 FROM workspaces WHERE id=? AND archived=0",
+                    (raw,)).fetchone():
+                return raw
+            r = con.execute(
+                "SELECT id FROM workspaces WHERE archived=0"
+                " ORDER BY archived, created_at DESC LIMIT 1").fetchone()
+            if r:
+                return r["id"]
+            # 全归档/空表：如果 kv 指向的行存在（只是归档），保留？与 current() 一致：
+            # workspaces.current 在没有未归档行时返回 None；这里也返回 None。
+            return None
+        finally:
+            con.close()
+    except Exception:
+        return raw
+
+
 def ws_now():
     """当前工作区 id；没有就 None。
 
@@ -415,9 +779,12 @@ def ws_now():
     「写进去是这个工作区、查出来按另一个」这种要查半天的错。
     """
     try:
-        return kv_get("ws.current") or None
+        return current_workspace_id()
     except Exception:
-        return None
+        try:
+            return kv_get("ws.current") or None
+        except Exception:
+            return None
 
 
 def _backfill_answer_source(con):
@@ -466,8 +833,13 @@ def new_uid():
 
 # ---------------------------------------------------------------- events
 def add_event(kind, subject=None, lesson_id=None, word=None, part=None,
-              qno=None, ok=None, seconds=0, payload=None, uid=None, ts=None):
-    """记一条学习动作。uid 是同步用的稳定身份，外面没给就现场生成一个。"""
+              qno=None, ok=None, seconds=0, payload=None, uid=None, ts=None,
+              workspace_id=None):
+    """记一条学习动作。uid 是同步用的稳定身份，外面没给就现场生成一个。
+
+    workspace_id：显式传就用它（v16 写接口用有效 wid，避免依赖 kv 的瞬时值）；
+    不传沿用 ws_now()（有效当前工作区）。
+    """
     con = connect()
     try:
         con.execute(
@@ -476,7 +848,7 @@ def add_event(kind, subject=None, lesson_id=None, word=None, part=None,
             (ts or now(), kind, subject, lesson_id, word, part, qno,
              None if ok is None else int(bool(ok)), float(seconds or 0),
              None if payload is None else str(payload), uid or new_uid(),
-             ws_now()))
+             workspace_id if workspace_id is not None else ws_now()))
         con.commit()
     finally:
         con.close()
@@ -831,20 +1203,24 @@ def _proto():
     return datahub.proto()
 
 
-def checkin_days(limit=70):
+def checkin_days(limit=70, workspace_id=None):
     """打卡日历：哪天真的背过词、各背了几个词/对几个。
 
     只认 events 里 kind='grade_word' 的记录 —— 打开页面不算，翻卡不算，
-    真点了才算。这一天「背过」的判定就是当天有过一次作答。"""
+    真点了才算。这一天「背过」的判定就是当天有过一次作答。
+    workspace_id 非空时只统计该工作区；None = 全量（旧行为）。"""
     con = connect()
     try:
+        ws_sql = " AND workspace_id=?" if workspace_id else ""
+        args = ([workspace_id] if workspace_id else []) + [int(limit)]
         rows = [dict(r) for r in con.execute(
             "SELECT substr(ts,1,10) d,"
             " COUNT(*) n,"
             " SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) ok,"
             " COUNT(DISTINCT word) words"
             " FROM events WHERE kind='grade_word' AND word IS NOT NULL"
-            " GROUP BY d ORDER BY d DESC LIMIT ?", (int(limit),)).fetchall()]
+            + ws_sql +
+            " GROUP BY d ORDER BY d DESC LIMIT ?", tuple(args)).fetchall()]
     finally:
         con.close()
     out = {}
@@ -854,9 +1230,9 @@ def checkin_days(limit=70):
     return out
 
 
-def checkin_streak():
+def checkin_streak(workspace_id=None):
     """连续打卡天数：从今天或昨天往回数，断一天就重来。"""
-    days = set(checkin_days(400).keys())
+    days = set(checkin_days(400, workspace_id=workspace_id).keys())
     if not days:
         return {"streak": 0, "today": False, "last": None}
     import datetime as _dt
@@ -934,37 +1310,58 @@ def list_fav(limit=100):
 
 
 # ------------------------------------------------------------ lesson_progress
-def set_lesson(lesson_id, subject=None, status=None, pos_sec=None):
+def set_lesson(lesson_id, subject=None, status=None, pos_sec=None, workspace_id=None):
+    """写某工作区里某讲的进度。同一讲在不同工作区各占一行，互不搬移覆盖。"""
+    wid = str(workspace_id if workspace_id is not None else (ws_now() or "")).strip()
     con = connect()
     try:
-        r = con.execute("SELECT * FROM lesson_progress WHERE lesson_id=?",
-                        (lesson_id,)).fetchone()
+        r = con.execute(
+            "SELECT * FROM lesson_progress WHERE workspace_id=? AND lesson_id=?",
+            (wid, lesson_id)).fetchone()
         st = status or (r["status"] if r else "doing")
         pos = float(pos_sec) if pos_sec is not None else (r["pos_sec"] if r else 0)
         sub = subject or (r["subject"] if r else None)
         con.execute(
-            "INSERT INTO lesson_progress(lesson_id,subject,status,pos_sec,"
-            "updated_ts,workspace_id) VALUES(?,?,?,?,?,?) ON CONFLICT(lesson_id)"
-            " DO UPDATE SET subject=?,status=?,pos_sec=?,updated_ts=?,"
-            "workspace_id=COALESCE(workspace_id, excluded.workspace_id)",
-            (lesson_id, sub, st, pos, now(), ws_now(), sub, st, pos, now()))
+            "INSERT INTO lesson_progress(workspace_id,lesson_id,subject,status,pos_sec,"
+            "updated_ts) VALUES(?,?,?,?,?,?) ON CONFLICT(workspace_id,lesson_id)"
+            " DO UPDATE SET subject=?,status=?,pos_sec=?,updated_ts=?",
+            (wid, lesson_id, sub, st, pos, now(), sub, st, pos, now()))
         con.commit()
-        return {"lesson_id": lesson_id, "subject": sub, "status": st, "pos_sec": pos}
+        return {"lesson_id": lesson_id, "workspace_id": wid, "subject": sub,
+                "status": st, "pos_sec": pos}
     finally:
         con.close()
 
 
-def get_lesson(lesson_id):
+def get_lesson(lesson_id, workspace_id=None):
+    """读某工作区的讲次进度。
+
+    显式给 workspace_id 就只认那一行；没给时先看当前工作区，当前工作区
+    没有才回退到全局最新一行（兼容旧全局调用 / 无工作区场景）。
+    """
     con = connect()
     try:
-        r = con.execute("SELECT * FROM lesson_progress WHERE lesson_id=?",
-                        (lesson_id,)).fetchone()
+        if workspace_id is not None:
+            r = con.execute(
+                "SELECT * FROM lesson_progress WHERE workspace_id=? AND lesson_id=?",
+                (str(workspace_id or ""), lesson_id)).fetchone()
+            return dict(r) if r else None
+        cur = ws_now()
+        if cur:
+            r = con.execute(
+                "SELECT * FROM lesson_progress WHERE workspace_id=? AND lesson_id=?",
+                (cur, lesson_id)).fetchone()
+            if r:
+                return dict(r)
+        r = con.execute(
+            "SELECT * FROM lesson_progress WHERE lesson_id=?"
+            " ORDER BY updated_ts DESC LIMIT 1", (lesson_id,)).fetchone()
         return dict(r) if r else None
     finally:
         con.close()
 
 
-def recent_lesson(subject=None):
+def recent_lesson(subject=None, workspace_id=None):
     """这个科目里最近动过、还没做完的那一讲。
 
     为什么需要它：用户点目录切讲次走的是 pick_lesson → set_lesson，只写这张表。
@@ -974,6 +1371,7 @@ def recent_lesson(subject=None):
 
     取 status != 'done'：做完的不能再当「当前这一讲」。
     取 updated_ts 最新：pick / 播放 / 截帧都算「人在这一讲上」，取最近的那条。
+    传 workspace_id 时只认本工作区的行（历史空/归档行已在迁移时归到活跃工作区）。
     """
     con = connect()
     try:
@@ -983,6 +1381,9 @@ def recent_lesson(subject=None):
         if subject:
             sql += " AND subject=?"
             args.append(subject)
+        if workspace_id:
+            sql += " AND workspace_id=?"
+            args.append(workspace_id)
         sql += " ORDER BY updated_ts DESC LIMIT 1"
         r = con.execute(sql, args).fetchone()
         return dict(r) if r else None
@@ -1008,40 +1409,45 @@ def lessons_done(subject=None, workspace_id=None):
 
 # ---------------------------------------------------------------- answers
 def add_answer(qno, part, chosen, ans, ok, uid=None, ts=None,
-               source=None, subject=None):
+               source=None, subject=None, workspace_id=None):
     con = connect()
     try:
         con.execute(
             "INSERT INTO answers(ts,qno,part,chosen,ans,ok,uid,source,subject,"
             "workspace_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (ts or now(), int(qno), part, chosen, ans, int(bool(ok)),
-             uid or new_uid(), source, subject, ws_now()))
+             uid or new_uid(), source, subject,
+             workspace_id if workspace_id is not None else ws_now()))
         con.commit()
     finally:
         con.close()
 
 
-def source_stats():
+def source_stats(workspace_id=None):
     """按题源统计本机真实作答：做过几道、对几道、错几道。没有记录就是 0。"""
     con = connect()
     try:
+        ws_sql = " WHERE workspace_id=?" if workspace_id else ""
         rows = con.execute(
             "SELECT COALESCE(source,'grammar780') src, COUNT(*) n,"
             " SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) ok"
-            " FROM answers GROUP BY src").fetchall()
+            " FROM answers" + ws_sql + " GROUP BY src",
+            ((workspace_id,) if workspace_id else ())).fetchall()
         return [{"source": r["src"], "done": r["n"], "right": r["ok"] or 0,
                  "wrong": r["n"] - (r["ok"] or 0)} for r in rows]
     finally:
         con.close()
 
 
-def error_by_part():
+def error_by_part(workspace_id=None):
     """错因归因真源：每个考点做过多少、错多少。没有记录就是空，不编数字。"""
     con = connect()
     try:
+        ws_sql = " WHERE workspace_id=?" if workspace_id else ""
         rows = con.execute(
             "SELECT part, COUNT(*) n, SUM(CASE WHEN ok=0 THEN 1 ELSE 0 END) wrong"
-            " FROM answers GROUP BY part ORDER BY wrong DESC").fetchall()
+            " FROM answers" + ws_sql + " GROUP BY part ORDER BY wrong DESC",
+            ((workspace_id,) if workspace_id else ())).fetchall()
         return [{"part": r["part"], "done": r["n"], "wrong": r["wrong"] or 0}
                 for r in rows]
     finally:
@@ -1092,7 +1498,7 @@ def answered_by_source(source):
         con.close()
 
 
-def weak_parts(subject=None, limit=8, min_n=2):
+def weak_parts(subject=None, limit=8, min_n=2, workspace_id=None):
     """按「题源 + 分组」聚合真作答，找出错得最多的那几块。
 
     只算 answers 表里真有的行 —— 一行就是一次真作答，没有推算。
@@ -1104,9 +1510,15 @@ def weak_parts(subject=None, limit=8, min_n=2):
                " COUNT(*) n, SUM(CASE WHEN ok=1 THEN 1 ELSE 0 END) ok,"
                " MAX(ts) last FROM answers")
         args = []
+        conds = []
         if subject:
-            sql += " WHERE subject=?"
+            conds.append("subject=?")
             args.append(subject)
+        if workspace_id:
+            conds.append("workspace_id=?")
+            args.append(workspace_id)
+        if conds:
+            sql += " WHERE " + " AND ".join(conds)
         sql += " GROUP BY src, part HAVING n >= ?"
         args += [int(min_n or 2)]
         sql += " ORDER BY (n - COALESCE(ok,0)) DESC, n DESC LIMIT ?"
@@ -1160,40 +1572,81 @@ def tool_call_counts():
         con.close()
 
 
-# ---------------------------------------------------------------- 笔记（E1）
+# ---------------------------------------------------------------- 笔记（E1 / v16 多条）
+def _require_notes_ready():
+    if _NOTES_MIGRATE_ERROR:
+        raise RuntimeError("笔记表未迁移：%s" % _NOTES_MIGRATE_ERROR)
+
+
+def _note_row(r):
+    return dict(r) if r else None
+
+
 def save_note(lesson_id, text, pos_sec=0):
+    """旧接口兼容：按讲次更新最近一条（无则新建），保持「一讲一条」语义。"""
     if not lesson_id:
         return {"error": "没指定讲次"}
+    _require_notes_ready()
+    wid = ws_now()
+    ts = now()
     con = connect()
     try:
-        con.execute(
-            "INSERT INTO notes(lesson_id,text,pos_sec,updated_ts,workspace_id)"
-            " VALUES(?,?,?,?,?) ON CONFLICT(lesson_id) DO UPDATE SET text=?,"
-            "pos_sec=?,updated_ts=?,workspace_id=COALESCE(workspace_id,"
-            "excluded.workspace_id)",
-            (lesson_id, text or "", float(pos_sec or 0), now(), ws_now(),
-             text or "", float(pos_sec or 0), now()))
+        if wid:
+            r = con.execute(
+                "SELECT * FROM notes WHERE lesson_id=?"
+                " AND (workspace_id=? OR workspace_id IS NULL)"
+                " ORDER BY updated_ts DESC, id DESC LIMIT 1",
+                (lesson_id, wid)).fetchone()
+        else:
+            r = con.execute(
+                "SELECT * FROM notes WHERE lesson_id=?"
+                " ORDER BY updated_ts DESC, id DESC LIMIT 1",
+                (lesson_id,)).fetchone()
+        if r:
+            con.execute(
+                "UPDATE notes SET text=?, pos_sec=?, updated_ts=?,"
+                " workspace_id=COALESCE(workspace_id, ?),"
+                " uid=COALESCE(NULLIF(uid,''), ?),"
+                " created_at=COALESCE(created_at, ?) WHERE id=?",
+                (text or "", float(pos_sec or 0), ts, wid,
+                 "legacy-note-%s-%s" % (lesson_id, ts), ts, r["id"]))
+            nid = r["id"]
+        else:
+            cur = con.execute(
+                "INSERT INTO notes(lesson_id,text,pos_sec,created_at,updated_ts,"
+                "workspace_id,uid) VALUES(?,?,?,?,?,?,?)",
+                (lesson_id, text or "", float(pos_sec or 0), ts, ts, wid,
+                 new_uid()))
+            nid = cur.lastrowid
         con.commit()
-        r = con.execute("SELECT * FROM notes WHERE lesson_id=?", (lesson_id,)).fetchone()
-        return dict(r)
+        r = con.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+        return _note_row(r)
     finally:
         con.close()
 
 
 def get_note(lesson_id):
+    """按讲次取最新一条（旧签名兼容）。"""
     if not lesson_id:
         return None
+    _require_notes_ready()
     con = connect()
     try:
-        r = con.execute("SELECT * FROM notes WHERE lesson_id=?", (lesson_id,)).fetchone()
-        return dict(r) if r else None
+        r = con.execute(
+            "SELECT * FROM notes WHERE lesson_id=?"
+            " ORDER BY updated_ts DESC, id DESC LIMIT 1", (lesson_id,)).fetchone()
+        return _note_row(r)
     finally:
         con.close()
 
 
-def note_count():
+def note_count(workspace_id=None):
+    _require_notes_ready()
     con = connect()
     try:
+        if workspace_id:
+            return con.execute("SELECT COUNT(*) c FROM notes WHERE workspace_id=?",
+                               (workspace_id,)).fetchone()["c"]
         return con.execute("SELECT COUNT(*) c FROM notes").fetchone()["c"]
     finally:
         con.close()
@@ -1203,16 +1656,136 @@ def notes_all(limit=300, workspace_id=None):
     """所有讲次笔记，新的在前。
 
     笔记页要「按课看 / 全部看」两种口径，但 store 只认讲次 —— 科目归属由调用方
-    拿 lesson_id 去 proto 里翻。这样以后讲次换课，笔记不用跟着改一遍。
+    拿 lesson_id 去 proto 里翻。workspace_id 非空严格只返回该工作区（不含 NULL 旧行）。
     """
+    _require_notes_ready()
     con = connect()
     try:
         ws_sql = " WHERE workspace_id=?" if workspace_id else ""
         args = ([workspace_id] if workspace_id else []) + [max(1, int(limit or 300))]
         rows = con.execute(
-            "SELECT lesson_id,text,pos_sec,updated_ts FROM notes" + ws_sql +
-            " ORDER BY updated_ts DESC LIMIT ?", tuple(args)).fetchall()
+            "SELECT id,uid,lesson_id,text,pos_sec,created_at,updated_ts,workspace_id"
+            " FROM notes" + ws_sql +
+            " ORDER BY updated_ts DESC, id DESC LIMIT ?", tuple(args)).fetchall()
         return [dict(r) for r in rows]
+    finally:
+        con.close()
+
+
+def create_note(lesson_id, text, pos_sec=0, workspace_id=None):
+    _require_notes_ready()
+    if not lesson_id:
+        return None
+    wid = workspace_id if workspace_id is not None else ws_now()
+    ts = now()
+    con = connect()
+    try:
+        cur = con.execute(
+            "INSERT INTO notes(lesson_id,text,pos_sec,created_at,updated_ts,"
+            "workspace_id,uid) VALUES(?,?,?,?,?,?,?)",
+            (lesson_id, text or "", float(pos_sec or 0), ts, ts, wid, new_uid()))
+        con.commit()
+        r = con.execute("SELECT * FROM notes WHERE id=?", (cur.lastrowid,)).fetchone()
+        return _note_row(r)
+    finally:
+        con.close()
+
+
+def update_note(note_id, text=None, pos_sec=None, workspace_id=None):
+    """按 id 更新；只允许目标行 workspace_id IS NULL 或 == 当前工作区（NULL 行改后认领）。"""
+    _require_notes_ready()
+    try:
+        nid = int(note_id)
+    except (TypeError, ValueError):
+        return None
+    wid = workspace_id if workspace_id is not None else ws_now()
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+        if not r:
+            return None
+        # 只允许 NULL 旧行或当前工作区；wid=None（无当前工作区）时只允许 NULL 旧行
+        if r["workspace_id"] is not None and r["workspace_id"] != wid:
+            return None
+        new_text = r["text"] if text is None else (text or "")
+        new_pos = r["pos_sec"] if pos_sec is None else float(pos_sec or 0)
+        ts = now()
+        claim = wid if r["workspace_id"] is None else r["workspace_id"]
+        uid = r["uid"] or ("legacy-note-%s-%s" % (r["lesson_id"], ts))
+        con.execute(
+            "UPDATE notes SET text=?, pos_sec=?, updated_ts=?, workspace_id=?,"
+            " uid=?, created_at=COALESCE(created_at, ?) WHERE id=?",
+            (new_text, new_pos, ts, claim, uid, r["updated_ts"] or ts, nid))
+        con.commit()
+        r = con.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+        return _note_row(r)
+    finally:
+        con.close()
+
+
+def delete_note(note_id, workspace_id=None):
+    """删一条笔记；只删 workspace_id IS NULL 或 == 当前工作区的行。"""
+    _require_notes_ready()
+    try:
+        nid = int(note_id)
+    except (TypeError, ValueError):
+        return False
+    wid = workspace_id if workspace_id is not None else ws_now()
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+        if not r:
+            return False
+        if r["workspace_id"] is not None and r["workspace_id"] != wid:
+            return False
+        con.execute("DELETE FROM notes WHERE id=?", (nid,))
+        con.commit()
+        return True
+    finally:
+        con.close()
+
+
+def get_note_by_id(note_id):
+    _require_notes_ready()
+    try:
+        nid = int(note_id)
+    except (TypeError, ValueError):
+        return None
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+        return _note_row(r)
+    finally:
+        con.close()
+
+
+def list_notes_by_lesson(lesson_id, workspace_id=None):
+    """按讲次列笔记（严格当前工作区，不含 NULL 旧行），新的在前。"""
+    _require_notes_ready()
+    if not lesson_id:
+        return []
+    if not workspace_id:
+        return []
+    con = connect()
+    try:
+        rows = con.execute(
+            "SELECT * FROM notes WHERE lesson_id=? AND workspace_id=?"
+            " ORDER BY updated_ts DESC, id DESC", (lesson_id, workspace_id)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        con.close()
+
+
+def note_lesson_count(lesson_id, workspace_id=None):
+    _require_notes_ready()
+    con = connect()
+    try:
+        if workspace_id:
+            return con.execute(
+                "SELECT COUNT(*) c FROM notes WHERE lesson_id=? AND workspace_id=?",
+                (lesson_id, workspace_id)).fetchone()["c"]
+        return con.execute(
+            "SELECT COUNT(*) c FROM notes WHERE lesson_id=?", (lesson_id,)).fetchone()["c"]
     finally:
         con.close()
 
@@ -1545,7 +2118,13 @@ def list_shots(subject=None, lesson_id=None, limit=200, q=None, origin=None,
         con.close()
 
 
-def shot_count(subject=None, workspace_id=None):
+def shot_count(subject=None, workspace_id=None, subjects=None):
+    """数截图条数。
+
+    subjects：当前工作区挂的科目集合（None=不按科目筛）。tools.call 的
+    _ws_filter 会把 subject 不在工作区里的行（例如 free）从 shots 列表里滤掉，
+    total 必须用同一口径数，否则界面会出现「4 张」却只列出 3 张。
+    """
     con = connect()
     try:
         w, a = [], []
@@ -1553,6 +2132,14 @@ def shot_count(subject=None, workspace_id=None):
             w.append("subject=?"); a.append(subject)
         if workspace_id:
             w.append("workspace_id=?"); a.append(workspace_id)
+        if subjects is not None:
+            subs = [s for s in subjects if s]
+            if subs:
+                w.append("(subject IS NULL OR subject IN (%s))" % ",".join("?" * len(subs)))
+                a.extend(subs)
+            else:
+                # 0 科工作区：_ws_filter 会把 shots 清空，总数也必须是 0
+                w.append("1=0")
         where = (" WHERE " + " AND ".join(w)) if w else ""
         return con.execute("SELECT COUNT(*) c FROM shots" + where,
                            tuple(a)).fetchone()["c"]
@@ -1821,25 +2408,97 @@ def vote_explain(source, ref, style="standard", up=False, down=False):
 
 
 # ------------------------------------------------------------ 作文留底（D5）
-def save_writing(pid, kind, essay, local, model_json, model, score):
+def save_writing(pid, kind, essay, local, model_json, model, score,
+                 workspace_id=None, ts=None):
     """存一篇作文。原文一字不改；本机部分和模型部分分开存。
 
     model 为 None 表示这一版没有模型参与（模型没接 / 模型作废），
     此时 score 一律存 NULL —— 没有总分就是没有，不写 0 冒充。
+    workspace_id：不传取有效当前工作区（ws_now()）。
     """
     con = connect()
     try:
         cur = con.execute(
             "INSERT INTO writings(ts,pid,kind,essay,local_json,model_json,"
-            "model,score,uid) VALUES(?,?,?,?,?,?,?,?,?)",
-            (now(), pid, kind, essay,
+            "model,score,uid,workspace_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (ts or now(), pid, kind, essay,
              json.dumps(local, ensure_ascii=False),
              json.dumps(model_json, ensure_ascii=False) if model_json else None,
              model or "local",
-             None if score is None else float(score), _uid())
+             None if score is None else float(score), _uid(),
+             workspace_id if workspace_id is not None else ws_now())
         )
         con.commit()
         return cur.lastrowid
+    finally:
+        con.close()
+
+
+def _writing_row(r):
+    if not r:
+        return None
+    d = dict(r)
+    for k in ("local_json", "model_json"):
+        try:
+            d[k] = json.loads(d.get(k) or "null")
+        except (ValueError, TypeError):
+            d[k] = None
+    return d
+
+
+def get_writing(wid):
+    """按 id 取一篇作文（不做工作区过滤；调用方按 NULL 归属规则判断）。"""
+    try:
+        i = int(wid)
+    except (TypeError, ValueError):
+        return None
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM writings WHERE id=?", (i,)).fetchone()
+        return _writing_row(r)
+    finally:
+        con.close()
+
+
+def update_writing(wid, essay=None, workspace_id=None, pid=None, kind=None,
+                   clear_grade=False):
+    """改一篇草稿：目标行 workspace_id IS NULL 或 == 当前工作区（NULL 行改后认领）。
+
+    正文变了才清旧判分（clear_grade=True）；仅改 pid/kind 且正文相同不动分数。
+    返回 (row|None, cleared_bool)。
+    """
+    try:
+        i = int(wid)
+    except (TypeError, ValueError):
+        return None, False
+    wid_ws = workspace_id if workspace_id is not None else ws_now()
+    con = connect()
+    try:
+        r = con.execute("SELECT * FROM writings WHERE id=?", (i,)).fetchone()
+        if not r:
+            return None, False
+        if wid_ws is not None and r["workspace_id"] is not None and r["workspace_id"] != wid_ws:
+            return None, False
+        old_essay = r["essay"] or ""
+        new_essay = old_essay if essay is None else (essay or "")
+        changed = new_essay != old_essay
+        new_pid = r["pid"] if pid is None else pid
+        new_kind = r["kind"] if kind is None else kind
+        claim = wid_ws if r["workspace_id"] is None else r["workspace_id"]
+        cleared = False
+        if changed and clear_grade:
+            con.execute(
+                "UPDATE writings SET essay=?, pid=?, kind=?, local_json='{}',"
+                " model_json=NULL, model='local', score=NULL, workspace_id=? WHERE id=?",
+                (new_essay, new_pid, new_kind, claim, i))
+            cleared = True
+        else:
+            con.execute(
+                "UPDATE writings SET essay=?, pid=?, kind=?, workspace_id=? WHERE id=?",
+                (new_essay, new_pid, new_kind, claim, i))
+        con.commit()
+        r = con.execute("SELECT * FROM writings WHERE id=?", (i,)).fetchone()
+        return _writing_row(r), cleared
     finally:
         con.close()
 
@@ -1866,18 +2525,67 @@ def list_writings(pid=None, limit=20):
         con.close()
 
 
-def writing_stats():
+def list_writings_page(pid=None, type_=None, scored=None, limit=20, offset=0,
+                       workspace_id=None, include_legacy=False, type_of=None):
+    """作文存档分页（v16 N13）。workspace_id 非空默认严格只取该工作区；
+    include_legacy=True 时并上 workspace_id IS NULL 的旧行。type 过滤用 type_of(kind)。"""
+    con = connect()
+    try:
+        sql = "SELECT * FROM writings"
+        conds, args = [], []
+        if pid:
+            conds.append("pid=?")
+            args.append(pid)
+        if workspace_id:
+            if include_legacy:
+                conds.append("(workspace_id=? OR workspace_id IS NULL)")
+            else:
+                conds.append("workspace_id=?")
+            args.append(workspace_id)
+        if conds:
+            sql += " WHERE " + " AND ".join(conds)
+        sql += " ORDER BY id DESC"
+        rows = [_writing_row(r) for r in con.execute(sql, args).fetchall()]
+    finally:
+        con.close()
+    if scored is not None:
+        rows = [r for r in rows if (r.get("score") is not None) == bool(scored)]
+    if type_ and type_of:
+        rows = [r for r in rows if type_of(r.get("kind")) == type_]
+    total = len(rows)
+    off = max(0, int(offset or 0))
+    lim = max(1, min(int(limit or 20), 100))
+    page = rows[off:off + lim]
+    scored_rows = [r for r in rows if r.get("score") is not None]
+    scores = [float(r["score"]) for r in scored_rows]
+    by_type = {}
+    for r in rows:
+        t = type_of(r.get("kind")) if type_of else (r.get("kind") or "其他")
+        by_type[t] = by_type.get(t, 0) + 1
+    stats = {"total": total, "scored": len(scored_rows),
+             "unscored": total - len(scored_rows),
+             "avg_score": (round(sum(scores) / len(scores), 1) if scores else None),
+             "best": (max(scores) if scores else None),
+             "by_type": by_type}
+    return {"items": page, "total": total, "has_more": (off + len(page)) < total,
+            "stats": stats}
+
+
+def writing_stats(workspace_id=None):
     """作文的家底：写过几篇、几篇有模型分、几分是本机算出来的。
 
     跟讲题同一个脾气 —— 没判过的篇数不算「0 分」，而是「没判」。
     """
     con = connect()
     try:
+        ws_sql = " WHERE workspace_id=?" if workspace_id else ""
+        ws_args = (workspace_id,) if workspace_id else ()
         t = con.execute("SELECT COUNT(*) c, AVG(score) a,"
                         " SUM(CASE WHEN score IS NULL THEN 1 ELSE 0 END) n"
-                        " FROM writings").fetchone()
+                        " FROM writings" + ws_sql, ws_args).fetchone()
         m = con.execute("SELECT COUNT(*) c FROM writings WHERE model IS NOT NULL"
-                        " AND model != ?", ("local",)).fetchone()["c"]
+                        " AND model != ?" + (" AND workspace_id=?" if workspace_id else ""),
+                        ("local",) + ws_args).fetchone()["c"]
         total = int(t["c"] or 0)
         unscored = int(t["n"] or 0)
         return {"total": total,
@@ -1981,93 +2689,204 @@ def today_word_events():
 
 
 # ---------------------------------------------------------------- 错因打标（D5）
-def add_error_tag(qno=None, part=None, tag=None, word=None, uid=None, ts=None):
+def add_error_tag(qno=None, part=None, tag=None, word=None, uid=None, ts=None,
+                  workspace_id=None):
     if not tag:
         return {"error": "没选错因"}
     uid = uid or new_uid()
     con = connect()
     try:
         con.execute(
-            "INSERT INTO error_tags(ts,qno,part,tag,word,uid) VALUES(?,?,?,?,?,?)",
-            (ts or now(), qno, part, tag, word, uid))
+            "INSERT INTO error_tags(ts,qno,part,tag,word,uid,workspace_id)"
+            " VALUES(?,?,?,?,?,?,?)",
+            (ts or now(), qno, part, tag, word, uid,
+             workspace_id if workspace_id is not None else ws_now()))
         con.commit()
         return {"ok": True, "tag": tag, "qno": qno, "part": part, "uid": uid}
     finally:
         con.close()
 
 
-def tag_stats():
+def tag_stats(workspace_id=None):
     con = connect()
     try:
-        rows = [dict(r) for r in con.execute(
-            "SELECT tag, COUNT(*) c FROM error_tags GROUP BY tag ORDER BY c DESC").fetchall()]
+        if workspace_id:
+            rows = [dict(r) for r in con.execute(
+                "SELECT tag, COUNT(*) c FROM error_tags"
+                " WHERE workspace_id IS NULL OR workspace_id=?"
+                " GROUP BY tag ORDER BY c DESC", (workspace_id,)).fetchall()]
+        else:
+            rows = [dict(r) for r in con.execute(
+                "SELECT tag, COUNT(*) c FROM error_tags GROUP BY tag ORDER BY c DESC"
+            ).fetchall()]
         total = sum(r["c"] for r in rows)
         return {"tags": rows, "total": total}
     finally:
         con.close()
 
 
-def tagged_qnos():
+def tagged_qnos(workspace_id=None):
     con = connect()
     try:
-        return {r["qno"]: r["tag"] for r in con.execute(
-            "SELECT qno, tag FROM error_tags WHERE qno IS NOT NULL"
-            " GROUP BY qno").fetchall()}
+        if workspace_id:
+            rows = con.execute(
+                "SELECT qno, tag FROM error_tags"
+                " WHERE qno IS NOT NULL AND (workspace_id IS NULL OR workspace_id=?)"
+                " ORDER BY ts, id", (workspace_id,)).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT qno, tag FROM error_tags WHERE qno IS NOT NULL"
+                " ORDER BY ts, id").fetchall()
+        return {r["qno"]: r["tag"] for r in rows}
     finally:
         con.close()
 
 
 # ---------------------------------------------------------------- 整卷（D4）
 def save_exam_session(paper_id, judgeable, answered, right, raw, max_raw,
-                      scored, seconds, detail, uid=None, ts=None):
+                      scored, seconds, detail, uid=None, ts=None,
+                      workspace_id=None):
     """一次交卷 = 一行。返回这行的 id（界面"最近交卷"要用）。"""
     con = connect()
     try:
         cur = con.execute(
             "INSERT INTO exam_sessions(ts,paper_id,judgeable,answered,right,raw,"
-            "max_raw,scored,seconds,detail,uid) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "max_raw,scored,seconds,detail,uid,workspace_id)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             (ts or now(), paper_id, int(judgeable), int(answered), int(right),
              float(raw), float(max_raw),
              None if scored is None else float(scored), float(seconds or 0),
-             json.dumps(detail, ensure_ascii=False), uid or new_uid()))
+             json.dumps(detail, ensure_ascii=False), uid or new_uid(),
+             workspace_id if workspace_id is not None else ws_now()))
         con.commit()
         return cur.lastrowid
     finally:
         con.close()
 
 
-def exam_sessions(paper_id=None, limit=10):
+def _exam_session_row(r):
+    if not r:
+        return None
+    d = dict(r)
+    try:
+        d["detail"] = json.loads(d.get("detail") or "[]")
+    except Exception:
+        d["detail"] = []
+    return d
+
+
+def get_exam_session(session_id):
+    """按 id 取一次交卷记录（单条读取：旧 workspace_id IS NULL 的行也能读到）。"""
+    try:
+        sid = int(session_id)
+    except (TypeError, ValueError):
+        return None
     con = connect()
     try:
-        if paper_id:
-            rows = con.execute(
-                "SELECT * FROM exam_sessions WHERE paper_id=?"
-                " ORDER BY id DESC LIMIT ?", (paper_id, int(limit))).fetchall()
-        else:
-            rows = con.execute(
-                "SELECT * FROM exam_sessions ORDER BY id DESC LIMIT ?",
-                (int(limit),)).fetchall()
-        out = []
-        for r in rows:
-            d = dict(r)
-            try:
-                d["detail"] = json.loads(d["detail"] or "[]")
-            except Exception:
-                d["detail"] = []
-            out.append(d)
-        return out
+        r = con.execute("SELECT * FROM exam_sessions WHERE id=?", (sid,)).fetchone()
+        return _exam_session_row(r)
     finally:
         con.close()
 
 
-def exam_best(paper_id):
+def exam_events(paper_id, workspace_id=None, until_ts=None):
+    """该卷的 exam_answer 事件（按时间正序），N2 回查旧会话 chosen 用。"""
+    con = connect()
+    try:
+        sql = ("SELECT id, ts, qno, ok, payload, workspace_id FROM events"
+               " WHERE kind='exam_answer' AND part=? AND qno IS NOT NULL")
+        args = [paper_id]
+        if workspace_id:
+            sql += " AND workspace_id=?"
+            args.append(workspace_id)
+        if until_ts:
+            sql += " AND ts<=?"
+            args.append(until_ts)
+        sql += " ORDER BY ts ASC, id ASC"
+        return [dict(r) for r in con.execute(sql, args).fetchall()]
+    finally:
+        con.close()
+
+
+def _chosen_of_payload(payload):
+    s = str(payload or "")
+    if s.startswith("chosen="):
+        return s[7:]
+    if "chosen=" in s:
+        return s.split("chosen=", 1)[1]
+    return s or None
+
+
+def exam_chosen_map(paper_id, workspace_id=None, until_ts=None):
+    """{题号: 最新 chosen}，来自 events(kind='exam_answer')。"""
+    out = {}
+    for e in exam_events(paper_id, workspace_id=workspace_id, until_ts=until_ts):
+        c = _chosen_of_payload(e.get("payload"))
+        if c is not None:
+            out[int(e["qno"])] = c
+    return out
+
+
+def exam_sessions(paper_id=None, limit=10, workspace_id=None):
+    con = connect()
+    try:
+        conds, args = [], []
+        if paper_id:
+            conds.append("paper_id=?")
+            args.append(paper_id)
+        if workspace_id:
+            conds.append("workspace_id=?")
+            args.append(workspace_id)
+        sql = "SELECT * FROM exam_sessions"
+        if conds:
+            sql += " WHERE " + " AND ".join(conds)
+        sql += " ORDER BY id DESC LIMIT ?"
+        args.append(int(limit))
+        rows = con.execute(sql, args).fetchall()
+        return [_exam_session_row(r) for r in rows]
+    finally:
+        con.close()
+
+
+def exam_best(paper_id, workspace_id=None):
     """这套卷历史上最高的一次得分（没交过卷就是 None，不填 0）。"""
     con = connect()
     try:
-        r = con.execute(
-            "SELECT MAX(scored) m, COUNT(*) n FROM exam_sessions"
-            " WHERE paper_id=? AND scored IS NOT NULL", (paper_id,)).fetchone()
+        if workspace_id:
+            r = con.execute(
+                "SELECT MAX(scored) m, COUNT(*) n FROM exam_sessions"
+                " WHERE paper_id=? AND scored IS NOT NULL AND workspace_id=?",
+                (paper_id, workspace_id)).fetchone()
+        else:
+            r = con.execute(
+                "SELECT MAX(scored) m, COUNT(*) n FROM exam_sessions"
+                " WHERE paper_id=? AND scored IS NOT NULL", (paper_id,)).fetchone()
         return {"best": r["m"], "sessions": r["n"] or 0}
+    finally:
+        con.close()
+
+
+def exam_session_summary(paper_id, workspace_id=None, include_legacy=False):
+    """一套卷的交卷聚合（C10）：attempts / best / last_session。"""
+    con = connect()
+    try:
+        if workspace_id:
+            if include_legacy:
+                where = "WHERE paper_id=? AND (workspace_id=? OR workspace_id IS NULL)"
+            else:
+                where = "WHERE paper_id=? AND workspace_id=?"
+            args = (paper_id, workspace_id)
+        else:
+            where = "WHERE paper_id=?"
+            args = (paper_id,)
+        agg = con.execute(
+            "SELECT COUNT(*) attempts, MAX(scored) best FROM exam_sessions " + where,
+            args).fetchone()
+        last = con.execute(
+            "SELECT id, ts, scored, answered, seconds FROM exam_sessions " + where
+            + " ORDER BY id DESC LIMIT 1", args).fetchone()
+        return {"attempts": int(agg["attempts"] or 0), "best": agg["best"],
+                "last_session": (dict(last) if last else None)}
     finally:
         con.close()
 
@@ -2150,7 +2969,7 @@ def session_list(limit=60, include_archived=False, workspace_id=None):
             qargs.append(workspace_id)
         qargs.append(int(limit))
         rows = con.execute(cols + " FROM sessions s " + where +
-                           " ORDER BY s.updated_at DESC, s.id DESC LIMIT ?",
+                           " ORDER BY s.updated_at DESC, s.rowid DESC LIMIT ?",
                            tuple(qargs)).fetchall()
         out = []
         for r in rows:
@@ -2433,18 +3252,24 @@ def merge_bundle(bundle):
                     _silent.log_squash(__name__, _e)
             added[t], updated[t] = a, u
 
-        # ---- lesson_progress：新的赢，且谁标了 done 就别弄丢
+        # ---- lesson_progress：按 (workspace_id, lesson_id) 逐条比 updated_ts，
+        # 新的赢，谁标了 done 就别弄丢；旧同步包没带 workspace_id 的落到当前活跃工作区。
         a = u = 0
+        active_ws, fallback_ws = _active_workspace_ids(con)
+        active_set = set(active_ws)
         for r in (tables.get("lesson_progress") or []):
             if not (r or {}).get("lesson_id"):
                 continue
-            mine = con.execute("SELECT * FROM lesson_progress WHERE lesson_id=?",
-                               (r["lesson_id"],)).fetchone()
+            raw_wid = str(r.get("workspace_id") or "").strip()
+            wid = raw_wid if raw_wid in active_set else (fallback_ws or raw_wid or "")
+            mine = con.execute(
+                "SELECT * FROM lesson_progress WHERE workspace_id=? AND lesson_id=?",
+                (wid, r["lesson_id"])).fetchone()
             if not mine:
                 con.execute(
-                    "INSERT INTO lesson_progress(lesson_id,subject,status,pos_sec,updated_ts)"
-                    " VALUES(?,?,?,?,?)",
-                    (r["lesson_id"], r.get("subject"), r.get("status") or "doing",
+                    "INSERT INTO lesson_progress(workspace_id,lesson_id,subject,status,"
+                    "pos_sec,updated_ts) VALUES(?,?,?,?,?,?)",
+                    (wid, r["lesson_id"], r.get("subject"), r.get("status") or "doing",
                      float(r.get("pos_sec") or 0), r.get("updated_ts") or now()))
                 a += 1
                 continue
@@ -2456,10 +3281,10 @@ def merge_bundle(bundle):
                     status = "done"          # 一边做完就算做完，不倒退
                 con.execute(
                     "UPDATE lesson_progress SET status=?, pos_sec=?, updated_ts=?"
-                    " WHERE lesson_id=?",
+                    " WHERE workspace_id=? AND lesson_id=?",
                     (status, max(float(r.get("pos_sec") or 0),
                                  float(mine["pos_sec"] or 0)),
-                     theirs_ts, r["lesson_id"]))
+                     theirs_ts, wid, r["lesson_id"]))
                 u += 1
         added["lesson_progress"], updated["lesson_progress"] = a, u
 
@@ -2498,44 +3323,61 @@ def merge_bundle(bundle):
                 u += 1
         added["word_mem"], updated["word_mem"] = a, u
 
-        # ---- notes：两边都有且内容不同 = 冲突，把对方版本留进 alt_* 给用户看
+        # ---- notes（v2）：按 uid 合并；对方有 uid 本机无 → INSERT；
+        # 同 uid 按 updated_ts 新者赢，旧者进 alt_text/alt_ts；旧包无 uid 先按
+        # 'legacy-note-' || lesson_id 补 uid 再合并（避免重复）。
         a = u = 0
         for r in (tables.get("notes") or []):
-            lid = (r or {}).get("lesson_id")
+            if not isinstance(r, dict):
+                continue
+            lid = r.get("lesson_id")
             if not lid:
                 continue
-            mine = con.execute("SELECT * FROM notes WHERE lesson_id=?", (lid,)).fetchone()
+            uid = str(r.get("uid") or "").strip() or ("legacy-note-%s" % lid)
             tt = r.get("text") or ""
+            mine = con.execute("SELECT * FROM notes WHERE uid=?", (uid,)).fetchone()
             if not mine:
-                con.execute(
-                    "INSERT INTO notes(lesson_id,text,pos_sec,updated_ts)"
-                    " VALUES(?,?,?,?)",
-                    (lid, tt, float(r.get("pos_sec") or 0),
-                     r.get("updated_ts") or now()))
-                a += 1
-                continue
+                # 极老包/旧索引里可能只有 lesson_id 没有 uid：查 legacy-note-<lid>
+                if not r.get("uid"):
+                    mine = con.execute(
+                        "SELECT * FROM notes WHERE uid=?",
+                        ("legacy-note-%s" % lid,)).fetchone()
+                if not mine:
+                    con.execute(
+                        "INSERT INTO notes(lesson_id,text,pos_sec,created_at,"
+                        "updated_ts,alt_text,alt_ts,workspace_id,uid)"
+                        " VALUES(?,?,?,?,?,?,?,?,?)",
+                        (lid, tt, float(r.get("pos_sec") or 0),
+                         r.get("created_at") or r.get("updated_ts") or now(),
+                         r.get("updated_ts") or now(),
+                         r.get("alt_text"), r.get("alt_ts"),
+                         r.get("workspace_id"), uid))
+                    a += 1
+                    continue
             mt = mine["text"] or ""
             if tt == mt:
                 continue
             theirs_ts, mine_ts = r.get("updated_ts") or "", mine["updated_ts"] or ""
             if not mt:                       # 本机是空的，直接用它的
-                con.execute("UPDATE notes SET text=?, updated_ts=? WHERE lesson_id=?",
-                            (tt, max(theirs_ts, mine_ts), lid))
+                con.execute(
+                    "UPDATE notes SET text=?, updated_ts=?, workspace_id=COALESCE(workspace_id, ?)"
+                    " WHERE id=?",
+                    (tt, max(theirs_ts, mine_ts), r.get("workspace_id"), mine["id"]))
                 u += 1
             elif theirs_ts > mine_ts:        # 对方更晚改 → 它的赢，旧的存进 alt
                 con.execute(
                     "UPDATE notes SET alt_text=?, alt_ts=?, text=?, updated_ts=?"
-                    " WHERE lesson_id=?",
-                    (mt, mine_ts, tt, theirs_ts, lid))
+                    " WHERE id=?",
+                    (mt, mine_ts, tt, theirs_ts, mine["id"]))
                 u += 1
-                conflicts.append({"lesson_id": lid, "kept": theirs_ts,
-                                  "kept_as_alt": mine_ts})
+                conflicts.append({"uid": uid, "lesson_id": lid,
+                                  "kept": theirs_ts, "kept_as_alt": mine_ts})
             else:                            # 本机更晚 → 本机赢，对方的存进 alt
                 con.execute(
-                    "UPDATE notes SET alt_text=?, alt_ts=? WHERE lesson_id=?",
-                    (tt, theirs_ts, lid))
-                conflicts.append({"lesson_id": lid, "kept": mine_ts,
-                                  "kept_as_alt": theirs_ts})
+                    "UPDATE notes SET alt_text=?, alt_ts=? WHERE id=?",
+                    (tt, theirs_ts, mine["id"]))
+                conflicts.append({"uid": uid, "lesson_id": lid,
+                                  "kept": mine_ts, "kept_as_alt": theirs_ts})
         added["notes"], updated["notes"] = a, u
 
         con.commit()

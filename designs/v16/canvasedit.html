@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 画布 · 编辑</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* canvasedit · 有壳：整块编辑板 1160×804 = 头 58 + 工具条 42 + 主体 670（左 200 / 舞台 758 / 检查器 198）+ 底条 30 */
+
+    .ce-board {
+      width: 1160px; height: 804px; flex: none;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       第一行 58：返回 + 面包屑 / 标题 / 保存态 / 节点数 / 挂 1 讲 | 撤销 重做 导入 截图 素材 全屏
+       ============================================================ */
+    .ce-head {
+      height: 58px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .ce-back { height: 34px; flex: none; padding: 0 11px 0 8px; gap: 5px; font-size: 13px; }
+    .ce-back .ico { width: 14px; height: 14px; color: var(--accent); }
+    .ce-vr { width: 1px; height: 28px; flex: none; background: var(--line-2); margin: 0 1px; }
+
+    .ce-tb-l { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; }
+    .ce-tb-l .crumb { height: 14px; line-height: 14px; }
+    .ce-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; height: 26px; }
+    .ce-title {
+      flex: 0 1 auto; min-width: 0;
+      font-size: 19px; line-height: 26px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ce-chip {
+      height: 22px; padding: 0 7px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ce-chip-save {
+      background: var(--c-green-1); box-shadow: inset 0 0 0 1px var(--c-line);
+      color: var(--c-green-d); font-family: var(--sans);
+    }
+    .ce-chip-save i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+    .ce-chip-les {
+      background: var(--c-violet-1); box-shadow: inset 0 0 0 1px var(--c-line);
+      color: var(--c-violet-d);
+    }
+
+    .ce-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+    .ce-ibtn {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      color: var(--ink-2);
+    }
+    .ce-ibtn:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-btn-sm); }
+    .ce-ibtn .ico { width: 15px; height: 15px; }
+    .ce-tbtn {
+      height: 32px; padding: 0 9px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-size: 13px; line-height: 1; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .ce-tbtn .ico { width: 14px; height: 14px; color: var(--ink-3); }
+    .ce-tbtn:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-btn-sm); }
+    .ce-tbtn:hover .ico { color: var(--accent); }
+
+    /* ============================================================
+       第二行 42：版面（导图 / 纵向 / 放射）+ 整理 | 子节点 / 同级 / 删除 | 导出 6 格式
+       ============================================================ */
+    .ce-tools {
+      height: 42px; flex: none;
+      display: flex; align-items: center; gap: 7px;
+      padding: 0 12px;
+      background: var(--surface-3);
+      border-bottom: 1px solid var(--line);
+    }
+    .ce-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ce-seg {
+      height: 32px; flex: none; padding: 3px;
+      display: inline-flex; align-items: center; gap: 2px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .ce-seg-a {
+      height: 26px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      font-size: 13px; line-height: 1; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .ce-seg-a:hover { background: var(--hover); color: var(--ink); }
+    .ce-seg-a.on {
+      background: var(--line-ink); color: var(--accent-ink); font-weight: 800;
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .ce-seg-a.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .ce-tools-vr { width: 1px; height: 22px; flex: none; background: var(--line-2); margin: 0 3px; }
+    .ce-tools .ce-tbtn { height: 32px; background: var(--surface-2); }
+    .ce-tbtn-del { color: var(--danger-text); }
+    .ce-tbtn-del .ico { color: var(--danger-text); }
+    .ce-tbtn-del:hover { color: var(--danger-text); box-shadow: inset 0 0 0 1.5px var(--danger-text), var(--sh-btn-sm); }
+    .ce-tbtn-del:hover .ico { color: var(--danger-text); }
+
+    .ce-exp {
+      margin-left: auto; height: 32px; flex: none;
+      display: inline-flex; align-items: center; gap: 1px;
+      padding: 0 3px 0 9px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .ce-exp-k {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-right: 4px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ce-exp-k .ico { width: 13px; height: 13px; }
+    .ce-fmt {
+      height: 26px; padding: 0 7px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 1; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .ce-fmt:hover { background: var(--line-ink); color: var(--accent-ink); }
+
+    /* ============================================================
+       主体 670：左 200 / 舞台 758 / 检查器 198
+       ============================================================ */
+    .ce-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px minmax(0, 1fr) 198px; }
+
+    /* ---------- 左栏：我的画布 / 大纲 / 挂 1 讲 ---------- */
+    .ce-left {
+      min-width: 0; display: flex; flex-direction: column;
+      padding: 12px 10px 10px;
+      background: var(--bg-side);
+      border-right: 1px solid var(--line);
+    }
+    .ce-sec-h { height: 22px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+    .ce-sec-t {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ce-sec-n {
+      height: 18px; padding: 0 5px;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ce-mines { margin-top: 5px; flex: none; display: flex; flex-direction: column; gap: 6px; }
+    .ce-mine {
+      height: 42px; padding: 0 8px;
+      display: flex; align-items: center; gap: 7px;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .ce-mine:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-btn-sm); }
+    .ce-mine-ic {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 7px 7px 2px 7px;
+      background: var(--c-violet-1);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      color: var(--c-violet-d);
+    }
+    .ce-mine-ic .ico { width: 13px; height: 13px; }
+    .ce-mine-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ce-mine-t { font-size: 13px; line-height: 17px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ce-mine-n { font-family: var(--mono); font-size: 12px; line-height: 14px; font-weight: 700; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ce-mine.on {
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+    }
+    .ce-mine.on .ce-mine-ic { background: var(--line-ink); color: var(--accent-ink); box-shadow: none; }
+    .ce-mine.on .ce-mine-t { font-weight: 800; }
+
+    .ce-hr { height: 1px; flex: none; margin: 11px 4px 7px; background: var(--line); }
+
+    .ce-outline { margin-top: 4px; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ce-oi {
+      height: 25px; flex: none; padding: 0 7px;
+      display: flex; align-items: center; gap: 5px;
+      border-radius: 7px;
+      font-size: 13px; line-height: 1; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap; min-width: 0;
+    }
+    .ce-oi:hover { background: var(--hover); color: var(--ink); }
+    .ce-oi .ico { width: 12px; height: 12px; color: var(--ink-3); flex: none; }
+    .ce-oi-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ce-oi-1 { padding-left: 12px; font-weight: 800; color: var(--ink); }
+    .ce-oi-2 { padding-left: 24px; }
+    .ce-oi-2 .ico { width: 12px; height: 12px; }
+    .ce-od { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .ce-od-root { width: 9px; height: 9px; border-radius: 3px; background: var(--line-ink); box-shadow: 1.5px 1.5px 0 var(--accent); }
+    .ce-od-b { background: var(--c-blue-d); }
+    .ce-od-v { background: var(--c-violet-d); }
+    .ce-od-y { background: var(--c-yellow-d); }
+    .ce-oi.on {
+      background: var(--surface-2); color: var(--ink); font-weight: 800;
+      box-shadow: inset 0 0 0 1.5px var(--line-ink), 1.5px 1.5px 0 var(--accent);
+    }
+    .ce-oi.on .ico { color: var(--c-violet-d); }
+
+    .ce-pin {
+      margin-top: auto; flex: none;
+      display: flex; flex-direction: column; gap: 1px;
+      padding: 8px 10px 8px;
+      border-radius: 12px 12px 4px 12px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+      color: var(--c-blue-d);
+    }
+    .ce-pin:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink), 2px 2px 0 var(--line-ink); }
+    .ce-pin-k {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap;
+    }
+    .ce-pin-k > span { display: inline-flex; align-items: center; gap: 4px; }
+    .ce-pin-k .ico { width: 12px; height: 12px; }
+    .ce-pin-t { font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .ce-pin-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 舞台：网格底 + 光斑 + 导图 ---------- */
+    .ce-stage {
+      position: relative; min-width: 0; overflow: hidden;
+      background:
+        radial-gradient(420px 320px at 8% 6%, color-mix(in srgb, var(--c-blue-1) 92%, transparent) 0%, transparent 72%),
+        radial-gradient(440px 340px at 96% 92%, color-mix(in srgb, var(--c-violet-1) 95%, transparent) 0%, transparent 72%),
+        linear-gradient(180deg, var(--c-halo-1), var(--surface));
+    }
+    .ce-stage::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: -1px -1px;
+    }
+
+    .ce-wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+    .ce-wires path {
+      fill: none; stroke: color-mix(in srgb, var(--ink) 42%, transparent);
+      stroke-width: 1.75; stroke-linecap: round;
+    }
+    .ce-wires .is-sel { stroke: var(--accent); stroke-width: 2.25; }
+
+    /* 节点通用：白卡 + 2px 墨线 + 2px 硬影 */
+    .ce-node {
+      position: absolute; z-index: 2;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 9px;
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      border-radius: 11px 11px 3px 11px;
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .ce-node.ce-col { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; padding: 5px 9px; }
+
+    .ce-root {
+      left: 56px; top: 337px; width: 96px; height: 44px; z-index: 3;
+      justify-content: center; padding: 0;
+      background: var(--line-ink); color: var(--accent-ink);
+      border-color: var(--line-ink);
+      border-radius: 13px 13px 4px 13px;
+      box-shadow: 3px 3px 0 var(--accent);
+      font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: .01em;
+      white-space: nowrap;
+    }
+    .ce-branch {
+      left: 196px; width: 128px; height: 36px;
+      padding: 0 6px 0 10px; justify-content: space-between; gap: 5px;
+      border-radius: 10px 10px 3px 10px;
+      font-size: 14px; line-height: 18px; font-weight: 800; white-space: nowrap;
+    }
+    .ce-branch b { font-weight: 800; }
+    .ce-branch i {
+      font-style: normal; height: 18px; min-width: 18px; padding: 0 4px; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 5px; background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ce-br-a { top: 113px; background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2)); color: var(--c-blue-d); }
+    .ce-br-b { top: 341px; background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2)); color: var(--c-violet-d); }
+    .ce-br-c { top: 513px; background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); color: var(--c-yellow-d); }
+    .ce-br-a i, .ce-br-b i, .ce-br-c i { color: inherit; }
+
+    .ce-tag {
+      height: 18px; padding: 0 5px; flex: none;
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 5px;
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .01em; white-space: nowrap;
+    }
+    .ce-tag .ico { width: 11px; height: 11px; }
+    .t-text { background: var(--c-blue-1); color: var(--c-blue-d); }
+    .t-table { background: var(--c-green-1); color: var(--c-green-d); }
+    .t-img { background: var(--c-slate-1); color: var(--c-slate-d); }
+    .t-formula { background: var(--surface); color: var(--c-violet-d); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .t-code { background: var(--accent-soft); color: var(--ink); }
+    .t-note { background: var(--surface); color: var(--c-yellow-d); }
+    .t-todo { background: var(--c-pink-1); color: var(--c-pink-d); }
+
+    .ce-txt { font-size: 13px; line-height: 17px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ce-nrow { width: 100%; height: 18px; flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .ce-mono-dim {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .01em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 文字 */
+    .ce-n-a1 { left: 350px; top: 14px; width: 252px; height: 40px; }
+
+    /* 表格 */
+    .ce-n-a2 { left: 350px; top: 62px; width: 252px; height: 96px; }
+    .ce-tbl {
+      width: 100%; flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1fr 54px 60px; grid-auto-rows: 1fr;
+      font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .ce-tbl > div {
+      display: flex; align-items: center; padding: 0 4px;
+      border-bottom: 1px solid var(--line); white-space: nowrap;
+    }
+    .ce-tbl > div:nth-last-child(-n+3) { border-bottom: 0; }
+    .ce-tbl > .th { color: var(--ink-3); background: var(--surface-3); }
+    .ce-tbl > .th:nth-child(1) { border-radius: 5px 0 0 5px; }
+    .ce-tbl > .th:nth-child(3) { border-radius: 0 5px 5px 0; }
+
+    /* 图片 */
+    .ce-n-img {
+      left: 350px; top: 166px; width: 252px; height: 82px;
+      padding: 0; align-items: stretch;
+      background: linear-gradient(160deg, var(--c-halo-1), var(--c-blue-1));
+    }
+    .ce-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ce-tag-float { position: absolute; left: 6px; top: 6px; z-index: 2; box-shadow: inset 0 0 0 1px var(--c-line); }
+
+    /* 公式（选中） */
+    .ce-n-formula {
+      left: 350px; top: 258px; width: 296px; height: 68px; z-index: 4;
+      flex-direction: column; align-items: stretch; justify-content: center; gap: 1px;
+      padding: 5px 10px 6px;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      box-shadow: 4px 4px 0 var(--accent);
+    }
+    .ce-sub { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-violet-d); white-space: nowrap; }
+    .ce-fx { font-size: 14px; line-height: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; letter-spacing: .01em; }
+    .ce-fx-l2 { display: flex; align-items: baseline; gap: 2px; }
+    .ce-fx-u { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-violet-d); }
+
+    /* 代码（深蓝帧） */
+    .ce-n-code {
+      left: 350px; top: 334px; width: 296px; height: 76px;
+      flex-direction: column; align-items: stretch; justify-content: center; gap: 2px;
+      padding: 5px 10px 6px;
+      background: linear-gradient(160deg, var(--p-1), var(--p-2));
+      border-color: var(--p-3);
+      color: var(--p-ink);
+    }
+    .ce-n-code .ce-mono-dim { color: var(--p-ink-2); }
+    .ce-code {
+      font-family: var(--mono); font-size: 12px; line-height: 19px; font-weight: 700;
+      letter-spacing: .01em; color: var(--p-ink); white-space: nowrap;
+    }
+
+    /* 提示 */
+    .ce-n-note {
+      left: 350px; top: 418px; width: 212px; height: 42px; gap: 5px;
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+    }
+    .ce-note-ic { width: 14px; height: 14px; flex: none; color: var(--c-yellow-d); }
+    .ce-n-note .ce-txt { color: var(--ink); font-weight: 800; }
+
+    /* 待办 */
+    .ce-n-todo { left: 350px; top: 474px; width: 252px; height: 62px; }
+    .ce-td { display: flex; align-items: center; gap: 6px; height: 15px; font-size: 13px; line-height: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .ce-td svg { width: 13px; height: 13px; flex: none; }
+    .ce-td.done { color: var(--ink-2); }
+    .ce-td.done svg { color: var(--c-green-d); }
+
+    /* 文字节点 2 */
+    .ce-n-c2 { left: 350px; top: 544px; width: 252px; height: 44px; }
+
+    /* 缩放条 */
+    .ce-zoom {
+      position: absolute; z-index: 6; left: 12px; bottom: 12px;
+      height: 32px; display: inline-flex; align-items: center; gap: 1px;
+      padding: 0 3px;
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .ce-zbtn { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: var(--ink-2); }
+    .ce-zbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .ce-zbtn .ico { width: 13px; height: 13px; }
+    .ce-zval {
+      min-width: 40px; text-align: center;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .ce-zoom-vr { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+
+    /* 真实小地图：尺寸固定，内容由 canvasedit.js 按 ed.list / ed.pos / ed.selId 实时渲染 */
+    .ce-mini {
+      position: absolute; z-index: 6; right: 12px; bottom: 12px;
+      width: 176px; height: 150px; padding: 6px 6px 22px;
+      display: flex; flex-direction: column;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      overflow: hidden;
+    }
+    .ce-mini-svg { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; display: block; }
+    .ce-mini-bg { fill: var(--surface-2); stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .ce-mini-edge { fill: none; stroke: var(--line-2); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+    .ce-mini-edge.is-sel { stroke: var(--accent-strong); stroke-width: 1.5; }
+    .ce-mini-node { fill: var(--surface-3); stroke: var(--line-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+    .ce-mini-node.is-root { fill: var(--line-ink); stroke: var(--line-ink); }
+    .ce-mini-node.is-branch { fill: var(--c-blue-2); stroke: var(--c-blue-d); }
+    .ce-mini-node.is-sel { fill: var(--accent); stroke: var(--line-ink); stroke-width: 1.8; }
+    .ce-mini-meta {
+      position: absolute; left: 8px; right: 8px; bottom: 5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-family: var(--mono); font-size: 11px; line-height: 14px; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap; pointer-events: none;
+    }
+    .ce-mini-t { flex: none; letter-spacing: .04em; }
+    .ce-mini-m { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .ce-mini-empty {
+      flex: 1 1 auto; min-height: 0;
+      display: grid; place-items: center; padding: 4px 6px 0;
+      text-align: center; font-size: 12px; line-height: 17px; font-weight: 700; color: var(--ink-3);
+      background: var(--surface-2); border-radius: 8px;
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    /* ---------- 右栏：检查器 ---------- */
+    .ce-insp {
+      min-width: 0; display: flex; flex-direction: column; gap: 10px;
+      padding: 12px 11px 10px;
+      background: var(--surface-2);
+      border-left: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .ce-insp-h { min-width: 0; height: 22px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ce-insp-t { flex: none; font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ce-insp-id {
+      flex: none; min-width: 0; display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 8px;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .ce-insp-ic {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px 8px 2px 8px;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      color: var(--c-violet-d);
+    }
+    .ce-insp-ic .ico { width: 15px; height: 15px; }
+    .ce-insp-idtx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ce-insp-idt {
+      min-width: 0;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; overflow-wrap: anywhere; word-break: break-word; white-space: normal;
+      font-size: 13px; line-height: 17px; font-weight: 800; color: var(--ink);
+    }
+    .ce-insp-ids {
+      min-width: 0; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; color: var(--ink-3);
+    }
+    .ce-insp-hr { height: 1px; flex: none; background: var(--line); }
+
+    .ce-fld { flex: none; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .ce-fld-h { min-width: 0; height: 18px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ce-fld-k {
+      flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ce-fld-v {
+      flex: 1 1 auto; min-width: 0; text-align: right;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+    }
+
+    .ce-types { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .ce-type {
+      height: 26px; display: grid; place-items: center;
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-3);
+    }
+    .ce-type:hover { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .ce-type .ico { width: 14px; height: 14px; }
+    .ce-type.on {
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 1.5px var(--line-ink), 1.5px 1.5px 0 var(--accent);
+    }
+
+    .ce-text {
+      min-height: 92px; height: auto; padding: 8px 9px;
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-ink);
+      font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink);
+      overflow-wrap: anywhere; word-break: break-word;
+      overflow: hidden;
+    }
+    .ce-eq { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+    .ce-eq + .ce-eq { margin-top: 2px; }
+    .ce-eq-u { font-family: var(--mono); font-size: 12px; line-height: 18px; font-weight: 700; color: var(--ink-3); }
+
+    .ce-sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .ce-color {
+      position: relative; height: 32px;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      box-shadow: inset 0 0 0 1.5px var(--line-ink);
+    }
+    .ce-color .ico { width: 14px; height: 14px; opacity: 0; }
+    .ce-color:hover { box-shadow: inset 0 0 0 2px var(--line-ink); }
+    .ce-color.on { box-shadow: inset 0 0 0 1.5px var(--line-ink), 0 0 0 2px var(--surface-2), 0 0 0 4px var(--accent); }
+    .ce-color.on .ico { opacity: 1; }
+    .c-1 { background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2)); color: var(--c-blue-d); }
+    .c-2 { background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2)); color: var(--c-violet-d); }
+    .c-3 { background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2)); color: var(--c-pink-d); }
+    .c-4 { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); color: var(--c-yellow-d); }
+    .c-5 { background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2)); color: var(--c-green-d); }
+    .c-6 { background: linear-gradient(160deg, var(--c-slate-1), var(--c-slate-2)); color: var(--c-slate-d); }
+    .c-7 { background: linear-gradient(160deg, var(--c-halo-1), var(--c-halo-2)); color: var(--c-halo-d); }
+    .c-8 { background: var(--line-ink); color: var(--accent-soft); }
+
+    .ce-stepp {
+      height: 30px; display: flex; align-items: center;
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .ce-stepp button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--ink-2); }
+    .ce-stepp button:hover { background: var(--surface-3); color: var(--ink); }
+    .ce-stepp button .ico { width: 12px; height: 12px; }
+    .ce-stepp b {
+      flex: 1; text-align: center;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+
+    .ce-kvs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ce-kv { min-width: 0; height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ce-kv span { flex: none; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+    .ce-kv b {
+      flex: 1 1 auto; min-width: 0; text-align: right;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 13px; line-height: 17px; font-weight: 700; color: var(--ink);
+    }
+    .ce-kv b.mono { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+
+    /* ---------- 底条 30 ---------- */
+    .ce-foot {
+      height: 30px; min-width: 0; flex: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 14px;
+      background: var(--surface-3);
+      border-top: 1px solid var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ce-foot-l, .ce-foot-r { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; row-gap: 2px; }
+    .ce-foot-l { flex: 1 1 auto; overflow: hidden; }
+    .ce-foot-r { flex: none; justify-content: flex-end; }
+    .ce-foot i { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .ce-foot b { flex: 0 1 auto; min-width: 0; font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ce-foot span { flex: none; }
+
+    .ce-text[contenteditable="true"] { cursor: text; outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+    .ce-node { cursor: grab; touch-action: none; }
+    .ce-node.is-dragging { cursor: grabbing; z-index: 12 !important; box-shadow: inset 0 0 0 2px var(--accent-strong), 3px 3px 0 var(--line-ink) !important; }
+  </style>
+</head>
+<body data-face="canvas" data-crumb="课堂 / 画布" data-leaf="编辑">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <section class="ce-board" aria-label="画布编辑">
+
+        <!-- ================= 第一行：标题 / 状态 / 文件动作 ================= -->
+        <div class="ce-head">
+          <a class="btn btn-sec ce-back" href="canvas.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>全部画布</span>
+          </a>
+          <span class="ce-vr" aria-hidden="true"></span>
+          <div class="ce-tb-l">
+            <div class="crumb"><a href="classroom.html">课堂</a><i>/</i><a href="canvas.html">画布</a><i>/</i><b>编辑</b></div>
+            <div class="ce-title-row">
+              <h1 class="ce-title">第 4 讲 · 定积分</h1>
+              <span class="ce-chip ce-chip-save"><i aria-hidden="true"></i>已存本机</span>
+              <span class="ce-chip">12 节点</span>
+              <span class="ce-chip ce-chip-les">挂 1 讲</span>
+            </div>
+          </div>
+
+          <div class="ce-acts">
+            <button class="ce-ibtn" type="button" aria-label="撤销" title="撤销">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v2"/></svg>
+            </button>
+            <button class="ce-ibtn" type="button" aria-label="重做" title="重做">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v2"/></svg>
+            </button>
+            <span class="ce-vr" aria-hidden="true"></span>
+            <button class="ce-tbtn" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 16v4h16v-4"/></svg>
+              <span>导入 MD</span>
+            </button>
+            <button class="ce-tbtn" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.8-2h6.4L17 8h3v11H4z"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>截图</span>
+            </button>
+            <button class="ce-tbtn" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+              <span>素材</span>
+            </button>
+            <button class="ce-ibtn" type="button" aria-label="全屏" title="全屏">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= 第二行：版面 / 节点操作 / 导出格式 ================= -->
+        <div class="ce-tools">
+          <span class="ce-k">版面</span>
+          <div class="ce-seg" role="group" aria-label="版面">
+            <button class="ce-seg-a on" type="button" aria-pressed="true">导图</button>
+            <button class="ce-seg-a" type="button" aria-pressed="false">纵向</button>
+            <button class="ce-seg-a" type="button" aria-pressed="false">放射</button>
+          </div>
+          <button class="ce-tbtn" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>
+            <span>整理</span>
+          </button>
+          <span class="ce-tools-vr" aria-hidden="true"></span>
+          <button class="ce-tbtn" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="1.5"/><path d="M7 10v5h4"/><path d="M17 12v9M12.5 16.5h9"/></svg>
+            <span>子节点</span>
+          </button>
+          <button class="ce-tbtn" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M5 7h14M5 7v4M19 7v4"/><rect x="2" y="11" width="6" height="8" rx="1.5"/><rect x="16" y="11" width="6" height="8" rx="1.5"/></svg>
+            <span>同级</span>
+          </button>
+          <button class="ce-tbtn ce-tbtn-del" type="button">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            <span>删除</span>
+          </button>
+
+          <div class="ce-exp" role="group" aria-label="导出">
+            <span class="ce-exp-k">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V5M8 9l4-4 4 4"/><path d="M4 16v4h16v-4"/></svg>
+              导出
+            </span>
+            <button class="ce-fmt" type="button">MD</button>
+            <button class="ce-fmt" type="button">OPML</button>
+            <button class="ce-fmt" type="button">文本</button>
+            <button class="ce-fmt" type="button">JSON</button>
+            <button class="ce-fmt" type="button">SVG</button>
+            <button class="ce-fmt" type="button">PNG</button>
+          </div>
+        </div>
+
+        <!-- ================= 主体：左栏 / 舞台 / 检查器 ================= -->
+        <div class="ce-body">
+
+          <!-- ---------- 左栏：我的画布 / 大纲 ---------- -->
+          <aside class="ce-left" aria-label="画布与大纲">
+            <div class="ce-sec-h">
+              <span class="ce-sec-t">我的画布</span>
+              <span class="ce-sec-n">3</span>
+            </div>
+            <div class="ce-mines">
+              <a class="ce-mine on" href="canvasedit.html" aria-current="page">
+                <span class="ce-mine-ic">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+                </span>
+                <span class="ce-mine-tx">
+                  <span class="ce-mine-t">定积分</span>
+                  <span class="ce-mine-n">12 节点</span>
+                </span>
+              </a>
+              <a class="ce-mine" href="canvasedit.html">
+                <span class="ce-mine-ic">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+                </span>
+                <span class="ce-mine-tx">
+                  <span class="ce-mine-t">换元积分法</span>
+                  <span class="ce-mine-n">9 节点</span>
+                </span>
+              </a>
+              <a class="ce-mine" href="canvasedit.html">
+                <span class="ce-mine-ic">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+                </span>
+                <span class="ce-mine-tx">
+                  <span class="ce-mine-t">分部积分法</span>
+                  <span class="ce-mine-n">8 节点</span>
+                </span>
+              </a>
+            </div>
+
+            <div class="ce-hr" aria-hidden="true"></div>
+
+            <div class="ce-sec-h">
+              <span class="ce-sec-t">大纲</span>
+              <span class="ce-sec-n">12</span>
+            </div>
+            <nav class="ce-outline" aria-label="导图大纲">
+              <div class="ce-oi"><i class="ce-od-root" aria-hidden="true"></i><span class="ce-oi-t">定积分</span></div>
+              <div class="ce-oi ce-oi-1"><i class="ce-od ce-od-b" aria-hidden="true"></i><span class="ce-oi-t">定积分定义</span></div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+                <span class="ce-oi-t">分割·近似·求和</span>
+              </div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16M15 4v16"/></svg>
+                <span class="ce-oi-t">近似值表</span>
+              </div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+                <span class="ce-oi-t">曲边梯形</span>
+              </div>
+              <div class="ce-oi ce-oi-1"><i class="ce-od ce-od-v" aria-hidden="true"></i><span class="ce-oi-t">换元积分法</span></div>
+              <div class="ce-oi ce-oi-2 on" aria-current="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>
+                <span class="ce-oi-t">换元公式</span>
+              </div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>
+                <span class="ce-oi-t">令 u = 2x + 1</span>
+              </div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg>
+                <span class="ce-oi-t">换元必换限</span>
+              </div>
+              <div class="ce-oi ce-oi-1"><i class="ce-od ce-od-y" aria-hidden="true"></i><span class="ce-oi-t">分部积分法</span></div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                <span class="ce-oi-t">反对幂指三</span>
+              </div>
+              <div class="ce-oi ce-oi-2">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+                <span class="ce-oi-t">循环移项</span>
+              </div>
+            </nav>
+
+            <a class="ce-pin" href="classroom.html">
+              <span class="ce-pin-k">
+                <span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+                  挂 1 讲
+                </span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+              <span class="ce-pin-t">第 4 讲 · 定积分</span>
+              <span class="ce-pin-m">48:20 · 已看到 32:10</span>
+            </a>
+          </aside>
+
+          <!-- ---------- 舞台：导图 ---------- -->
+          <div class="ce-stage" aria-label="导图舞台">
+            <svg class="ce-wires" viewBox="0 0 758 670" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M152 359 C174 359 174 131 196 131"/>
+              <path d="M152 359 C170 359 178 359 196 359"/>
+              <path d="M152 359 C174 359 174 531 196 531"/>
+              <path d="M324 131 C337 131 337 34 350 34"/>
+              <path d="M324 131 C337 131 337 110 350 110"/>
+              <path d="M324 131 C337 131 337 207 350 207"/>
+              <path class="is-sel" d="M324 359 C337 359 337 291 350 291"/>
+              <path d="M324 359 C337 359 337 368 350 368"/>
+              <path d="M324 359 C337 359 337 435 350 435"/>
+              <path d="M324 531 C337 531 337 505 350 505"/>
+              <path d="M324 531 C337 531 337 566 350 566"/>
+            </svg>
+
+            <!-- 根 -->
+            <div class="ce-root ce-node" style="left:56px;top:337px;width:96px;height:44px">定积分</div>
+
+            <!-- 分支：定积分定义（课堂蓝） -->
+            <div class="ce-branch ce-node ce-br-a" style="top:113px"><b>定积分定义</b><i>3</i></div>
+            <div class="ce-node ce-n-a1">
+              <span class="ce-tag t-text">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+                文字
+              </span>
+              <span class="ce-txt">分割 · 近似 · 求和 · 取极限</span>
+            </div>
+
+            <div class="ce-node ce-col ce-n-a2">
+              <div class="ce-nrow">
+                <span class="ce-tag t-table">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16M15 4v16"/></svg>
+                  表格
+                </span>
+                <span class="ce-mono-dim">f(x) = x² · n = 4</span>
+              </div>
+              <div class="ce-tbl">
+                <div class="th">区间</div><div class="th">Δxᵢ</div><div class="th">f(ξᵢ)</div>
+                <div>[0, ¼]</div><div>¼</div><div>0.02</div>
+                <div>[¼, ½]</div><div>¼</div><div>0.14</div>
+                <div>[½, ¾]</div><div>¼</div><div>0.39</div>
+              </div>
+            </div>
+
+            <div class="ce-node ce-n-img">
+              <svg class="ce-img" viewBox="0 0 248 78" preserveAspectRatio="none" aria-hidden="true">
+                <line x1="20" y1="64" x2="236" y2="64" stroke="var(--ink)" stroke-opacity=".32" stroke-width="1.2"/>
+                <line x1="30" y1="10" x2="30" y2="68" stroke="var(--ink)" stroke-opacity=".32" stroke-width="1.2"/>
+                <path d="M34 62 C74 61 118 52 158 38 S212 19 232 16 L232 62 Z" fill="var(--c-blue-2)" fill-opacity=".9"/>
+                <path d="M34 62 C74 61 118 52 158 38 S212 19 232 16" fill="none" stroke="var(--c-blue-d)" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="176" y1="31" x2="176" y2="62" stroke="var(--ink)" stroke-opacity=".38" stroke-width="1.2" stroke-dasharray="2 3"/>
+                <circle cx="176" cy="31" r="3.6" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.6"/>
+              </svg>
+              <span class="ce-tag t-img ce-tag-float">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+                图片
+              </span>
+            </div>
+
+            <!-- 分支：换元积分法（画布紫） -->
+            <div class="ce-branch ce-node ce-br-b" style="top:341px"><b>换元积分法</b><i>3</i></div>
+
+            <div class="ce-node ce-n-formula">
+              <div class="ce-nrow">
+                <span class="ce-tag t-formula">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>
+                  公式
+                </span>
+                <span class="ce-sub">换元公式</span>
+              </div>
+              <div class="ce-fx">∫ₐᵇ f(g(x))·g′(x) dx</div>
+              <div class="ce-fx ce-fx-l2"><span>= ∫ f(u) du</span><span class="ce-fx-u">(u = g(x))</span></div>
+            </div>
+
+            <div class="ce-node ce-n-code">
+              <div class="ce-nrow">
+                <span class="ce-tag t-code">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>
+                  代码
+                </span>
+                <span class="ce-mono-dim">ts</span>
+              </div>
+              <div class="ce-code">u = 2x + 1,  du = 2 dx</div>
+              <div class="ce-code">∫₀¹ (2x+1)³ dx = ½ ∫₁³ u³ du</div>
+            </div>
+
+            <div class="ce-node ce-n-note">
+              <span class="ce-tag t-note">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg>
+                提示
+              </span>
+              <svg class="ico ce-note-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg>
+              <span class="ce-txt">换元必换限</span>
+            </div>
+
+            <!-- 分支：分部积分法（练习黄） -->
+            <div class="ce-branch ce-node ce-br-c" style="top:513px"><b>分部积分法</b><i>2</i></div>
+
+            <div class="ce-node ce-col ce-n-todo">
+              <div class="ce-nrow">
+                <span class="ce-tag t-todo">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                  待办
+                </span>
+                <span class="ce-mono-dim">1 / 2</span>
+              </div>
+              <div class="ce-td done">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="var(--c-green-1)" stroke="var(--c-green-d)"/><path d="m8 12 2.6 2.6L16 9"/></svg>
+                <span>反对幂指三 · 选 u</span>
+              </div>
+              <div class="ce-td">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="var(--surface)" stroke="var(--line-2)"/></svg>
+                <span>v 容易积分</span>
+              </div>
+            </div>
+
+            <div class="ce-node ce-n-c2">
+              <span class="ce-tag t-text">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+                文字
+              </span>
+              <span class="ce-txt">循环出现时移项求解</span>
+            </div>
+
+            <!-- 缩放条 -->
+            <div class="ce-zoom" role="group" aria-label="缩放">
+              <button class="ce-zbtn" type="button" aria-label="缩小">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+              </button>
+              <span class="ce-zval">100%</span>
+              <button class="ce-zbtn" type="button" aria-label="放大">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <span class="ce-zoom-vr" aria-hidden="true"></span>
+              <button class="ce-zbtn" type="button" aria-label="适应窗口">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M9 9 4 4M20 9V4h-5M15 9l5-5M4 15v5h5M9 15l-5 5M20 15v5h-5M15 15l5 5"/></svg>
+              </button>
+            </div>
+
+            <!-- 缩略图：由 canvasedit.js 依据真实节点坐标实时渲染 -->
+            <div class="ce-mini" role="img" aria-label="画布缩略图" title="当前画布缩略图">
+              <div class="ce-mini-empty">正在读取…</div>
+            </div>
+          </div>
+
+          <!-- ---------- 右栏：检查器 ---------- -->
+          <aside class="ce-insp" aria-label="检查器">
+            <div class="ce-insp-h">
+              <span class="ce-insp-t">检查器</span>
+              <span class="ce-fld-v">1 / 12</span>
+            </div>
+
+            <div class="ce-insp-id">
+              <span class="ce-insp-ic">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>
+              </span>
+              <span class="ce-insp-idtx">
+                <span class="ce-insp-idt">换元公式</span>
+                <span class="ce-insp-ids">公式 · 换元积分法</span>
+              </span>
+            </div>
+
+            <div class="ce-insp-hr" aria-hidden="true"></div>
+
+            <div class="ce-fld">
+              <div class="ce-fld-h"><span class="ce-fld-k">类型</span><span class="ce-fld-v">公式</span></div>
+              <div class="ce-types" role="group" aria-label="节点类型">
+                <button class="ce-type" type="button" aria-label="文字" title="文字">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
+                </button>
+                <button class="ce-type" type="button" aria-label="代码" title="代码">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>
+                </button>
+                <button class="ce-type" type="button" aria-label="表格" title="表格">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.5h18M9 4v16M15 4v16"/></svg>
+                </button>
+                <button class="ce-type" type="button" aria-label="待办" title="待办">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+                </button>
+                <button class="ce-type" type="button" aria-label="提示" title="提示">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19H3z"/><path d="M12 10v4M12 16.5v.5"/></svg>
+                </button>
+                <button class="ce-type on" type="button" aria-label="公式" title="公式" aria-pressed="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>
+                </button>
+                <button class="ce-type" type="button" aria-label="图片" title="图片">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5-9 9"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="ce-fld">
+              <div class="ce-fld-h"><span class="ce-fld-k">文字</span><span class="ce-fld-v">换元公式</span></div>
+              <div class="ce-text">
+                <span class="ce-eq">∫ₐᵇ f(g(x))·g′(x) dx</span>
+                <span class="ce-eq">= ∫ f(u) du</span>
+                <span class="ce-eq ce-eq-u">(u = g(x))</span>
+              </div>
+            </div>
+
+            <div class="ce-fld">
+              <div class="ce-fld-h"><span class="ce-fld-k">颜色</span><span class="ce-fld-v">紫</span></div>
+              <div class="ce-sw" role="group" aria-label="节点颜色">
+                <button class="ce-color c-1" type="button" aria-label="蓝"></button>
+                <button class="ce-color c-2 on" type="button" aria-label="紫" aria-pressed="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                </button>
+                <button class="ce-color c-3" type="button" aria-label="粉"></button>
+                <button class="ce-color c-4" type="button" aria-label="黄"></button>
+                <button class="ce-color c-5" type="button" aria-label="绿"></button>
+                <button class="ce-color c-6" type="button" aria-label="灰蓝"></button>
+                <button class="ce-color c-7" type="button" aria-label="白"></button>
+                <button class="ce-color c-8" type="button" aria-label="墨"></button>
+              </div>
+            </div>
+
+            <div class="ce-fld">
+              <div class="ce-fld-h"><span class="ce-fld-k">字号</span><span class="ce-fld-v">14 px</span></div>
+              <div class="ce-stepp">
+                <button type="button" aria-label="减小字号">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <b>14</b>
+                <button type="button" aria-label="增大字号">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="ce-insp-hr" aria-hidden="true"></div>
+
+            <div class="ce-kvs">
+              <div class="ce-kv"><span>上级</span><b>换元积分法</b></div>
+              <div class="ce-kv"><span>同级</span><b class="mono">2</b></div>
+              <div class="ce-kv"><span>子节点</span><b class="mono">0</b></div>
+              <div class="ce-kv"><span>挂载</span><b>第 4 讲 · 定积分</b></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- ================= 底条 30 ================= -->
+        <footer class="ce-foot">
+          <div class="ce-foot-l">
+            <b>第 4 讲 · 定积分</b><i aria-hidden="true"></i>
+            <span>3 张笔记</span><i aria-hidden="true"></i>
+            <span>挂 1 讲</span>
+          </div>
+          <div class="ce-foot-r">
+            <span>12 节点</span><i aria-hidden="true"></i>
+            <span>7 类</span><i aria-hidden="true"></i>
+            <span>12-17 14:52</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

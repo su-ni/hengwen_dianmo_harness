@@ -1,0 +1,119 @@
+<main class="er-main">
+      <!-- 顶条：退出作答 | 卷名 | 计时 -->
+      <header class="er-top">
+        <a class="btn btn-sec er-exit" href="exam.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>退出作答</span>
+        </a>
+        <div class="er-title">2025 年 · 高等数学真题</div>
+        <div class="er-top-r">
+          <span class="er-timer" aria-label="计时">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6M12 2.5V5"/></svg>
+            <span class="er-timer-k">计时</span>
+            <b>12:40</b>
+          </span>
+          <button class="btn btn-sec er-sheet-btn" type="button" aria-controls="er-sheet" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+            <span>答题卡</span>
+            <b class="er-sheet-btn-n">0 / 0</b>
+          </button>
+          <button class="btn btn-primary er-submit" type="button" aria-disabled="true">
+            <span>交卷并算分</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="er-body">
+        <!-- 左列：题卡 + 切题条 -->
+        <div class="er-left">
+          <section class="er-card" aria-label="第 3 题 · 单项选择">
+            <div class="er-card-head">
+              <span class="er-tag">第 3 题 · 单项选择</span>
+              <span class="er-src">2025 年 · 高等数学真题</span>
+            </div>
+
+            <div class="er-stem">∫₀¹ (2x+1)³ dx = ?</div>
+            <div class="er-fig" id="er-fig" style="display:none"></div>
+        <i class="er-uline" aria-hidden="true"></i>
+
+            <div class="er-opts" role="group" aria-label="选项">
+              <button class="er-opt" type="button" data-k="A"><span class="er-opt-k">A</span><span class="er-opt-v">8</span></button>
+              <button class="er-opt" type="button" data-k="B"><span class="er-opt-k">B</span><span class="er-opt-v">10</span></button>
+              <button class="er-opt on" type="button" data-k="C" aria-pressed="true">
+                <span class="er-opt-k">C</span><span class="er-opt-v">12</span>
+                <span class="er-opt-s">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  <span>已选</span>
+                </span>
+              </button>
+              <button class="er-opt" type="button" data-k="D"><span class="er-opt-k">D</span><span class="er-opt-v">16</span></button>
+            </div>
+
+            <div class="er-write" aria-label="作答区"></div>
+
+        <div class="er-state">
+              <span class="er-sico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              </span>
+              <span class="er-stext">已选 C · 12</span>
+              <span class="er-ssub">第 3 题 / 16 题</span>
+            </div>
+          </section>
+
+          <nav class="er-nav" aria-label="切题">
+            <button class="btn btn-sec" type="button" disabled>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>上一题</span>
+            </button>
+            <div class="er-track" aria-hidden="true">
+              <i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <button class="btn btn-sec" type="button">
+              <span>下一题</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </nav>
+        </div>
+
+        <div class="er-sheet-scrim" id="er-sheet-scrim" hidden></div>
+        <!-- 右列：答题卡（默认收起为抽屉，点顶栏「答题卡」或底部题轨时展开） -->
+        <aside class="er-sheet" id="er-sheet" aria-label="答题卡">
+          <div class="er-sheet-head">
+            <span class="er-sheet-ic" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+            </span>
+            <h2 class="er-sheet-t">答题卡</h2>
+            <span class="er-sheet-cnt">已答 3 / 16</span>
+            <button class="er-sheet-x" type="button" aria-label="收起答题卡">✕</button>
+          </div>
+
+          <div class="er-grid" aria-label="题号 1 至 16">
+            <span class="er-cell done">01</span>
+            <span class="er-cell done">02</span>
+            <span class="er-cell done cur" aria-current="true">03</span>
+            <span class="er-cell">04</span>
+            <span class="er-cell">05</span>
+            <span class="er-cell">06</span>
+            <span class="er-cell">07</span>
+            <span class="er-cell">08</span>
+            <span class="er-cell">09</span>
+            <span class="er-cell">10</span>
+            <span class="er-cell">11</span>
+            <span class="er-cell">12</span>
+            <span class="er-cell">13</span>
+            <span class="er-cell">14</span>
+            <span class="er-cell">15</span>
+            <span class="er-cell">16</span>
+          </div>
+
+          <div class="er-sheet-foot">
+            <div class="er-sheet-meta">
+              <span>16 题 · 满分 100</span>
+              <span>已答 3 · 未答 13</span>
+            </div>
+            <p class="er-sheet-tip">答题卡只用来快速跳题；交卷按钮在顶栏，随时可点。点题号会跳题并自动收起。</p>
+          </div>
+        </aside>
+      </div>
+    </main>

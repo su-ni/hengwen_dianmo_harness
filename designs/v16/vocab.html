@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 背单词</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* vocab · 有壳：页头 36 + 按需显示（默认学习卡 + 本次战绩；词表 / 听音拼写可展开） */
+    .page-head { height: 36px; }
+    [hidden] { display: none !important; }
+
+    /* ---------- 网格：默认两栏（学习卡 | 本次战绩），展开词表时回到三栏 ---------- */
+    .vc-grid { width: 1160px; height: 756px; display: grid; grid-template-columns: 1fr 308px; column-gap: 16px; }
+    .vc-grid.queue-open { grid-template-columns: 244px 1fr 308px; }
+
+    /* ---------- 左栏 244×710：这一组词队列 ---------- */
+    .vc-queue {
+      width: 244px; height: 756px; padding: 12px;
+      background: var(--surface);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .vc-q-head { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .vc-q-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .vc-q-list { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .vc-qrow {
+      height: 26px; flex: none;
+      display: flex; align-items: center; gap: 7px;
+      padding: 0 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+    }
+    .vc-qrow:hover { background: var(--hover); }
+    .vc-qdot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ink-3); }
+    .vc-qw { min-width: 0; }
+    .vc-qc { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .vc-qrow.done .vc-qw { font-weight: 600; color: var(--ink-2); }
+    .vc-qrow.pending .vc-qdot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+    .vc-qrow.pending .vc-qw { font-weight: 500; color: var(--ink-3); }
+    .vc-qrow.on {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+    }
+    .vc-qrow.on .vc-qdot { background: var(--accent); }
+    .vc-qrow.on .vc-qw { color: var(--c-pink-d); font-weight: 800; }
+    .vc-qrow.on .vc-qc { color: var(--c-pink-d); font-weight: 700; }
+
+    /* ---------- 中栏：阶段条 44 + 学习卡（铺满）+ 拼写卡（默认收起成头行 58） ---------- */
+    .vc-mid { width: 100%; height: 756px; display: flex; flex-direction: column; }
+
+    /* 阶段条 44 */
+    .vc-stagebar { height: 44px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .vc-stage {
+      height: 34px; flex: none; padding: 0 13px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .vc-stage i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
+    .vc-prog { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .vc-prog-track { flex: 1; min-width: 0; height: 10px; border-radius: 5px; background: var(--tick-rest); overflow: hidden; }
+    .vc-prog-track i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+    .vc-prog-n {
+      flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .vc-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+    .vc-ico-btn {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .vc-ico-btn:hover { background: var(--surface-3); }
+    .vc-ico-btn .ico { width: 18px; height: 18px; }
+    .vc-end { flex: none; }
+
+    /* 学习卡（主对象）：背单词粉糖果面 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .vc-card {
+      margin-top: 12px; width: 100%; flex: 1; min-height: 0;
+      padding: 28px 32px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      color: var(--c-pink-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .vc-metarow { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-meta {
+      height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--c-pink-d); white-space: nowrap;
+    }
+    .vc-q-toggle {
+      height: 28px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .vc-q-toggle:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .vc-q-toggle.on { background: var(--line-ink); color: var(--accent-ink); box-shadow: var(--sh-btn-sm); }
+    .vc-q-toggle .ico { width: 13px; height: 13px; }
+    .vc-wordrow { margin-top: 10px; height: 112px; flex: none; display: flex; align-items: center; gap: 16px; }
+    .vc-word {
+      flex: none;
+      font-size: 72px; line-height: 84px; font-weight: 800; letter-spacing: -.02em;
+      color: var(--c-pink-d); white-space: nowrap;
+    }
+    .vc-phon { flex: none; font-size: 22px; line-height: 30px; font-weight: 600; color: var(--c-pink-d); white-space: nowrap; }
+    .vc-say {
+      align-self: center; width: 48px; height: 48px; flex: none; margin-left: 4px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .vc-say:hover { background: var(--surface-3); }
+    .vc-say .ico { width: 20px; height: 20px; }
+    .vc-uline { margin-top: 8px; width: 56px; height: 6px; flex: none; border-radius: 3px; background: var(--accent); }
+
+    /* 例句 56：奶白引文块 + 3px 甜橙竖条 */
+    .vc-ex {
+      margin-top: 36px; height: 76px; flex: none;
+      display: flex; align-items: center;
+      padding: 0 14px 0 16px;
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* 判后释义 60：奶白答案块 + 2px 墨线 + 2px 硬影 */
+    .vc-def {
+      margin-top: 24px; height: 76px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .vc-def-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ok);
+    }
+    .vc-def-ico .ico { width: 14px; height: 14px; }
+    .vc-def-t { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+
+    /* 图文助记：词根拆解 + 示意图（接入后可由 fetch_word_detail 的图片/释义替换文案） */
+    .vc-mnemonic {
+      margin-top: 10px; min-height: 48px; flex: none;
+      padding: 5px 12px 5px 6px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-mn-art {
+      width: 40px; height: 40px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-mn-art svg { width: 28px; height: 28px; }
+    .vc-mn-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .vc-mn-k {
+      font-family: var(--mono); font-size: 11px; line-height: 14px; font-weight: 700;
+      letter-spacing: .04em; color: var(--c-pink-d); opacity: .72;
+    }
+    .vc-mnemonic-t { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: normal; }
+    .vc-grid.spell-open .vc-mnemonic { display: none; }
+    .vc-group { height: 34px; padding: 0 12px; font-size: 13px; }
+
+    /* 判定区：标签行 40 + 三档 58 */
+    .vc-judge { margin-top: auto; flex: none; }
+    .vc-judge-head { height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-ask { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-pink-d); white-space: nowrap; }
+    .vc-next .ico { width: 14px; height: 14px; }
+    .vc-tiers { margin-top: 12px; height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 10px; }
+    .vc-tier {
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 16px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .vc-tier:hover { background: var(--surface-3); }
+    .vc-key {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 7px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .vc-tier.on {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+    }
+    .vc-tier.on:hover { background: var(--line-ink); }
+    .vc-tier.on .vc-key { background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: none; }
+
+    /* 拼写卡：默认收起成头行 58；点「展开拼写」展开为 182（白卡 + 34 头行 + 50×58 字母格） */
+    .vc-spell {
+      margin-top: 12px; width: 100%; height: 182px; flex: none;
+      padding: 18px 20px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .vc-spell.is-collapsed { height: 58px; padding: 12px 20px; }
+    .vc-spell.is-collapsed .vc-spell-body { display: none; }
+    .vc-spell.is-collapsed .vc-spell-r > :not(.vc-spell-toggle) { display: none; }
+    .vc-spell-toggle .ico { width: 14px; height: 14px; transition: transform .15s ease; }
+    .vc-spell:not(.is-collapsed) .vc-spell-toggle .ico { transform: rotate(180deg); }
+
+    /* 展开拼写时学习卡回到紧凑档，保证整屏 1440×900 不溢出 */
+    .vc-grid.spell-open .vc-card { padding: 20px 24px; }
+    .vc-grid.spell-open .vc-metarow { height: 24px; }
+    .vc-grid.spell-open .vc-q-toggle { height: 24px; }
+    .vc-grid.spell-open .vc-wordrow { margin-top: 6px; height: 80px; gap: 14px; }
+    .vc-grid.spell-open .vc-word { font-size: var(--fs-hero); line-height: 76px; }
+    .vc-grid.spell-open .vc-phon { font-size: 20px; line-height: 28px; }
+    .vc-grid.spell-open .vc-say { width: 44px; height: 44px; }
+    .vc-grid.spell-open .vc-uline { margin-top: 4px; }
+    .vc-grid.spell-open .vc-ex { margin-top: 22px; height: 60px; }
+    .vc-grid.spell-open .vc-def { margin-top: 14px; height: 64px; }
+    .vc-grid.spell-open .vc-judge-head { height: 40px; }
+    .vc-grid.spell-open .vc-tiers { margin-top: 10px; height: 58px; }
+    .vc-grid.spell-open .vc-tier { height: 58px; }
+    .vc-spell-head { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .vc-spell-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .vc-spell-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .vc-spell-r { display: flex; align-items: center; gap: 6px; flex: none; }
+    .vc-spell-r .btn { height: 34px; }
+    .vc-spell-body { height: 58px; flex: none; display: flex; align-items: center; gap: 12px; }
+    .vc-tiles { display: flex; align-items: center; gap: 8px; flex: none; }
+    .vc-tile {
+      width: 50px; height: 58px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 24px; line-height: 1; font-weight: 800; color: var(--ink);
+    }
+    .vc-tile.cur {
+      position: relative;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--accent), 2px 2px 0 var(--accent);
+    }
+    .vc-tile.cur i { width: 2px; height: 24px; border-radius: 1px; background: var(--ink); }
+    .vc-clue {
+      margin-left: auto; height: 34px; flex: none;
+      display: inline-flex; align-items: center;
+      padding: 0 12px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+
+    /* ---------- 右栏 308×756：本次战绩 686 + 回今日 58 ---------- */
+    .vc-side { width: 308px; height: 756px; display: flex; flex-direction: column; }
+    .vc-stats {
+      width: 308px; height: 686px; flex: none;
+      padding: 18px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .vc-s-head { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .vc-s-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+
+    /* 正确率环 212 */
+    .vc-ring { position: relative; width: 212px; height: 212px; margin: 20px auto 0; flex: none; }
+    .vc-ring svg { width: 212px; height: 212px; display: block; }
+    .vc-ring-track { fill: none; stroke: var(--tick-rest); stroke-width: 18; }
+    .vc-ring-arc { fill: none; stroke: var(--ok); stroke-width: 18; stroke-linecap: round; }
+    .vc-ring-c {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .vc-ring-n { font-size: var(--fs-2xl); line-height: 40px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .vc-ring-l { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+
+    /* 认识 / 不认识 */
+    .vc-kv { margin-top: 14px; height: 88px; flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+    .vc-kvt {
+      display: flex; flex-direction: column; justify-content: center; gap: 2px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-k { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .vc-v { font-size: var(--fs-xl); line-height: 32px; font-weight: 800; letter-spacing: -.01em; color: var(--danger-text); font-variant-numeric: tabular-nums; }
+    .vc-kvt.ok {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .vc-kvt.ok .vc-k { color: var(--c-green-d); }
+    .vc-kvt.ok .vc-v { color: var(--c-green-d); }
+
+    .vc-div { margin: 24px 0 22px; height: 1px; flex: none; background: var(--line); }
+
+    /* 这一组 / 待复习 */
+    .vc-rows { flex: none; display: flex; flex-direction: column; gap: 8px; }
+    .vc-row {
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      padding: 0 12px;
+    }
+    .vc-row-lg { height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+    .vc-row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .vc-row-name { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .vc-row-v { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .vc-row-v b { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--ink); }
+    .vc-row-v span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .vc-bar { display: block; height: 6px; border-radius: 3px; background: var(--tick-rest); overflow: hidden; }
+    .vc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--line-ink); }
+    .vc-row-sm { height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* 去清今天的复习 */
+    .vc-foot { margin-top: auto; flex: none; }
+    .vc-foot .vc-div { margin: 0 0 14px; }
+    .vc-clear { width: 100%; height: 44px; }
+    .vc-clear .ico { width: 14px; height: 14px; color: var(--accent); }
+
+    /* 回今日看看该学什么 58 */
+    .vc-today {
+      margin-top: 12px; width: 308px; height: 58px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 0 16px;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .vc-today:hover { background: var(--surface-3); }
+    .vc-today > .ico:first-child { width: 18px; height: 18px; color: var(--accent); }
+    .vc-today span { flex: 1; min-width: 0; }
+    .vc-today > .ico:last-child { width: 16px; height: 16px; color: var(--ink-2); }
+  </style>
+</head>
+<body data-face="vocab" data-crumb="练习" data-leaf="背单词">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="practice.html">练习</a><i>/</i><b>背单词</b></div>
+          <div class="ph-meta">2026-12-17 周四 · 今日待复习 24 词 · 英语</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="practice.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回练习</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="vc-grid queue-open">
+        <!-- 左栏 244：这一组 · 24 词（默认展开，可收起） -->
+        <aside class="vc-queue" aria-label="这一组词队列">
+          <div class="vc-q-head">
+            <h2 class="vc-q-title">这一组</h2>
+            <span class="tag">24 词</span>
+          </div>
+          <nav class="vc-q-list" aria-label="这一组 24 词">
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">abandon</span><span class="vc-qc">放弃</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">absorb</span><span class="vc-qc">吸收</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">abstract</span><span class="vc-qc">抽象的</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">abundant</span><span class="vc-qc">丰富的</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">accelerate</span><span class="vc-qc">加速</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">accompany</span><span class="vc-qc">陪伴</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">accomplish</span><span class="vc-qc">完成</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">account</span><span class="vc-qc">账户；说明</span></a>
+            <a class="vc-qrow done" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">accurate</span><span class="vc-qc">准确的</span></a>
+            <a class="vc-qrow on" href="vocab.html" aria-current="true"><i class="vc-qdot"></i><span class="vc-qw">acquire</span><span class="vc-qc">获得；习得</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">adapt</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">adequate</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">adjust</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">admire</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">adopt</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">advocate</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">alter</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">ambitious</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">analyze</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">anticipate</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">apparent</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">appeal</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">appreciate</span></a>
+            <a class="vc-qrow pending" href="vocab.html"><i class="vc-qdot"></i><span class="vc-qw">approach</span></a>
+          </nav>
+        </aside>
+
+        <!-- 中栏 576：阶段条 + 学习卡（主对象）+ 拼写卡 -->
+        <section class="vc-mid" aria-label="学习卡">
+          <!-- 阶段条 44 -->
+          <div class="vc-stagebar">
+            <span class="vc-stage"><i></i><span>学习 · 一屏一词</span></span>
+            <div class="vc-prog">
+              <span class="vc-prog-track"><i style="width: 41.7%"></i></span>
+              <span class="vc-prog-n">10 / 24</span>
+            </div>
+            <div class="vc-acts">
+              <button class="vc-ico-btn" type="button" aria-label="发音">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg>
+              </button>
+              <button class="vc-ico-btn" type="button" aria-label="收藏">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.55 5.17 5.7.83-4.13 4.02.98 5.68L12 16.62 6.9 19.3l.98-5.68L3.75 9.6l5.7-.83z"/></svg>
+              </button>
+              <button class="btn btn-sec vc-group" type="button">换一组</button>
+              <button class="btn btn-sec vc-end" type="button">结束这一组</button>
+            </div>
+          </div>
+
+          <!-- 学习卡 460 · 主对象 -->
+          <article class="vc-card" aria-label="学习卡 acquire">
+            <div class="vc-metarow">
+              <div class="vc-meta">第 10 词</div>
+              <button class="vc-q-toggle on" type="button" aria-expanded="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+                <span>收起本组词表</span>
+              </button>
+            </div>
+
+            <div class="vc-wordrow">
+              <span class="vc-word">acquire</span>
+              <span class="vc-phon">/əˈkwaɪər/</span>
+              <button class="vc-say" type="button" aria-label="发音">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg>
+              </button>
+            </div>
+            <i class="vc-uline"></i>
+
+            <div class="vc-ex">He acquired a good knowledge of English in two years.</div>
+
+            <div class="vc-def">
+              <span class="vc-def-ico">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              </span>
+              <span class="vc-def-t">v. 获得；习得</span>
+            </div>
+
+            <div class="vc-mnemonic" aria-label="图文助记">
+              <span class="vc-mn-art" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 8.5C6 7.1 7.1 6 8.5 6H16v20H8.5A2.5 2.5 0 0 1 6 23.5z" fill="var(--surface-3)" stroke="var(--line-ink)" stroke-width="2"/>
+                  <path d="M26 8.5C26 7.1 24.9 6 23.5 6H16v20h7.5a2.5 2.5 0 0 0 2.5-2.5z" fill="var(--surface)" stroke="var(--line-ink)" stroke-width="2"/>
+                  <circle cx="22.5" cy="12" r="2.6" fill="var(--accent)"/>
+                  <path d="M19 17h4M19 20.5h2.5" stroke="var(--accent)" stroke-width="2"/>
+                </svg>
+              </span>
+              <span class="vc-mn-tx">
+                <span class="vc-mn-k">图文助记</span>
+                <span class="vc-mnemonic-t">ac（加强）+ quire（寻求）→ 反复寻求 → 获得；习得</span>
+              </span>
+            </div>
+
+            <div class="vc-judge">
+              <div class="vc-judge-head">
+                <div class="vc-ask">这个词认识吗</div>
+                <button class="btn btn-primary vc-next" type="button">
+                  <span>下一个</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div class="vc-tiers" role="group" aria-label="三档判定">
+                <button class="vc-tier" type="button"><span>不认识</span><span class="vc-key">1</span></button>
+                <button class="vc-tier" type="button"><span>模糊</span><span class="vc-key">2</span></button>
+                <button class="vc-tier on" type="button" aria-pressed="true"><span>认识</span><span class="vc-key">3</span></button>
+              </div>
+            </div>
+          </article>
+
+          <!-- 拼写卡（默认收起，点「展开拼写」按需展开） -->
+          <section class="vc-spell is-collapsed" aria-label="听音拼写">
+            <div class="vc-spell-head">
+              <div class="vc-spell-l">
+                <h2 class="vc-spell-t">听音拼写</h2>
+                <span class="tag">第 10 词</span>
+              </div>
+              <div class="vc-spell-r">
+                <button class="btn btn-sec vc-spell-toggle" type="button" aria-expanded="false">
+                  <span>展开拼写</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <button class="vc-ico-btn" type="button" aria-label="发音">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg>
+                </button>
+                <button class="btn btn-sec" type="button">对答案</button>
+                <button class="btn btn-ghost" type="button">想不起来，看答案</button>
+              </div>
+            </div>
+            <div class="vc-spell-body">
+              <div class="vc-tiles" aria-label="字母格">
+                <span class="vc-tile">a</span>
+                <span class="vc-tile">c</span>
+                <span class="vc-tile">q</span>
+                <span class="vc-tile">u</span>
+                <span class="vc-tile">i</span>
+                <span class="vc-tile">r</span>
+                <span class="vc-tile cur"><i></i></span>
+              </div>
+              <span class="vc-clue">v. 获得；习得</span>
+            </div>
+          </section>
+        </section>
+
+        <!-- 右栏 308：本次战绩 640 + 回今日 58 -->
+        <aside class="vc-side" aria-label="本次战绩">
+          <section class="vc-stats">
+            <div class="vc-s-head">
+              <h2 class="vc-s-title">本次战绩</h2>
+              <span class="tag">10 / 24</span>
+            </div>
+
+            <div class="vc-ring">
+              <svg viewBox="0 0 212 212" aria-hidden="true">
+                <circle class="vc-ring-track" cx="106" cy="106" r="88"/>
+                <circle class="vc-ring-arc" cx="106" cy="106" r="88" stroke-dasharray="442.3 552.92" transform="rotate(-90 106 106)"/>
+              </svg>
+              <div class="vc-ring-c">
+                <span class="vc-ring-n">80%</span>
+                <span class="vc-ring-l">正确率</span>
+              </div>
+            </div>
+
+            <div class="vc-kv">
+              <div class="vc-kvt ok">
+                <span class="vc-k">认识</span>
+                <span class="vc-v">8</span>
+              </div>
+              <div class="vc-kvt">
+                <span class="vc-k">不认识</span>
+                <span class="vc-v">2</span>
+              </div>
+            </div>
+
+            <div class="vc-div"></div>
+
+            <div class="vc-rows">
+              <div class="vc-row vc-row-lg">
+                <div class="vc-row-h">
+                  <span class="vc-row-name">这一组</span>
+                  <span class="vc-row-v"><b>24</b><span>词</span></span>
+                </div>
+                <span class="vc-bar"><i style="width: 41.7%"></i></span>
+              </div>
+              <div class="vc-row vc-row-sm">
+                <span class="vc-row-name">待复习</span>
+                <span class="vc-row-v"><b>24</b><span>词</span></span>
+              </div>
+            </div>
+
+            <div class="vc-foot">
+              <div class="vc-div"></div>
+              <button class="btn btn-sec vc-clear" type="button">
+                <span>去清今天的复习（24）</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </section>
+
+          <a class="vc-today" href="today.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>
+            <span>回今日看看该学什么</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+  <script src="proto.js"></script>
+  <script>
+    /* 背单词按需显示：默认只留学习卡 + 本次战绩；词表 / 听音拼写各自点开、再点收起 */
+    (function () {
+      var grid = document.querySelector('.vc-grid')
+      var queue = document.querySelector('.vc-queue')
+      var qBtn = document.querySelector('.vc-q-toggle')
+      var qLabel = qBtn ? qBtn.querySelector('span') : null
+      var spell = document.querySelector('.vc-spell')
+      var sBtn = document.querySelector('.vc-spell-toggle')
+      var sLabel = sBtn ? sBtn.querySelector('span') : null
+      if (qBtn) qBtn.addEventListener('click', function () {
+        var open = grid.classList.toggle('queue-open')
+        if (queue) queue.hidden = !open
+        qBtn.classList.toggle('on', open)
+        qBtn.setAttribute('aria-expanded', open ? 'true' : 'false')
+        if (qLabel) qLabel.textContent = open ? '收起本组词表' : '查看本组 24 词'
+      })
+      if (sBtn && spell) sBtn.addEventListener('click', function () {
+        var collapsed = spell.classList.toggle('is-collapsed')
+        var open = !collapsed
+        grid.classList.toggle('spell-open', open)
+        sBtn.setAttribute('aria-expanded', open ? 'true' : 'false')
+        if (sLabel) sLabel.textContent = open ? '收起拼写' : '展开拼写'
+      })
+    })()
+  </script>
+</body>
+</html>

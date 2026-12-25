@@ -1,0 +1,115 @@
+/* examresult · 无壳整屏：成绩卡限高不拉空洞，分题型条与错题清单按比例吃满剩余高度，矮窗压缩字号与环 */
+.stage { background-color: var(--bg); }
+.xr-main {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 clamp(18px, 3vw, 44px) clamp(12px, 2vh, 24px);
+}
+.xr-top { width: 100% !important; height: clamp(54px, 7vh, 64px); }
+
+.xr-score {
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 clamp(240px, 31vh, 330px);
+  min-height: 0;
+  padding: clamp(12px, 2vh, 22px) clamp(18px, 2.2vw, 28px);
+  grid-template-columns: minmax(0, 1fr) clamp(160px, 20%, 248px) !important;
+  column-gap: clamp(14px, 2vw, 24px);
+  overflow: hidden;
+}
+.xr-score-head { height: clamp(24px, 3vh, 28px); }
+.xr-score-tag { height: clamp(24px, 2.8vh, 26px); }
+.xr-score-num {
+  margin-top: clamp(2px, 0.8vh, 8px);
+  height: auto;
+  min-height: clamp(58px, 10vh, 120px);
+  align-items: center;
+}
+.xr-score-num b { font-size: clamp(58px, 11.6vh, 132px); line-height: 1; }
+.xr-score-num span { font-size: clamp(18px, 2.8vh, 28px); line-height: 1.2; }
+.xr-uline { margin-top: clamp(4px, 0.8vh, 8px); }
+.xr-score-meta { margin-top: clamp(6px, 1.4vh, 14px); height: clamp(18px, 2.4vh, 24px); font-size: clamp(12px, 1.7vh, 16px); line-height: 1.3; }
+.xr-ring { width: clamp(112px, 17vh, 168px); height: auto; aspect-ratio: 1; }
+.xr-ring-wrap { gap: clamp(4px, 0.8vh, 8px); min-width: 0; }
+
+.xr-types {
+  margin-top: clamp(8px, 1.3vh, 12px);
+  width: 100% !important;
+  height: auto !important;
+  flex: 0 0 clamp(104px, 15vh, 168px);
+  min-height: 100px;
+  padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.4vw, 18px);
+  column-gap: clamp(8px, 1vw, 14px);
+}
+.xr-type { padding: clamp(6px, 1.1vh, 10px) clamp(8px, 0.9vw, 12px); min-height: 0; }
+.xr-type-k { font-size: clamp(12px, 1.7vh, 15px); line-height: 1.4; }
+.xr-type-v b { font-size: clamp(20px, 3.4vh, 34px); line-height: 1.15; }
+.xr-type-v span { font-size: 12px; }
+
+.xr-wrong {
+  margin-top: clamp(8px, 1.3vh, 12px);
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 0;
+  min-height: 160px;
+  padding: clamp(10px, 1.4vh, 14px) clamp(12px, 1.4vw, 18px) clamp(12px, 1.6vh, 16px);
+}
+.xr-wh { height: 26px; }
+.xr-wrows { min-height: 0; gap: clamp(6px, 1.2vh, 12px); overflow-y: auto; overflow-x: hidden; }
+.xr-wrow { flex: 1 1 0; min-height: clamp(46px, 6.4vh, 76px); padding: 0 clamp(10px, 1.2vw, 16px); gap: clamp(8px, 1vw, 14px); }
+.xr-wno { height: clamp(28px, 4vh, 40px); padding: 0 clamp(8px, 0.9vw, 11px); font-size: clamp(12px, 1.7vh, 16px); }
+.xr-ans-bad, .xr-ans-ok { height: clamp(26px, 3.8vh, 38px); padding: 0 clamp(7px, 0.8vw, 10px); font-size: clamp(12px, 1.7vh, 15px); }
+.xr-ans { font-size: clamp(12px, 1.7vh, 15px); gap: clamp(4px, 0.6vw, 7px); }
+.xr-foot {
+  width: 100% !important;
+  height: 44px;
+  flex: none;
+  margin-top: clamp(8px, 1.3vh, 12px);
+}
+.xr-foot { height: 44px; padding: 0 clamp(12px, 1.5vw, 18px); font-size: clamp(13px, 1.7vh, 15px); }
+
+/* 结果页交互新状态：错题行 / 分题型卡切选中 */
+.xr-wrow, .xr-type { cursor: pointer; }
+.xr-wrow.sel { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-ink); }
+.xr-type.sel { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-ink); }
+.xr-type.sel .xr-type-k { color: var(--accent-strong); }
+
+/* ---------- 窄窗 / 矮窗：成绩页内容超过一屏时可纵向滚动（不裁切下一步/底部按钮） ---------- */
+@media (max-width: 1100px), (max-height: 860px) {
+  .mv-layer[data-mv-file="examresult.html"] { overflow-y: auto; overflow-x: hidden; }
+  .xr-main { height: auto !important; min-height: 100%; }
+  .xr-score, .xr-types, .xr-wrong { flex: none !important; }
+  .xr-wrong .xr-wrows { overflow: visible; }
+  .xr-foot { flex: none; }
+}
+@media (max-width: 760px) {
+  .xr-main { padding: 0 12px 14px; }
+  .xr-types { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; height: auto !important; }
+  .xr-score { grid-template-columns: minmax(0, 1fr) 96px !important; }
+  .xr-ring { width: 84px; }
+  .xr-wrow { gap: 6px; padding: 8px 8px; }
+  .xr-ans { flex-wrap: wrap; row-gap: 4px; }
+}
+
+/* ---------- 真实数据接入补充：结果说明 / 待人工评阅行 / 选项文字收口 ---------- */
+.xr-note { width: 100%; flex: none; margin-top: 8px; }
+.xr-note-in {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  padding: 8px 14px; border-radius: var(--r-ctl);
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+}
+.xr-note-in b { font-weight: 800; color: var(--ink); }
+.xr-note-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.xr-note-acts .btn { height: 32px; padding: 0 12px; font-size: 12px; }
+.xr-ans { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+.xr-ans-bad, .xr-ans-ok { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; }
+.xr-ans-arrow, .xr-link-ico { display: inline-flex; align-items: center; flex: none; }
+.xr-wrow .link-strong .xr-arrow { width: 14px; height: 14px; }
+.xr-wrow-pend { background: var(--surface-2); }
+.xr-ans-pend {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 10px;
+  border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+}
+.xr-note.v16-empty { display: block; width: 100%; min-height: 0; padding: 0; overflow: visible; place-items: initial; flex: none; }

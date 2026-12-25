@@ -51,6 +51,10 @@ IMPORTED_SOURCES = os.path.join(APP_DATA_DIR, "sources.json")
 
 DB_PATH = os.path.join(APP_DATA_DIR, "study.db")
 BACKUP_DIR = os.path.join(APP_DATA_DIR, "backup")
+# 本机实例配置文件（Key / token 这类只属于这台机器的覆盖项）。
+# 定义在 _apply_local_override 之前，所以 MDSA_CONFIG 指向的临时配置可以把
+# 写路径也引到临时目录（测试不会碰仓库里的 server/config.local.json）。
+LOCAL_CONFIG_PATH = os.path.join(SERVER_DIR, "config.local.json")
 BACKUP_PREFIX = "studydeck_"
 # 恢复前自动留的安全副本走另一个前缀，不跟用户自己点出来的备份混在一个列表里
 BEFORE_RESTORE_PREFIX = "studydeck_before_restore_"

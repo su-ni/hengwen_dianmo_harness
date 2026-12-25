@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 考场</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* exam · 有壳：页头 82+12 + 统计条 38 + 卷单 592 + 组卷条 56（净高 804）
+       主对象 = 卷单（奶白 hero 卡 2px 墨线 + 右下切角 + 4px 硬影），6 行卷卡；甜橙只给「继续」 */
+
+    .page-head { height: 36px; }
+
+    /* ---------- 统计条 38：一行 chip ---------- */
+    .xm-stats { width: 1160px; height: 38px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .xm-stat {
+      height: 38px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      white-space: nowrap;
+    }
+    .xm-stat-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .xm-stat-v {
+      font-size: 16px; line-height: 20px; font-weight: 800; color: var(--ink);
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .xm-stat-v i { font-style: normal; font-size: 13px; font-weight: 800; color: var(--ink-3); margin-left: 1px; }
+    .xm-stat-v small { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); margin-left: 3px; }
+    .xm-stat-hot {
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .xm-stat-hot .xm-stat-k,
+    .xm-stat-hot .xm-stat-v,
+    .xm-stat-hot .xm-stat-v small { color: var(--c-yellow-d); }
+    .xm-meter { display: block; width: 48px; height: 7px; flex: none; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .xm-meter b { display: block; height: 100%; border-radius: 4px; background: var(--line-ink); }
+
+    /* ---------- 主区：左卷单（主对象）+ 右建议栏 ---------- */
+    .xm-body { margin-top: 12px; width: 1160px; height: 638px; flex: none; display: flex; gap: 12px; }
+    .xm-sheet {
+      flex: 1; min-width: 0; height: 100%;
+      padding: 12px 14px 10px;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border-radius: var(--r-hero);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+    }
+    .xm-side { width: 300px; height: 100%; flex: none; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .xm-sc {
+      padding: 11px 14px; min-height: 0;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-card);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .xm-sc-t { height: 24px; flex: none; display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .xm-sc-t > .ico { width: 15px; height: 15px; color: var(--accent); }
+    .xm-sc-t .tag { margin-left: auto; }
+    .xm-tip { background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2)); box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); color: var(--c-yellow-d); }
+    .xm-tip .xm-sc-t { color: var(--c-yellow-d); }
+    .xm-tip-main { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .xm-tip-main b { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .xm-tip-main span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); }
+    .xm-tip-tx { margin-top: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+    .xm-tip-acts { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+    .xm-tip-acts .btn { height: 34px; padding: 0 12px; font-size: 13px; font-weight: 800; }
+    .xm-tip-acts .link-strong { font-size: 12px; }
+    .xm-trend { flex: 1; }
+    .xm-trend-svg { margin-top: 6px; width: 100%; flex: 1; min-height: 0; }
+    .xm-weak { flex: 1; }
+    .xm-weak-list { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .xm-weak-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; align-items: center; }
+    .xm-weak-row:hover .xm-weak-n { color: var(--accent); }
+    .xm-weak-n { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .xm-weak-r { font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .xm-weak-bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .xm-weak-bar b { display: block; height: 100%; border-radius: 3px; background: var(--accent-strong); }
+    .xm-weak-more { margin-top: auto; padding-top: 6px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); }
+    .xm-weak-more:hover { color: var(--ink); }
+    .xm-sh, .xm-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 90px 150px 170px 112px;
+      column-gap: 12px;
+      align-items: center;
+      padding: 0 12px 0 16px;
+    }
+    .xm-sh { height: 28px; flex: none; margin-bottom: 8px; }
+    .xm-sh-t { display: flex; align-items: center; gap: 8px; }
+    .xm-sh-t h2 {
+      font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .xm-cnt {
+      height: 20px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xm-sh-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .xm-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+
+    /* 行卡 84 */
+    .xm-row {
+      flex: 1; min-height: 84px; position: relative;
+      border-radius: var(--r-card);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .xm-row:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    /* 在做的一卷：练习黄糖果面 + 2px 墨线 + 右下切角 + 2px 硬影 */
+    .xm-row.on {
+      border-radius: var(--r-card) var(--r-card) 4px var(--r-card);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .xm-row.on:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm); }
+
+    /* 年份 / 卷名 */
+    .xm-id { min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .xm-year {
+      font-size: 28px; line-height: 32px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .xm-yr { margin-left: -3px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .xm-name { margin-left: 4px; font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+    .xm-row.on .xm-year, .xm-row.on .xm-yr, .xm-row.on .xm-name { color: var(--c-yellow-d); }
+
+    /* AI 卷标：紫糖果块 */
+    .xm-ai-mark {
+      height: 34px; padding: 0 10px 0 8px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 10px 10px 3px 10px;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      font-size: 16px; line-height: 1; font-weight: 900; letter-spacing: .01em;
+      white-space: nowrap;
+    }
+    .xm-ai-mark .ico { width: 14px; height: 14px; }
+
+    /* 题量 */
+    .xm-qty {
+      font-family: var(--mono); font-size: 13px; line-height: 20px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xm-qty b { font-size: 18px; line-height: 20px; font-weight: 800; color: var(--ink); }
+    .xm-row.on .xm-qty, .xm-row.on .xm-qty b { color: var(--c-yellow-d); }
+
+    /* 最佳分数 / 未做 / 未交 */
+    .xm-best { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 6px; white-space: nowrap; }
+    .xm-score { display: inline-flex; align-items: baseline; gap: 3px; }
+    .xm-score b {
+      font-size: 22px; line-height: 24px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .xm-score span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); }
+    .xm-row.on .xm-score b, .xm-row.on .xm-score span { color: var(--c-yellow-d); }
+    .xm-track { display: block; width: 92px; height: 6px; flex: none; border-radius: 3px; background: var(--line); overflow: hidden; }
+    .xm-track b { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); }
+    .xm-row.on .xm-track { background: var(--c-line); }
+    .xm-row.on .xm-track b { background: var(--line-ink); }
+    .xm-best-none { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+
+    /* 状态 */
+    .xm-st { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5px; }
+    .xm-st-p {
+      height: 24px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap;
+    }
+    .xm-st-p i { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent-soft); }
+    .xm-st-p.doing { background: var(--line-ink); color: var(--accent-ink); }
+    .xm-st-p.done { background: var(--c-green-1); color: var(--c-green-d); box-shadow: inset 0 0 0 1px var(--c-line); }
+    .xm-st-p.todo { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .xm-st-sub {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xm-row.on .xm-st-sub { color: var(--c-yellow-d); }
+
+    /* 行按钮（全为真链接） */
+    .xm-go {
+      width: 112px; height: 40px; padding: 0 12px; gap: 5px;
+      font-size: 15px; font-weight: 800; line-height: 1; white-space: nowrap;
+    }
+    .xm-go .ico { width: 14px; height: 14px; }
+
+    /* ---------- 底部 AI 组卷工具条 56 ---------- */
+    .xm-mk {
+      margin-top: 12px; width: 1160px; height: 56px; flex: none;
+      padding: 0 12px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .xm-mk-ic {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+    }
+    .xm-mk-ic .ico { width: 16px; height: 16px; }
+    .xm-mk-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .xm-vr { width: 1px; height: 24px; flex: none; background: var(--line); margin: 0 2px; }
+    .xm-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .xm-subj {
+      height: 34px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 0; border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font: inherit; color: inherit; cursor: pointer;
+      white-space: nowrap;
+    }
+    .xm-subj:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+    .xm-subj b { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); }
+    .xm-subj .ico { width: 12px; height: 12px; color: var(--ink-3); flex: none; }
+    .xm-subj-menu {
+      position: fixed; z-index: 92; min-width: 168px; max-width: min(300px, calc(100vw - 16px));
+      padding: 6px; border-radius: var(--r-card); background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--line-ink), var(--sh-2);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .xm-subj-menu-h { padding: 4px 8px 6px; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .xm-subj-mi {
+      min-height: 34px; padding: 6px 9px; width: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 0; border-radius: 8px; background: transparent; color: var(--ink);
+      font: inherit; font-size: 14px; line-height: 20px; font-weight: 700; text-align: left; cursor: pointer;
+    }
+    .xm-subj-mi:hover { background: var(--surface-3); }
+    .xm-subj-mi.on { background: var(--line-ink); color: var(--accent-ink); }
+    .xm-subj-mi-kind { flex: none; font-family: var(--mono); font-size: 10px; font-weight: 700; opacity: .65; }
+    .xm-qtyk { margin-left: 4px; }
+    .xm-seg {
+      height: 36px; padding: 2px;
+      display: inline-flex; align-items: center; gap: 2px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .xm-seg-p {
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: 8px;
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xm-seg-p:hover { color: var(--ink); }
+    .xm-seg-p.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: var(--sh-btn-sm); }
+    .xm-gen {
+      margin-left: auto; height: 40px; padding: 0 16px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-btn);
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn);
+      font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .xm-gen:hover { filter: brightness(.97); }
+    .xm-gen .ico { width: 14px; height: 14px; }
+  </style>
+</head>
+<body data-face="exam" data-crumb="练习" data-leaf="考场">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <!-- 页头 -->
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="practice.html">练习</a><i>/</i><b>考场</b></div>
+          <div class="ph-meta">2026-12-17 周四 · 高等数学 · 6 份卷 · 100 题</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="practice.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回练习</span>
+          </a>
+          <a class="pill-link" href="classroom.html">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+            <span>回课堂</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 一行统计 chip -->
+      <div class="xm-stats" aria-label="统计">
+        <span class="xm-stat">
+          <span class="xm-stat-k">动过</span>
+          <b class="xm-stat-v">4<i>/6</i></b>
+          <i class="xm-meter" aria-hidden="true"><b style="width:67%"></b></i>
+        </span>
+        <span class="xm-stat">
+          <span class="xm-stat-k">交过</span>
+          <b class="xm-stat-v">4<small>次</small></b>
+        </span>
+        <span class="xm-stat xm-stat-hot">
+          <span class="xm-stat-k">最高</span>
+          <b class="xm-stat-v">86<small>分</small></b>
+        </span>
+        <span class="xm-stat">
+          <span class="xm-stat-k">真题</span>
+          <b class="xm-stat-v">5</b>
+        </span>
+        <span class="xm-stat">
+          <span class="xm-stat-k">AI 组卷</span>
+          <b class="xm-stat-v">1</b>
+        </span>
+      </div>
+
+      <!-- 主区：左卷单 + 右建议栏 -->
+      <div class="xm-body">
+      <section class="xm-sheet" aria-label="卷子 6 份">
+        <div class="xm-sh">
+          <div class="xm-sh-t"><h2>卷子</h2><span class="xm-cnt">6 份</span></div>
+          <span class="xm-sh-k">题量</span>
+          <span class="xm-sh-k">最佳</span>
+          <span class="xm-sh-k">状态</span>
+          <span aria-hidden="true"></span>
+        </div>
+
+        <div class="xm-rows">
+          <!-- 2025 · 在做 -->
+          <article class="xm-row on" aria-label="2025 年 · 高等数学真题 · 最佳 86 分 · 在做">
+            <div class="xm-id">
+              <span class="xm-year">2025</span><span class="xm-yr">年</span>
+              <span class="xm-name">高等数学真题</span>
+            </div>
+            <span class="xm-qty"><b>16</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-score"><b>86</b><span>分</span></span>
+              <i class="xm-track" aria-hidden="true"><b style="width:86%"></b></i>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p doing"><i aria-hidden="true"></i>在做</span>
+              <span class="xm-st-sub">做过 2 次</span>
+            </div>
+            <a class="btn btn-primary xm-go" href="examrun.html">
+              <span>继续</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+
+          <!-- 2024 -->
+          <article class="xm-row" aria-label="2024 年 · 高等数学真题 · 最佳 82 分">
+            <div class="xm-id">
+              <span class="xm-year">2024</span><span class="xm-yr">年</span>
+              <span class="xm-name">高等数学真题</span>
+            </div>
+            <span class="xm-qty"><b>16</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-score"><b>82</b><span>分</span></span>
+              <i class="xm-track" aria-hidden="true"><b style="width:82%"></b></i>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p done">已交</span>
+              <span class="xm-st-sub">做过 1 次</span>
+            </div>
+            <a class="btn btn-sec xm-go" href="examrun.html">
+              <span>重做</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+
+          <!-- 2023 -->
+          <article class="xm-row" aria-label="2023 年 · 高等数学真题 · 最佳 68 分">
+            <div class="xm-id">
+              <span class="xm-year">2023</span><span class="xm-yr">年</span>
+              <span class="xm-name">高等数学真题</span>
+            </div>
+            <span class="xm-qty"><b>16</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-score"><b>68</b><span>分</span></span>
+              <i class="xm-track" aria-hidden="true"><b style="width:68%"></b></i>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p done">已交</span>
+              <span class="xm-st-sub">做过 1 次</span>
+            </div>
+            <a class="btn btn-sec xm-go" href="examrun.html">
+              <span>重做</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+
+          <!-- 2022 · 未做 -->
+          <article class="xm-row" aria-label="2022 年 · 高等数学真题 · 未做">
+            <div class="xm-id">
+              <span class="xm-year">2022</span><span class="xm-yr">年</span>
+              <span class="xm-name">高等数学真题</span>
+            </div>
+            <span class="xm-qty"><b>16</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-best-none">未做</span>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p todo">未做</span>
+              <span class="xm-st-sub">未开始</span>
+            </div>
+            <a class="btn btn-sec xm-go" href="examrun.html">
+              <span>开始</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+
+          <!-- 2021 · 未做 -->
+          <article class="xm-row" aria-label="2021 年 · 高等数学真题 · 未做">
+            <div class="xm-id">
+              <span class="xm-year">2021</span><span class="xm-yr">年</span>
+              <span class="xm-name">高等数学真题</span>
+            </div>
+            <span class="xm-qty"><b>16</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-best-none">未做</span>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p todo">未做</span>
+              <span class="xm-st-sub">未开始</span>
+            </div>
+            <a class="btn btn-sec xm-go" href="examrun.html">
+              <span>开始</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+
+          <!-- AI 组卷 · 在做 -->
+          <article class="xm-row" aria-label="AI 组卷 · 高等数学 · 20 题 · 在做">
+            <div class="xm-id">
+              <span class="xm-ai-mark">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                <span>AI</span>
+              </span>
+              <span class="xm-name">组卷 · 高等数学</span>
+            </div>
+            <span class="xm-qty"><b>20</b> 题</span>
+            <div class="xm-best">
+              <span class="xm-best-none">未交</span>
+            </div>
+            <div class="xm-st">
+              <span class="xm-st-p doing"><i aria-hidden="true"></i>在做</span>
+              <span class="xm-st-sub">已答 8 / 20</span>
+            </div>
+            <a class="btn btn-sec xm-go" href="examrun.html">
+              <span>开始</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </article>
+        </div>
+      </section>
+
+      <!-- 右侧：今日建议 / 最近成绩 / 薄弱考点 -->
+      <aside class="xm-side" aria-label="考场建议">
+        <section class="xm-sc xm-tip">
+          <div class="xm-sc-t">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            <span>今日建议</span>
+            <span class="tag">距考 88 天</span>
+          </div>
+          <div class="xm-tip-main">
+            <b>先重做 2023 年真题</b>
+            <span>上次 68 分 · 目标 80+ · 约 40 分钟</span>
+          </div>
+          <p class="xm-tip-tx">薄弱集中在「换元积分上限」和「分段函数求导」，先限时重做一套再对答案。</p>
+          <div class="xm-tip-acts">
+            <a class="btn btn-primary" href="examrun.html">去重做</a>
+            <a class="link-strong" href="practice.html">针对练 10 题 →</a>
+          </div>
+        </section>
+
+        <section class="xm-sc xm-trend">
+          <div class="xm-sc-t">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            <span>最近成绩</span>
+            <span class="tag">近 4 次</span>
+          </div>
+          <svg class="xm-trend-svg" viewBox="0 0 264 86" role="img" aria-label="最近成绩 68、82、86、78 分">
+            <path d="M18 16H252M18 40H252M18 64H252" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+            <path d="M20 52 L90 40 L160 34 L234 46 L234 64 L20 64 Z" fill="var(--accent-soft)" opacity=".55"/>
+            <polyline points="20,52 90,40 160,34 234,46" fill="none" stroke="var(--accent-strong)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="20" cy="52" r="4" fill="var(--surface)" stroke="var(--accent-strong)" stroke-width="2.5"/>
+            <circle cx="90" cy="40" r="4" fill="var(--surface)" stroke="var(--accent-strong)" stroke-width="2.5"/>
+            <circle cx="160" cy="34" r="4" fill="var(--surface)" stroke="var(--accent-strong)" stroke-width="2.5"/>
+            <circle cx="234" cy="46" r="5" fill="var(--accent-strong)" stroke="var(--surface)" stroke-width="2"/>
+            <text x="20" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink-3)" font-family="var(--mono)">2022</text>
+            <text x="90" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink-3)" font-family="var(--mono)">2023</text>
+            <text x="160" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink-3)" font-family="var(--mono)">2024</text>
+            <text x="234" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent-strong)" font-family="var(--mono)">本次 78</text>
+            <text x="160" y="24" text-anchor="middle" font-size="10" font-weight="800" fill="var(--ink)" font-family="var(--mono)">最高 86</text>
+          </svg>
+        </section>
+
+        <section class="xm-sc xm-weak">
+          <div class="xm-sc-t">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 16H3z"/><path d="M12 9v5M12 17v.5"/></svg>
+            <span>薄弱考点</span>
+            <span class="tag">3 条</span>
+          </div>
+          <div class="xm-weak-list">
+            <a class="xm-weak-row" href="practice.html">
+              <span class="xm-weak-n">换元积分上限</span>
+              <span class="xm-weak-r">1 / 4</span>
+              <i class="xm-weak-bar" aria-hidden="true"><b style="width:25%"></b></i>
+            </a>
+            <a class="xm-weak-row" href="practice.html">
+              <span class="xm-weak-n">分段函数求导</span>
+              <span class="xm-weak-r">0 / 4</span>
+              <i class="xm-weak-bar" aria-hidden="true"><b style="width:8%"></b></i>
+            </a>
+            <a class="xm-weak-row" href="explain.html">
+              <span class="xm-weak-n">分部积分循环</span>
+              <span class="xm-weak-r">2 / 5</span>
+              <i class="xm-weak-bar" aria-hidden="true"><b style="width:40%"></b></i>
+            </a>
+          </div>
+          <a class="xm-weak-more" href="chat.html">让问点墨安排专项练习 →</a>
+        </section>
+      </aside>
+      </div>
+
+      <!-- 底部 AI 组卷工具条 -->
+      <section class="xm-mk" aria-label="AI 组卷">
+        <span class="xm-mk-ic">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+        </span>
+        <h2 class="xm-mk-t">AI 组卷</h2>
+        <i class="xm-vr" aria-hidden="true"></i>
+        <button class="xm-subj" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="切换 AI 组卷科目" title="切换 AI 组卷科目">
+          <span class="xm-k">科目</span>
+          <b>高等数学</b>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <span class="xm-k xm-qtyk">题量</span>
+        <nav class="xm-seg" aria-label="题量">
+          <a class="xm-seg-p" href="examrun.html">10 题</a>
+          <a class="xm-seg-p on" href="examrun.html" aria-current="true">20 题</a>
+          <a class="xm-seg-p" href="examrun.html">30 题</a>
+          <a class="xm-seg-p" href="examrun.html">40 题</a>
+        </nav>
+        <a class="xm-gen" href="examrun.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          <span>组一套</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </section>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

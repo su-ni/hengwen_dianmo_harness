@@ -1,0 +1,715 @@
+.mv-layer[data-mv-file="vocab.html"] .page-head{ height: 36px; }
+    [hidden] { display: none !important; }
+
+    /* ---------- 网格：默认两栏（学习卡 | 本次战绩），展开词表时回到三栏 ---------- */
+    .vc-grid { width: 1160px; height: 756px; display: grid; grid-template-columns: 1fr 308px; column-gap: 16px; }
+    .vc-grid.queue-open { grid-template-columns: 244px 1fr 308px; }
+
+    /* ---------- 左栏 244×710：这一组词队列 ---------- */
+    .vc-queue {
+      width: 244px; height: 756px; padding: 12px;
+      background: var(--surface);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .vc-q-head { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .vc-q-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .vc-q-list { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .vc-qrow {
+      height: 26px; flex: none;
+      display: flex; align-items: center; gap: 7px;
+      padding: 0 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+    }
+    .vc-qrow:hover { background: var(--hover); }
+    .vc-qdot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ink-3); }
+    .vc-qw { min-width: 0; }
+    .vc-qc { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .vc-qrow.done .vc-qw { font-weight: 600; color: var(--ink-2); }
+    .vc-qrow.pending .vc-qdot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+    .vc-qrow.pending .vc-qw { font-weight: 500; color: var(--ink-3); }
+    .vc-qrow.on {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+    }
+    .vc-qrow.on .vc-qdot { background: var(--accent); }
+    .vc-qrow.on .vc-qw { color: var(--c-pink-d); font-weight: 800; }
+    .vc-qrow.on .vc-qc { color: var(--c-pink-d); font-weight: 700; }
+
+    /* ---------- 中栏：阶段条 44 + 学习卡（铺满）+ 拼写卡（默认收起成头行 58） ---------- */
+    .vc-mid { width: 100%; height: 756px; display: flex; flex-direction: column; }
+
+    /* 阶段条 44 */
+    .vc-stagebar { height: 44px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .vc-stage {
+      height: 34px; flex: none; padding: 0 13px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .vc-stage i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
+    .vc-prog { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .vc-prog-track { flex: 1; min-width: 0; height: 10px; border-radius: 5px; background: var(--tick-rest); overflow: hidden; }
+    .vc-prog-track i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+    .vc-prog-n {
+      flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .vc-acts { flex: none; display: flex; align-items: center; gap: 6px; }
+    .vc-ico-btn {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .vc-ico-btn:hover { background: var(--surface-3); }
+    .vc-ico-btn .ico { width: 18px; height: 18px; }
+    .vc-end { flex: none; }
+
+    /* 学习卡（主对象）：背单词粉糖果面 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .vc-card {
+      margin-top: 12px; width: 100%; flex: 1; min-height: 0;
+      padding: 28px 32px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      color: var(--c-pink-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .vc-metarow { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-meta {
+      height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--c-pink-d); white-space: nowrap;
+    }
+    .vc-q-toggle {
+      height: 28px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .vc-q-toggle:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .vc-q-toggle.on { background: var(--line-ink); color: var(--accent-ink); box-shadow: var(--sh-btn-sm); }
+    .vc-q-toggle .ico { width: 13px; height: 13px; }
+    .vc-wordrow { margin-top: 10px; height: 112px; flex: none; display: flex; align-items: center; gap: 16px; }
+    .vc-word {
+      flex: none;
+      font-size: 72px; line-height: 84px; font-weight: 800; letter-spacing: -.02em;
+      color: var(--c-pink-d); white-space: nowrap;
+    }
+    .vc-phon { flex: none; font-size: 22px; line-height: 30px; font-weight: 600; color: var(--c-pink-d); white-space: nowrap; }
+    .vc-say {
+      align-self: center; width: 48px; height: 48px; flex: none; margin-left: 4px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .vc-say:hover { background: var(--surface-3); }
+    .vc-say .ico { width: 20px; height: 20px; }
+    .vc-uline { margin-top: 8px; width: 56px; height: 6px; flex: none; border-radius: 3px; background: var(--accent); }
+
+    /* 例句 56：奶白引文块 + 3px 甜橙竖条 */
+    .vc-ex {
+      margin-top: 36px; height: 76px; flex: none;
+      display: flex; align-items: center;
+      padding: 0 14px 0 16px;
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* 判后释义 60：奶白答案块 + 2px 墨线 + 2px 硬影 */
+    .vc-def {
+      margin-top: 24px; height: 76px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .vc-def-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ok);
+    }
+    .vc-def-ico .ico { width: 14px; height: 14px; }
+    .vc-def-t { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+
+    /* 图文助记：词根拆解 + 示意图（接入后可由 fetch_word_detail 的图片/释义替换文案） */
+    .vc-mnemonic {
+      margin-top: 10px; min-height: 48px; flex: none;
+      padding: 5px 12px 5px 6px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-mn-art {
+      width: 40px; height: 40px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-mn-art svg { width: 28px; height: 28px; }
+    .vc-mn-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .vc-mn-k {
+      font-family: var(--mono); font-size: 11px; line-height: 14px; font-weight: 700;
+      letter-spacing: .04em; color: var(--c-pink-d); opacity: .72;
+    }
+    .vc-mnemonic-t { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: normal; }
+    .vc-grid.spell-open .vc-mnemonic { display: none; }
+    .vc-group { height: 34px; padding: 0 12px; font-size: 13px; }
+
+    /* 判定区：标签行 40 + 三档 58 */
+    .vc-judge { margin-top: auto; flex: none; }
+    .vc-judge-head { height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .vc-ask { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-pink-d); white-space: nowrap; }
+    .vc-next .ico { width: 14px; height: 14px; }
+    .vc-tiers { margin-top: 12px; height: 64px; display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 10px; }
+    .vc-tier {
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 0 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 16px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .vc-tier:hover { background: var(--surface-3); }
+    .vc-key {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 7px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .vc-tier.on {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+    }
+    .vc-tier.on:hover { background: var(--line-ink); }
+    .vc-tier.on .vc-key { background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: none; }
+
+    /* 拼写卡：默认收起成头行 58；点「展开拼写」展开为 182（白卡 + 34 头行 + 50×58 字母格） */
+    .vc-spell {
+      margin-top: 12px; width: 100%; height: 182px; flex: none;
+      padding: 18px 20px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .vc-spell.is-collapsed { height: 58px; padding: 12px 20px; }
+    .vc-spell.is-collapsed .vc-spell-body { display: none; }
+    .vc-spell.is-collapsed .vc-spell-r > :not(.vc-spell-toggle) { display: none; }
+    .vc-spell-toggle .ico { width: 14px; height: 14px; transition: transform .15s ease; }
+    .vc-spell:not(.is-collapsed) .vc-spell-toggle .ico { transform: rotate(180deg); }
+
+    /* 展开拼写时学习卡回到紧凑档，保证整屏 1440×900 不溢出 */
+    .vc-grid.spell-open .vc-card { padding: 20px 24px; }
+    .vc-grid.spell-open .vc-metarow { height: 24px; }
+    .vc-grid.spell-open .vc-q-toggle { height: 24px; }
+    .vc-grid.spell-open .vc-wordrow { margin-top: 6px; height: 80px; gap: 14px; }
+    .vc-grid.spell-open .vc-word { font-size: var(--fs-hero); line-height: 76px; }
+    .vc-grid.spell-open .vc-phon { font-size: 20px; line-height: 28px; }
+    .vc-grid.spell-open .vc-say { width: 44px; height: 44px; }
+    .vc-grid.spell-open .vc-uline { margin-top: 4px; }
+    .vc-grid.spell-open .vc-ex { margin-top: 22px; height: 60px; }
+    .vc-grid.spell-open .vc-def { margin-top: 14px; height: 64px; }
+    .vc-grid.spell-open .vc-judge-head { height: 40px; }
+    .vc-grid.spell-open .vc-tiers { margin-top: 10px; height: 58px; }
+    .vc-grid.spell-open .vc-tier { height: 58px; }
+    .vc-spell-head { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .vc-spell-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .vc-spell-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .vc-spell-r { display: flex; align-items: center; gap: 6px; flex: none; }
+    .vc-spell-r .btn { height: 34px; }
+    .vc-spell-body { height: 58px; flex: none; display: flex; align-items: center; gap: 12px; }
+    .vc-tiles { display: flex; align-items: center; gap: 8px; flex: none; }
+    .vc-tile {
+      width: 50px; height: 58px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 24px; line-height: 1; font-weight: 800; color: var(--ink);
+    }
+    .vc-tile.cur {
+      position: relative;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--accent), 2px 2px 0 var(--accent);
+    }
+    .vc-tile.cur i { width: 2px; height: 24px; border-radius: 1px; background: var(--ink); }
+    .vc-clue {
+      margin-left: auto; height: 34px; flex: none;
+      display: inline-flex; align-items: center;
+      padding: 0 12px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+
+    /* ---------- 右栏 308×756：本次战绩 686 + 回今日 58 ---------- */
+    .vc-side { width: 308px; height: 756px; display: flex; flex-direction: column; }
+    .vc-stats {
+      width: 308px; height: 686px; flex: none;
+      padding: 18px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .vc-s-head { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .vc-s-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+
+    /* 正确率环 212 */
+    .vc-ring { position: relative; width: 212px; height: 212px; margin: 20px auto 0; flex: none; }
+    .vc-ring svg { width: 212px; height: 212px; display: block; }
+    .vc-ring-track { fill: none; stroke: var(--tick-rest); stroke-width: 18; }
+    .vc-ring-arc { fill: none; stroke: var(--ok); stroke-width: 18; stroke-linecap: round; }
+    .vc-ring-c {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .vc-ring-n { font-size: var(--fs-2xl); line-height: 40px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .vc-ring-l { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+
+    /* 认识 / 不认识 */
+    .vc-kv { margin-top: 14px; height: 88px; flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+    .vc-kvt {
+      display: flex; flex-direction: column; justify-content: center; gap: 2px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .vc-k { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .vc-v { font-size: var(--fs-xl); line-height: 32px; font-weight: 800; letter-spacing: -.01em; color: var(--danger-text); font-variant-numeric: tabular-nums; }
+    .vc-kvt.ok {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .vc-kvt.ok .vc-k { color: var(--c-green-d); }
+    .vc-kvt.ok .vc-v { color: var(--c-green-d); }
+
+    .vc-div { margin: 24px 0 22px; height: 1px; flex: none; background: var(--line); }
+
+    /* 这一组 / 待复习 */
+    .vc-rows { flex: none; display: flex; flex-direction: column; gap: 8px; }
+    .vc-row {
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      padding: 0 12px;
+    }
+    .vc-row-lg { height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+    .vc-row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .vc-row-name { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .vc-row-v { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .vc-row-v b { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--ink); }
+    .vc-row-v span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .vc-bar { display: block; height: 6px; border-radius: 3px; background: var(--tick-rest); overflow: hidden; }
+    .vc-bar i { display: block; height: 100%; border-radius: 3px; background: var(--line-ink); }
+    .vc-row-sm { height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* 去清今天的复习 */
+    .vc-foot { margin-top: auto; flex: none; }
+    .vc-foot .vc-div { margin: 0 0 14px; }
+    .vc-clear { width: 100%; height: 44px; }
+    .vc-clear .ico { width: 14px; height: 14px; color: var(--accent); }
+
+    /* 回今日看看该学什么 58 */
+    .vc-today {
+      margin-top: 12px; width: 308px; height: 58px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 0 16px;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .vc-today:hover { background: var(--surface-3); }
+    .vc-today > .ico:first-child { width: 18px; height: 18px; color: var(--accent); }
+    .vc-today span { flex: 1; min-width: 0; }
+    .vc-today > .ico:last-child { width: 16px; height: 16px; color: var(--ink-2); }
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {}
+.mv-layer[data-mv-file="vocab.html"] .page-head{ height: 36px; }
+
+.vc-grid {
+  --vc-x: max(0px, calc(100vh - 900px)); /* 相对 1440×900 的增高量，用于高窗等比放大卡内元素 */
+  width: 100%; height: auto; flex: 1; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 308px;
+}
+.vc-grid.queue-open { grid-template-columns: 244px minmax(0, 1fr) 308px; }
+.vc-queue { width: 100%; height: 100%; min-height: 0; padding: calc(12px + var(--vc-x) * 0.012); }
+.vc-mid { width: 100%; height: 100%; min-width: 0; }
+.vc-side { width: 100%; height: 100%; min-width: 0; }
+.vc-stats { width: 100%; height: auto; flex: 1; min-height: 0; }
+.vc-today { width: 100%; }
+
+/* ---- 高窗比例：卡片变高时同步放大学习卡内容，避免释义与判定区之间出现大空洞（900 高时与原尺寸一致） ---- */
+.vc-card { padding: calc(28px + var(--vc-x) * 0.035) calc(32px + var(--vc-x) * 0.045); }
+.vc-metarow { height: calc(28px + var(--vc-x) * 0.02); }
+.vc-wordrow { margin-top: calc(10px + var(--vc-x) * 0.02); height: calc(112px + var(--vc-x) * 0.20); }
+.vc-word { font-size: calc(72px + var(--vc-x) * 0.09); line-height: calc(84px + var(--vc-x) * 0.12); }
+.vc-phon { font-size: calc(22px + var(--vc-x) * 0.025); line-height: calc(30px + var(--vc-x) * 0.03); }
+.vc-say { width: calc(48px + var(--vc-x) * 0.045); height: calc(48px + var(--vc-x) * 0.045); }
+.vc-say .ico { width: calc(20px + var(--vc-x) * 0.02); height: calc(20px + var(--vc-x) * 0.02); }
+.vc-uline { margin-top: calc(8px + var(--vc-x) * 0.012); height: calc(6px + var(--vc-x) * 0.012); }
+.vc-ex {
+  margin-top: calc(36px + var(--vc-x) * 0.10);
+  height: calc(76px + var(--vc-x) * 0.12);
+  font-size: calc(16px + var(--vc-x) * 0.015);
+  line-height: calc(24px + var(--vc-x) * 0.025);
+}
+.vc-def { margin-top: calc(24px + var(--vc-x) * 0.085); height: calc(76px + var(--vc-x) * 0.12); }
+.vc-def-ico { width: calc(28px + var(--vc-x) * 0.025); height: calc(28px + var(--vc-x) * 0.025); }
+.vc-def-t { font-size: calc(20px + var(--vc-x) * 0.025); line-height: calc(28px + var(--vc-x) * 0.03); }
+.vc-judge-head { height: calc(44px + var(--vc-x) * 0.05); }
+.vc-ask { font-size: calc(16px + var(--vc-x) * 0.012); }
+.vc-tiers { margin-top: calc(12px + var(--vc-x) * 0.025); height: calc(64px + var(--vc-x) * 0.10); }
+.vc-tier { height: calc(64px + var(--vc-x) * 0.10); font-size: calc(16px + var(--vc-x) * 0.012); }
+.vc-key { width: calc(24px + var(--vc-x) * 0.022); height: calc(24px + var(--vc-x) * 0.022); }
+
+/* 拼写展开态（学习卡收紧但同样跟随高窗放大） */
+.vc-grid.spell-open .vc-card { padding: calc(20px + var(--vc-x) * 0.03) calc(24px + var(--vc-x) * 0.05); }
+.vc-grid.spell-open .vc-metarow { height: calc(24px + var(--vc-x) * 0.02); }
+.vc-grid.spell-open .vc-wordrow { margin-top: calc(6px + var(--vc-x) * 0.02); height: calc(80px + var(--vc-x) * 0.16); }
+.vc-grid.spell-open .vc-word { font-size: calc(64px + var(--vc-x) * 0.07); line-height: calc(76px + var(--vc-x) * 0.10); }
+.vc-grid.spell-open .vc-phon { font-size: calc(20px + var(--vc-x) * 0.025); line-height: calc(28px + var(--vc-x) * 0.03); }
+.vc-grid.spell-open .vc-say { width: calc(44px + var(--vc-x) * 0.04); height: calc(44px + var(--vc-x) * 0.04); }
+.vc-grid.spell-open .vc-uline { margin-top: calc(4px + var(--vc-x) * 0.012); height: calc(5px + var(--vc-x) * 0.01); }
+.vc-grid.spell-open .vc-ex {
+  margin-top: calc(22px + var(--vc-x) * 0.08);
+  height: calc(60px + var(--vc-x) * 0.10);
+  font-size: calc(13px + var(--vc-x) * 0.012);
+  line-height: calc(18px + var(--vc-x) * 0.02);
+}
+.vc-grid.spell-open .vc-def { margin-top: calc(14px + var(--vc-x) * 0.07); height: calc(64px + var(--vc-x) * 0.10); }
+.vc-grid.spell-open .vc-def-ico { width: calc(24px + var(--vc-x) * 0.02); height: calc(24px + var(--vc-x) * 0.02); }
+.vc-grid.spell-open .vc-def-t { font-size: calc(15px + var(--vc-x) * 0.02); line-height: calc(20px + var(--vc-x) * 0.025); }
+.vc-grid.spell-open .vc-judge-head { height: calc(30px + var(--vc-x) * 0.04); }
+.vc-grid.spell-open .vc-tiers { margin-top: calc(4px + var(--vc-x) * 0.02); height: calc(44px + var(--vc-x) * 0.08); }
+.vc-grid.spell-open .vc-tier { height: calc(44px + var(--vc-x) * 0.08); font-size: calc(14px + var(--vc-x) * 0.01); }
+
+/* 右栏本次战绩：环 / 两格 / 两条统计同步跟随高窗放大（环宽受 308px 栏宽约束） */
+.vc-stats { padding: calc(18px + var(--vc-x) * 0.03); }
+.vc-s-head { height: calc(26px + var(--vc-x) * 0.02); }
+.vc-ring {
+  margin-top: calc(20px + var(--vc-x) * 0.05);
+  width: calc(212px + var(--vc-x) * 0.22); height: calc(212px + var(--vc-x) * 0.22);
+}
+.vc-ring svg { width: calc(212px + var(--vc-x) * 0.22); height: calc(212px + var(--vc-x) * 0.22); }
+.vc-ring-track, .vc-ring-arc { stroke-width: calc(18px + var(--vc-x) * 0.025); }
+.vc-ring-n { font-size: calc(36px + var(--vc-x) * 0.03); line-height: calc(40px + var(--vc-x) * 0.03); }
+.vc-kv { margin-top: calc(14px + var(--vc-x) * 0.04); height: calc(88px + var(--vc-x) * 0.10); }
+.vc-v { font-size: calc(28px + var(--vc-x) * 0.02); line-height: calc(32px + var(--vc-x) * 0.025); }
+.vc-div { margin: calc(24px + var(--vc-x) * 0.04) 0 calc(22px + var(--vc-x) * 0.04); }
+.vc-rows { gap: calc(8px + var(--vc-x) * 0.015); }
+.vc-row-lg { height: calc(76px + var(--vc-x) * 0.11); }
+.vc-row-sm { height: calc(54px + var(--vc-x) * 0.07); }
+.vc-row-v b { font-size: calc(20px + var(--vc-x) * 0.02); line-height: calc(24px + var(--vc-x) * 0.02); }
+.vc-bar { height: calc(6px + var(--vc-x) * 0.012); }
+.vc-foot .vc-div { margin: 0 0 calc(14px + var(--vc-x) * 0.02); }
+.vc-clear { height: calc(44px + var(--vc-x) * 0.04); }
+
+/* 左栏词队列（展开“查看本组 24 词”时出现）：唯一内部滚动区（登记 scroll/vocab.json）；
+   底部/右侧留 4px 露出当前词粉卡硬投影；高窗同步放大行高 */
+.vc-q-list {
+  margin-right: -4px; margin-bottom: -4px;
+  padding: 0 4px 4px 0;
+  overflow-y: auto; overflow-x: hidden;
+}
+.vc-qrow { height: calc(26px + var(--vc-x) * 0.04); font-size: calc(14px + var(--vc-x) * 0.01); }
+
+@media (max-height: 820px) {.vc-card { padding: 20px 24px; }
+  .vc-wordrow { margin-top: 6px; height: 78px; gap: 14px; }
+  .vc-word { font-size: 60px; line-height: 72px; }
+  .vc-phon { font-size: 20px; line-height: 28px; }
+  .vc-say { width: 44px; height: 44px; }
+  .vc-uline { margin-top: 4px; }
+  .vc-ex { margin-top: 14px; height: 58px; font-size: 15px; line-height: 22px; }
+  .vc-def { margin-top: 12px; height: 60px; }
+  .vc-def-t { font-size: 18px; line-height: 26px; }
+  .vc-judge-head { height: 38px; }
+  .vc-next { height: 36px; }
+  .vc-tiers { margin-top: 8px; height: 54px; }
+  .vc-tier { height: 54px; }
+
+  .vc-grid.spell-open .vc-card { padding: 12px 20px; }
+  .vc-grid.spell-open .vc-metarow { height: 22px; }
+  .vc-grid.spell-open .vc-q-toggle { height: 22px; }
+  .vc-grid.spell-open .vc-wordrow { margin-top: 2px; height: 56px; }
+  .vc-grid.spell-open .vc-word { font-size: 44px; line-height: 52px; }
+  .vc-grid.spell-open .vc-phon { font-size: 16px; line-height: 22px; }
+  .vc-grid.spell-open .vc-say { width: 36px; height: 36px; }
+  .vc-grid.spell-open .vc-uline { margin-top: 2px; height: 5px; }
+  .vc-grid.spell-open .vc-ex { margin-top: 8px; height: 42px; font-size: 13px; line-height: 18px; }
+  .vc-grid.spell-open .vc-def { margin-top: 6px; height: 44px; gap: 8px; }
+  .vc-grid.spell-open .vc-def-ico { width: 24px; height: 24px; }
+  .vc-grid.spell-open .vc-def-t { font-size: 15px; line-height: 20px; }
+  .vc-grid.spell-open .vc-judge-head { height: 30px; }
+  .vc-grid.spell-open .vc-next { height: 32px; }
+  .vc-grid.spell-open .vc-tiers { margin-top: 4px; height: 44px; }
+  .vc-grid.spell-open .vc-tier { height: 44px; font-size: 14px; padding: 0 8px; }
+
+  .vc-stats { padding: 12px 14px; }
+  .vc-ring { width: 150px; height: 150px; margin-top: 8px; }
+  .vc-ring svg { width: 150px; height: 150px; }
+  .vc-ring-n { font-size: 28px; line-height: 32px; }
+  .vc-kv { margin-top: 8px; height: 58px; }
+  .vc-div { margin: 10px 0; }
+  .vc-row-lg { height: 54px; gap: 5px; }
+  .vc-row-sm { height: 40px; }
+  .vc-foot .vc-div { margin: 0 0 8px; }
+  .vc-clear { height: 36px; }
+
+  .vc-queue { padding: 8px; }
+  .vc-q-head { height: 22px; }
+  .vc-q-list { margin-top: 4px; justify-content: flex-start; gap: 0; overflow-y: auto; }
+  .vc-qrow { height: 21px; padding: 0 6px; }}
+
+/* ---------- 交互反馈（vocab）：发音/收藏切态、拼写答案态、词表点选、清空复习态、小结弹层、提示条 ---------- */
+.vc-ico-btn.on {
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+.vc-ico-btn[aria-label="收藏"].on .ico { fill: var(--accent); }
+.vc-say.on {
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+
+.vc-qrow { cursor: pointer; }
+.vc-qrow.on .vc-qc { color: var(--c-pink-d); }
+
+.vc-tiles.is-done .vc-tile {
+  color: var(--ok-text);
+  box-shadow: inset 0 0 0 2px var(--ok), 2px 2px 0 var(--ok);
+}
+
+.vc-clear.is-done {
+  background: var(--c-green-1); color: var(--c-green-d);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.vc-clear.is-done .ico { color: var(--c-green-d); }
+
+/* 结束这一组：本屏本地小结弹层（纯前端，无网络） */
+.vc-modal {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--line-ink) 30%, transparent);
+}
+.vc-modal-card {
+  width: min(380px, calc(100vw - 48px));
+  padding: 18px 20px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface);
+  border: 2px solid var(--line-ink);
+  border-radius: var(--r-hero);
+  box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+}
+.vc-modal-h { height: 28px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vc-modal-k { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.vc-modal-x {
+  width: 28px; height: 28px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-2);
+}
+.vc-modal-x:hover { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.vc-modal-x .ico { width: 14px; height: 14px; }
+.vc-modal-body { display: flex; align-items: center; gap: 14px; }
+.vc-modal-ring {
+  width: 92px; height: 92px; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+}
+.vc-modal-ring b { font-size: 24px; line-height: 28px; font-weight: 900; color: var(--c-pink-d); font-variant-numeric: tabular-nums; }
+.vc-modal-ring span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-pink-d); white-space: nowrap; }
+.vc-modal-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vc-modal-row {
+  height: 26px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+}
+.vc-modal-row b { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.vc-modal-tip { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: normal; }
+.vc-modal-ok { width: 100%; height: 38px; justify-content: center; }
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 90; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* 图文助记：矮窗隐藏，避免把学习卡撑高；高窗正常显示 */
+@media (max-height: 820px) {.vc-mnemonic { display: none; }}
+
+/* ---------- 真实数据接入补充：词条配图 / 提交中 / 长释义收口 ---------- */
+.vc-mn-art img { display: block; }
+.vc-mn-art[data-v16-demo="decor"] svg { opacity: .96; }
+.vc-qc { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-next.is-busy { opacity: .55; pointer-events: none; }
+.vc-def-t, .vc-ex, .vc-mnemonic-t { overflow-wrap: anywhere; }
+.vc-tile.is-done { background: var(--surface-3); }
+.vc-q-list { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 2px; }
+.vc-qrow { flex: none; }
+
+/* ---------- 本轮修复：例句/释义防溢出、助记图放大换位、灯箱 ---------- */
+.vc-card { min-height: 0; overflow: hidden; }
+.vc-ex {
+  margin-top: 18px; height: 64px;
+  white-space: normal !important; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  justify-content: center; align-items: center;
+  padding-top: 6px; padding-bottom: 6px;
+}
+.vc-def { margin-top: 14px; height: 64px; min-width: 0; }
+.vc-def-t {
+  white-space: normal !important; overflow: hidden; min-width: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  word-break: break-word; line-height: 26px;
+}
+.vc-wordrow { margin-top: 8px; height: 104px; }
+.vc-mnemonic {
+  margin-top: 8px; min-height: 92px; padding: 6px 6px 6px 12px;
+  flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 12px;
+}
+.vc-mn-tx { flex: 1; min-width: 0; }
+.vc-mnemonic-t {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.vc-mn-art {
+  width: 126px; height: 82px; flex: none;
+  border-radius: 12px; overflow: hidden;
+  background: var(--surface-3);
+}
+.vc-mn-art svg { width: 30px; height: 30px; }
+.vc-mn-art.has-img {
+  cursor: zoom-in;
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.vc-mn-art.has-img:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent); }
+.vc-mn-art.has-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+
+.vc-lightbox {
+  position: fixed; inset: 0; z-index: 120;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(10, 27, 24, .62);
+  backdrop-filter: blur(4px);
+}
+.vc-lightbox-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  max-width: min(880px, 94vw); max-height: 90vh;
+  padding: 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--sh-4);
+}
+.vc-lightbox-img {
+  display: block; max-width: 100%; max-height: 72vh;
+  border-radius: 12px; object-fit: contain;
+  background: var(--surface-3);
+}
+.vc-lightbox-cap { font-size: 13px; line-height: 18px; font-weight: 700; color: var(--ink-2); text-align: center; }
+.vc-lightbox-x {
+  position: absolute; top: -12px; right: -12px;
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+}
+.vc-lightbox-x .ico { width: 16px; height: 16px; }
+.vc-lightbox-x:hover { background: var(--surface-3); }
+
+@media (max-height: 820px) {.vc-mnemonic { display: none; }}
+@media (max-width: 1100px) {.vc-mn-art { width: 96px; height: 72px; }}
+
+/* ---------- 2026-12-24 听音拼写修复 ----------
+   1) 长单词不再撑出卡片：字母格按可用宽度收缩，字母字号随视口收；
+   2) 展开拼写但未看答案时隐藏学习卡里的单词/音标/例句（避免“听音拼写还能看到单词”）；
+   3) 隐藏 input 承接键盘输入，由 vocab.js 负责 input/对答案。 */
+.vc-spell-body { position: relative; min-width: 0; }
+.vc-spell-input {
+  position: absolute; left: 0; bottom: 0;
+  width: 1px; height: 1px; opacity: 0;
+  padding: 0; margin: 0; border: 0;
+  pointer-events: none; font-size: 16px;
+}
+.vc-wordrow { min-width: 0; }
+.vc-word { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vc-tiles {
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  gap: clamp(3px, .45vw, 8px);
+  overflow: hidden;
+}
+.vc-tile {
+  flex: 0 1 50px; width: 50px; max-width: 50px; min-width: 0;
+  font-size: clamp(12px, 1.2vw, 24px);
+}
+.vc-tile.has { color: var(--ink); }
+.vc-clue {
+  flex: 0 1 auto; min-width: 0; max-width: 38%;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.vc-grid.spell-open:not(.spell-revealed) .vc-word,
+.vc-grid.spell-open:not(.spell-revealed) .vc-phon { display: none; }
+.vc-grid.spell-open:not(.spell-revealed) .vc-ex { visibility: hidden; }
+.vc-grid.spell-open .vc-wordrow::before {
+  content: "听音拼写中"; display: inline-flex; align-items: center;
+  height: 34px; padding: 0 12px; border-radius: var(--r-pill);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2);
+  font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .04em; color: var(--ink-2); white-space: nowrap; flex: none;
+}
+.vc-grid.spell-open.spell-revealed .vc-wordrow::before { display: none; }
+.vc-tiles.is-done .vc-tile.is-bad,
+.vc-tile.is-bad { color: var(--danger-text); box-shadow: inset 0 0 0 2px var(--danger), 2px 2px 0 var(--danger); }
+/* 队列展开时，当前词行的英文也遮住，避免“听音拼写时还能从左侧词表看到答案” */
+.vc-grid.spell-open:not(.spell-revealed) .vc-qrow.on .vc-qw { visibility: hidden; }

@@ -1,0 +1,466 @@
+.mv-layer[data-mv-file="practice.html"] .page-head{ height: 36px; }
+
+    /* ---------- 工具条 36：范围分段 + 一行筛选 + 题号区间 ---------- */
+    .pr-bar { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .pr-seg {
+      height: 36px; padding: 3px; flex: none;
+      display: inline-flex; align-items: center; gap: 2px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .pr-seg-p {
+      height: 28px; padding: 0 13px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pr-seg-p:hover { color: var(--ink); }
+    .pr-seg-p.on {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-weight: 800;
+      box-shadow: var(--sh-btn-sm);
+    }
+    .pr-vline { width: 1px; height: 20px; flex: none; background: var(--line-2); margin: 0 4px; }
+    .pr-filter {
+      height: 34px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      white-space: nowrap;
+    }
+    .pr-filter:hover { box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .pr-f-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3);
+    }
+    .pr-filter b { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
+    .pr-filter .ico { width: 12px; height: 12px; color: var(--ink-3); margin-left: 2px; }
+    .pr-range {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-2); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       主对象：题组卡 1160×320（练习黄糖果面 + 2px 墨线 + 右下切角 + 4px 硬投影）
+       左 730 题组信息 | 2px 虚线撕口 | 右 340 奶白操作条
+       ============================================================ */
+    .pr-set {
+      margin-top: 12px; width: 1160px; height: 320px; flex: none;
+      padding: 22px 20px 22px 28px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+      display: flex; align-items: stretch; gap: 20px;
+    }
+    .pr-set-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .pr-set-top { height: 24px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .pr-set-tag {
+      height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-ink), var(--sh-btn-sm);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .pr-set-meta {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .pr-set-mid { flex: none; display: flex; flex-direction: column; }
+    .pr-set-title {
+      flex: none;
+      font-size: 34px; line-height: 46px; font-weight: 900;
+      letter-spacing: -.02em; color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .pr-set-nums { margin-top: 16px; flex: none; display: flex; align-items: flex-end; gap: 26px; }
+    .pr-stat { display: flex; flex-direction: column; gap: 4px; }
+    .pr-stat-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .06em; color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .pr-stat-v { height: 52px; display: flex; align-items: baseline; gap: 4px; color: var(--c-yellow-d); }
+    .pr-stat-v b {
+      font-size: 50px; line-height: 52px; font-weight: 900; letter-spacing: -.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .pr-stat-v span { font-size: 15px; line-height: 20px; font-weight: 800; }
+    .pr-stat-sep { width: 2px; height: 48px; flex: none; border-radius: 1px; background: var(--c-line); margin-bottom: 2px; }
+
+    /* 进度条：10 格对应 10 题，前 3 格已做 */
+    .pr-prog-row { flex: none; height: 16px; display: flex; align-items: center; gap: 12px; }
+    .pr-prog { flex: 1; min-width: 0; height: 14px; display: flex; gap: 4px; }
+    .pr-prog i { flex: 1; height: 14px; border-radius: 4px; background: var(--c-line); }
+    .pr-prog i.on { background: var(--ink); }
+    .pr-pct {
+      flex: none;
+      font-family: var(--mono); font-size: 14px; line-height: 16px; font-weight: 800;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 撕口虚线 */
+    .pr-perf { width: 2px; flex: none; background: repeating-linear-gradient(180deg, var(--line-2) 0 6px, transparent 6px 12px); }
+
+    /* ---------- 操作条 340×276：奶白卡 + 2px 墨线 + 切角 + 轻硬影 ---------- */
+    .pr-stub {
+      width: 340px; flex: none;
+      padding: 16px;
+      border-radius: 16px 16px 6px 16px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .pr-go {
+      width: 100%; height: 56px; padding: 0 16px; gap: 8px;
+      font-size: 17px; font-weight: 800; letter-spacing: .01em;
+    }
+    .pr-go .ico { width: 18px; height: 18px; }
+    .pr-ask {
+      margin-top: 10px; width: 100%; height: 44px; padding: 0 14px; gap: 6px;
+      font-size: 15px; font-weight: 800;
+    }
+    .pr-ask .ico { width: 16px; height: 16px; color: var(--accent); }
+    .pr-gen { display: flex; flex-direction: column; gap: 8px; }
+    .pr-gen-b {
+      height: 34px; padding: 0 10px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pr-gen-b:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .pr-gen-b .ico { width: 12px; height: 12px; color: var(--accent); }
+
+    /* ============================================================
+       下方两卡 780 | 16 | 364，高 330
+       ============================================================ */
+    .pr-below {
+      margin-top: 12px; width: 1160px; height: 376px; flex: none;
+      display: grid; grid-template-columns: 780px 364px; column-gap: 16px;
+    }
+    .pr-card {
+      padding: 16px 18px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .pr-card-head { height: 28px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .pr-icot {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+    }
+    .pr-icot .ico { width: 14px; height: 14px; }
+    .pr-icot-pink { background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2)); color: var(--c-pink-d); }
+    .pr-icot-violet { background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2)); color: var(--c-violet-d); }
+    .pr-card-t {
+      font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .pr-card-head .tag { margin-left: auto; }
+
+    /* 错题 10 道：4 条两行记录，整行可点 → 讲这题 */
+    .pr-wrows { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .pr-wrow {
+      flex: 1; min-height: 0;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 12px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      white-space: nowrap;
+    }
+    .pr-wrow:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .pr-wtag {
+      height: 26px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .pr-wmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .pr-wstem { font-size: 15px; line-height: 22px; font-weight: 700; color: var(--ink); }
+    .pr-wsub {
+      height: 16px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .pr-wwhy { color: var(--danger-text); }
+    .pr-wgo {
+      flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 14px; line-height: 20px; font-weight: 800;
+      color: var(--accent-strong); white-space: nowrap;
+    }
+    .pr-wrow:hover .pr-wgo { text-decoration: underline; text-underline-offset: 3px; }
+    .pr-wgo .ico { width: 12px; height: 12px; }
+
+    /* 错在哪 · 自己标的：五错因次数条 */
+    .pr-why-rows {
+      margin-top: 10px; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .pr-why {
+      height: 38px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 10px;
+      border-radius: var(--r-tile);
+    }
+    .pr-why.on { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); }
+    .pr-why-k {
+      width: 78px; flex: none;
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pr-why.on .pr-why-k { font-weight: 800; color: var(--ink); }
+    .pr-why-bar {
+      flex: 1; height: 10px; display: block;
+      border-radius: 5px;
+      background: var(--bg);
+      box-shadow: inset 0 0 0 1px var(--line);
+      overflow: hidden;
+    }
+    .pr-why-bar b { display: block; height: 100%; border-radius: 5px; background: var(--ink-2); }
+    .pr-why.on .pr-why-bar b { background: var(--accent-strong); }
+    .pr-why-n {
+      width: 40px; flex: none; text-align: right;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pr-why.on .pr-why-n { color: var(--ink); }
+.mv-layer[data-mv-file="practice.html"] .page-head{ height: 36px; }
+
+.pr-bar { width: 100% !important; height: 36px; flex: none; }
+.pr-set {
+  margin-top: 10px;
+  width: 100% !important;
+  height: auto !important;
+  flex: 0.9 1 0;
+  min-height: 214px;
+  padding: clamp(12px, 2vh, 22px) clamp(14px, 1.6vw, 20px) clamp(12px, 2vh, 22px) clamp(18px, 2vw, 28px);
+  gap: clamp(12px, 1.5vw, 20px);
+  overflow: hidden;
+}
+.pr-set-main { min-height: 0; }
+.pr-set-title { font-size: clamp(24px, 3.8vh, 34px); line-height: 1.32; }
+.pr-set-nums { margin-top: clamp(6px, 1.4vh, 16px); gap: clamp(16px, 2.2vw, 26px); }
+.pr-stat-v { height: clamp(34px, 5.2vh, 52px); }
+.pr-stat-v b { font-size: clamp(30px, 5.6vh, 50px); line-height: 1; }
+.pr-stat-v span { font-size: clamp(12px, 1.7vh, 15px); }
+.pr-stat-sep { height: clamp(30px, 4.8vh, 48px); }
+.pr-stub { width: clamp(270px, 30%, 340px); padding: clamp(12px, 1.6vh, 16px); justify-content: center; gap: clamp(12px, 5.5vh, 56px); }
+.pr-go { height: clamp(42px, 5.4vh, 56px); font-size: clamp(14px, 1.8vh, 17px); }
+.pr-ask { margin-top: clamp(6px, 1vh, 10px); height: clamp(34px, 4.2vh, 44px); }
+.pr-gen { gap: clamp(5px, 0.8vh, 8px); }
+.pr-gen-b { height: clamp(28px, 3.4vh, 34px); }
+
+.pr-below {
+  margin-top: 10px;
+  width: 100% !important;
+  height: auto !important;
+  flex: 1.1 1 0;
+  min-height: 190px;
+  grid-template-columns: minmax(0, 780fr) minmax(260px, 364fr) !important;
+  column-gap: 16px;
+}
+.pr-card { padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.4vw, 18px); min-height: 0; overflow: hidden; }
+.pr-card-head { height: 28px; }
+.pr-wrows { min-height: 0; gap: clamp(5px, 0.9vh, 8px); overflow-y: auto; overflow-x: hidden; }
+.pr-wrow { flex: 1 1 0; min-height: 44px; padding: 0 clamp(8px, 1vw, 12px); gap: clamp(8px, 1vw, 12px); }
+.pr-wstem { font-size: clamp(12px, 1.7vh, 15px); line-height: 1.35; }
+.pr-wsub { height: 16px; }
+.pr-why-rows { min-height: 0; justify-content: flex-start; gap: clamp(3px, 0.6vh, 6px); overflow-y: auto; overflow-x: hidden; }
+.pr-why { height: auto; flex: 1 1 0; min-height: 26px; gap: clamp(6px, 0.8vw, 10px); }
+.pr-why-k { width: clamp(62px, 6vw, 78px); font-size: clamp(12px, 1.6vh, 14px); }
+
+/* 练习交互新状态：分段/筛选/生成/错因多选/轻提示 */
+.pr-seg-p, .pr-filter, .pr-gen-b, .pr-why { cursor: pointer; }
+.pr-filter.on { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--line-ink); }
+.pr-filter.on .pr-f-k { color: var(--accent-strong); }
+.pr-gen-b.on {
+  background: var(--line-ink);
+  color: var(--accent-ink);
+  box-shadow: var(--sh-btn-sm);
+}
+.pr-gen-b.on .ico { color: var(--accent); }
+.pr-set.is-gen { box-shadow: inset 0 0 0 2px var(--accent-strong), var(--sh-2); }
+.v16-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80;
+  max-width: min(560px, calc(100vw - 48px)); padding: 10px 16px;
+  border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: var(--sh-btn);
+  font-size: 13px; line-height: 18px; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+@media (max-height: 800px) {.pr-set { padding-top: 12px; padding-bottom: 12px; }
+  .pr-set-meta { font-size: 12px; }}
+
+/* 矮窗口压缩侧栏导航（壳共用，避免 16 项导航撑出 900 画布高度） */
+@media (max-height: 800px) {}
+
+/* 真实数据补充：错题行/错因条/长题干截断/空行 */
+.pr-wrow { text-decoration: none; }
+.pr-wrow[data-v16-disabled="1"] { cursor: default; }
+.pr-wrow[data-v16-disabled="1"]:hover { background: transparent; }
+.pr-wstem { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-wsub { overflow: hidden; }
+.pr-wsub > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-why { cursor: pointer; }
+.pr-why-bar { overflow: hidden; }
+.pr-why-bar b { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.pr-why-n { white-space: nowrap; }
+.pr-stat-v b { display: inline-block; }
+.pr-pct { white-space: nowrap; }
+.pr-gen-b[disabled] { opacity: .6; cursor: wait; }
+.pr-range { white-space: nowrap; }
+
+/* ---------- 顶部工具条：固定宽度不随文字长度跳动，超长省略（title 由 practice.js 写） ---------- */
+.pr-bar { min-width: 0; }
+.pr-seg { flex: none; }
+.pr-seg-p {
+  width: 78px; padding: 0 6px;
+  justify-content: center;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.pr-filter { flex: 0 1 auto; min-width: 92px; }
+.pr-filter[data-f="subject"] { width: 186px; }
+.pr-filter[data-f="kind"] { width: 150px; }
+.pr-filter[data-f="source"] { width: 234px; }
+.pr-filter[data-f="part"] { width: 150px; }
+.pr-filter .pr-f-k { flex: none; }
+.pr-filter b {
+  flex: 1 1 auto; min-width: 0;
+  display: block;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: left;
+}
+.pr-filter .ico { flex: none; transition: transform .14s ease; }
+.pr-filter.is-open { box-shadow: inset 0 0 0 2px var(--line-ink); background: var(--surface); }
+.pr-filter.is-open .ico { transform: rotate(180deg); }
+.pr-filter.is-busy { opacity: .65; cursor: progress; }
+.pr-set-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-set-meta { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 选择菜单（科目 / 题源 / 分段） ---------- */
+.pr-menu {
+  position: fixed; z-index: 90;
+  min-width: 240px; max-width: min(380px, calc(100vw - 24px));
+  max-height: min(440px, calc(100vh - 24px));
+  overflow-y: auto; overflow-x: hidden;
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+  scrollbar-width: thin;
+}
+.pr-menu-h {
+  flex: none;
+  padding: 5px 10px 6px;
+  font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 700;
+  letter-spacing: .04em; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pr-menu-i {
+  flex: none;
+  display: flex; align-items: flex-start; gap: 8px;
+  width: 100%; min-height: 34px;
+  padding: 7px 10px;
+  border: 0; border-radius: 9px;
+  background: transparent; color: var(--ink);
+  font-family: inherit; font-size: 13.5px; line-height: 1.4; font-weight: 700;
+  text-align: left; cursor: pointer;
+}
+.pr-menu-i:hover { background: var(--surface-3); }
+.pr-menu-i:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+.pr-menu-i.on { background: var(--line-ink); color: var(--accent-ink); }
+.pr-menu-tx { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.pr-menu-ck { flex: none; width: 14px; height: 14px; margin-top: 3px; display: inline-flex; opacity: 0; }
+.pr-menu-ck .ico { width: 14px; height: 14px; }
+.pr-menu-i.on .pr-menu-ck { opacity: 1; }
+
+/* 半屏/窄窗：工具条允许换行（壳已给 flex-wrap），筛选可收缩但宽度仍与文字无关 */
+@media (max-width: 1100px) {.pr-filter { flex: 0 1 auto; }
+  .pr-filter[data-f="subject"] { width: 172px; }
+  .pr-filter[data-f="source"] { width: 210px; }}
+
+/* ============================================================================
+   练习页自然文档流（2026-12-24）：不再按 1080P 一屏硬压字号与卡片高度；
+   窗口矮/窄时整页纵向滚动，题组卡与错题/错因卡按内容自然撑开
+   ============================================================================ */
+.pr-bar { height: auto !important; min-height: 36px; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
+.pr-seg { flex: none; }
+.pr-filter { flex: 0 1 auto; }
+.pr-range { margin-left: auto; }
+.pr-set {
+  width: 100% !important;
+  height: auto !important;
+  flex: none !important;
+  min-height: 252px;
+  margin-top: 12px;
+  padding: 20px 24px 20px 26px;
+  gap: 20px;
+  overflow: visible;
+}
+.pr-set-main { justify-content: flex-start; gap: 12px; }
+.pr-set-title {
+  font-size: clamp(25px, 2.2vw, 33px);
+  line-height: 1.32;
+  white-space: normal; overflow: visible; text-overflow: clip;
+  max-width: 100%; overflow-wrap: anywhere;
+}
+.pr-set-meta { white-space: normal; max-width: 70%; text-align: right; line-height: 1.4; }
+.pr-set-nums { margin-top: 6px; gap: 22px; }
+.pr-stat-v { height: auto; }
+.pr-stat-v b { font-size: clamp(34px, 3.2vw, 48px); line-height: 1.05; }
+.pr-prog-row { margin-top: 10px; height: auto; }
+.pr-stub { width: clamp(280px, 28%, 330px); padding: 16px; justify-content: flex-start; gap: 14px; }
+.pr-go { height: 52px; font-size: 16px; }
+.pr-ask { height: 42px; margin-top: 8px; }
+.pr-gen { gap: 8px; }
+.pr-gen-b { height: auto; min-height: 34px; padding: 6px 10px; white-space: normal; text-align: center; line-height: 1.25; }
+.pr-below {
+  margin-top: 12px;
+  width: 100% !important;
+  height: auto !important;
+  flex: none !important;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr);
+  column-gap: 16px;
+  align-items: start;
+}
+.pr-card { min-height: 0; height: auto; padding: 16px 18px; overflow: visible; }
+.pr-wrows { flex: none; min-height: 0; overflow: visible; gap: 8px; }
+.pr-wrow { flex: none; min-height: 58px; padding: 9px 12px; align-items: center; white-space: normal; }
+.pr-wstem { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.45; font-size: 14.5px; overflow-wrap: anywhere; }
+.pr-wsub { height: auto; min-height: 16px; flex-wrap: wrap; row-gap: 2px; line-height: 1.35; overflow: visible; }
+.pr-why-rows { flex: none; min-height: 0; overflow: visible; justify-content: flex-start; gap: 6px; }
+.pr-why { flex: none; height: 38px; min-height: 38px; }
+@media (max-width: 900px) {.pr-set { padding: 16px 16px 18px; }
+  .pr-stub { width: 100% !important; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .pr-stub > div:first-child { flex: 1 1 220px; }
+  .pr-gen { flex-direction: row; flex-wrap: wrap; }
+  .pr-gen-b { flex: 1 1 160px; }
+  .pr-below { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }}
+@media (max-width: 600px) {.pr-filter { width: auto !important; max-width: 100%; }
+  .pr-wrow { align-items: flex-start; }
+  .pr-wgo { align-self: center; }}

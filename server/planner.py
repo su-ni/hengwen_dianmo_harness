@@ -11,6 +11,7 @@
 import datetime as dt
 import json
 import os
+import re
 
 from . import config, datahub, store
 from . import silent as _silent
@@ -21,15 +22,24 @@ KV_VOCAB = "plan.vocab_minutes"   # 每天留给单词的分钟（0 = 不排单�
 KV_SET_AT = "plan.set_at"
 
 # 用户（或助手）可以直接改这个文件来定计划，不必走 plan_set_budget。
-# 加它是为了「一天一节数学、一节 C、一节英语」这种按科目说的排法 ——
+# 加它是为了「一天一节数学、一节 C、一天一节英语」这种按科目说的排法 ——
 # 光靠 minutes_per_day 一个总数表达不了，硬塞进 tool 参数只会再造一个工具。
 PLAN_FILE = os.path.join(config.APP_DATA_DIR, "plan.json")
+_DEFAULT_PLAN_FILE = PLAN_FILE
+
+
+def plan_path():
+    """计划文件路径：默认跟着 config.APP_DATA_DIR 走（测试换临时目录后自动生效）；
+    显式 monkeypatch 了 PLAN_FILE 时优先用它（旧测试兼容）。"""
+    if PLAN_FILE != _DEFAULT_PLAN_FILE:
+        return PLAN_FILE
+    return os.path.join(config.APP_DATA_DIR, "plan.json")
 
 
 def plan_file():
     """读计划文件。读不出来就当没配（不猜一个默认计划）。"""
     try:
-        with open(PLAN_FILE, "r", encoding="utf-8") as f:
+        with open(plan_path(), "r", encoding="utf-8") as f:
             d = json.load(f)
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
@@ -41,11 +51,12 @@ def _patch_file(**kw):
     cur = plan_file()
     cur.update({k: v for k, v in kw.items() if v is not None})
     try:
-        os.makedirs(os.path.dirname(PLAN_FILE), exist_ok=True)
-        tmp = PLAN_FILE + ".sdtmp"
+        p = plan_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        tmp = p + ".sdtmp"
         with open(tmp, "w", encoding="utf-8", newline="\n") as f:
             json.dump(cur, f, ensure_ascii=False, indent=2)
-        os.replace(tmp, PLAN_FILE)
+        os.replace(tmp, p)
     except OSError as _e:
         _silent.log_squash(__name__, _e)
 
@@ -86,44 +97,74 @@ def _quota_rows(rows):
     return out
 
 
-def budget():
+def _done_for(wid):
+    """已完成讲次：有工作区严格按工作区（与 t_stats / today_rows 同口径）；
+    无工作区（旧 /old 路径）沿用全局 done_ids()。"""
+    if wid:
+        return {r["lesson_id"] for r in store.lessons_done(workspace_id=wid)}
+    return datahub.done_ids()
+
+
+def _allowed(allow, sid):
+    return allow is None or sid in allow
+
+
+def budget(workspace_id=None):
     """读用户定的预算。没定就返回 set=False，调用方必须原样把这个状态说出去。
 
-    两个来源：data/plan.json（用户或助手直接改）优先，其次是库里的 kv（老路径）。
-    两者都没有就老实说没定，不猜一个默认计划。
+    有效工作区：工作区字段是唯一真源（没有就 set=False，不回退 plan.json/kv）。
+    没有工作区（旧 /old 路径）：沿用 plan.json 优先、kv 兜底。
     """
     fc = plan_file()
-    # 工作区优先：A 的考试日期不该影响 B 的倒计时。
-    # 当前工作区有 exam_date 就用它；没有才回退到老的全局 plan.json。
-    ws_exam = ws_minutes = None
-    ws_quota = None
-    try:
-        from . import workspaces as _wsm
-        con = store.connect()
+    wid = workspace_id if workspace_id is not None else store.current_workspace_id()
+    allow = store.workspace_subjects(wid) if wid else None
+    ws_exam = ws_minutes = ws_vocab = ws_quota = None
+    ws_exists = False
+    if wid:
         try:
-            cur = _wsm.current(con)
-            if cur:
-                ws_exam = cur.get("exam_date")
-                ws_minutes = cur.get("minutes_per_day")
-                rows = cur.get("subjects") or []
-                if rows:
+            from . import workspaces as _wsm
+            con = store.connect()
+            try:
+                cur = _wsm.one(con, wid)
+                if cur:
+                    ws_exists = True
+                    ws_exam = cur.get("exam_date")
+                    ws_minutes = cur.get("minutes_per_day")
+                    ws_vocab = cur.get("vocab_minutes")
+                    rows = cur.get("subjects") or []
                     ws_quota = [{"subject": r["subject_id"],
                                  "lessons_per_day": r.get("lessons_per_day") or 1}
                                 for r in rows]
-        finally:
-            con.close()
-    except Exception:
+            finally:
+                con.close()
+        except Exception:
+            ws_exists = False
+    if wid:
+        # 有工作区：只用工作区字段，不回落旧全局
+        d = ws_exam
+        m = ws_minutes
+        v = ws_vocab
+        q = _quota_rows(ws_quota)
+        if allow is not None and "english" not in allow:
+            v = 0
+        # 没有挂科目时 per_subject 不生效（除非工作区确实写了 quota 且科目匹配）
+        if allow is not None:
+            q = [x for x in q if datahub.subject_flex(datahub.proto(), x.get("subject"))
+                 and datahub.subject_flex(datahub.proto(), x.get("subject")).get("id") in allow]
+        src = "workspace"
+        set_at = store.now() if ws_exists else None
+    else:
         ws_exam = ws_minutes = ws_quota = None
-
-    d = ws_exam or fc.get("exam_date") or store.kv_get(KV_DATE)
-    m = ws_minutes
-    if m in (None, ""):
+        d = fc.get("exam_date") or store.kv_get(KV_DATE)
         m = fc.get("minutes_per_day")
-    if m is None:
-        m = store.kv_get(KV_MIN)
-    v = fc.get("vocab_minutes")
-    if v is None:
-        v = store.kv_get(KV_VOCAB)
+        if m in (None, ""):
+            m = store.kv_get(KV_MIN)
+        v = fc.get("vocab_minutes")
+        if v is None:
+            v = store.kv_get(KV_VOCAB)
+        q = _quota_rows(fc.get("per_subject"))
+        src = "plan.json" if fc else "kv"
+        set_at = fc.get("set_at") or store.kv_get(KV_SET_AT)
     try:
         m = int(m) if m not in (None, "") else None
     except (TypeError, ValueError):
@@ -132,12 +173,9 @@ def budget():
         v = int(v) if v not in (None, "") else 0
     except (TypeError, ValueError):
         v = 0
-    q = _quota_rows(ws_quota if ws_quota else fc.get("per_subject"))
     out = {"exam_date": d or None, "minutes_per_day": m,
            "vocab_minutes": v, "per_subject": q,
-           "set_at": fc.get("set_at") or store.kv_get(KV_SET_AT),
-           "source": "workspace" if (ws_exam or ws_minutes or ws_quota)
-                     else ("plan.json" if fc else "kv")}
+           "set_at": set_at, "source": src}
     if not q and (not d or not m):
         out["set"] = False
         out["reason"] = ("还没定考试日期和每天时长，也没说每科每天上几节，排不出来 —— "
@@ -281,15 +319,18 @@ def _cls(sid):
 
 
 # ------------------------------------------------------------------ 主算
-def plan_budget():
+def plan_budget(workspace_id=None):
     """把「能吃到哪一讲、砍掉哪些」算成可核对的数字。"""
-    b = budget()
+    wid = workspace_id if workspace_id is not None else store.current_workspace_id()
+    b = budget(wid)
     if not b.get("set") or not b.get("ok"):
-        return b
+        return dict(b, subjects=[], cut_sample=[], cut_total=0)
     p = datahub.proto()
-    done = datahub.done_ids()
+    done = _done_for(wid)
+    allow = store.workspace_subjects(wid) if wid else None
 
-    scored = [s for s in (p.get("subjects") or []) if (s.get("score") or 0) > 0]
+    scored = [s for s in (p.get("subjects") or [])
+              if (s.get("score") or 0) > 0 and _allowed(allow, s.get("id"))]
     total_score = sum(s.get("score") or 0 for s in scored)
     if not total_score:
         # 一个字段都不能少：课表页要读 pending_hours / keep_hours / cut_hours / coverage。
@@ -304,6 +345,8 @@ def plan_budget():
 
     # 单词先扣：它不在讲次预算里，是另一笔账
     vocab_min = b.get("vocab_minutes") or 0
+    if allow is not None and "english" not in allow:
+        vocab_min = 0
     lesson_budget = max(b["total_minutes"] - vocab_min * b["days_left"], 0)
 
     subs = []
@@ -363,20 +406,24 @@ def plan_budget():
 
 
 # ------------------------------------------------------------------ 排一周
-def _plan_quota(b, days):
+def _plan_quota(b, days, workspace_id=None):
     """按科目配额排：每科每天最多上几讲，不看总分。
 
     用户原话「一天上一节数学，一节 C 语言，一节英语」就是这个模型 —— 他按讲数说，
     不是按分钟说。老的 quota = 每天分钟 × 分值权重 会排成「数学一天三讲」，
     那不是他要的东西。一讲讲不完就顺延到第二天（pos 记账，跟总量模型共用）。
     """
+    wid = workspace_id if workspace_id is not None else store.current_workspace_id()
     p = datahub.proto()
-    done = datahub.done_ids()
+    done = _done_for(wid)
+    allow = store.workspace_subjects(wid) if wid else None
     cap = int(b.get("minutes_per_day") or 180)   # 单科一天最多吃这么多分钟
     cfg, seen = [], set()
     for q in b["per_subject"]:
         s = datahub.subject_flex(p, q["subject"])
         if not s or s.get("id") in seen:
+            continue
+        if not _allowed(allow, s.get("id")):
             continue
         seen.add(s.get("id"))
         cfg.append({"id": s.get("id"), "name": s.get("name"), "cls": _cls(s.get("id")),
@@ -395,8 +442,10 @@ def _plan_quota(b, days):
                   for c in cfg]
 
     vocab_min = b.get("vocab_minutes") or 0
-    cur = datahub.current_group(p)
-    mem = store.mem_stats()
+    if allow is not None and "english" not in allow:
+        vocab_min = 0
+    cur = datahub.current_group(p) if vocab_min > 0 else {}
+    mem = store.mem_stats(workspace_id=wid)
     today = dt.date.today()
     out_days = []
     for i in range(max(1, min(int(days or 7), 14))):
@@ -462,23 +511,25 @@ def _plan_quota(b, days):
     return out
 
 
-def plan_week(days=7):
+def plan_week(days=7, workspace_id=None):
     """排未来 days 天。一讲看不完就分到第二天（真实情况就是这样）。"""
-    b = budget()
+    wid = workspace_id if workspace_id is not None else store.current_workspace_id()
+    b = budget(wid)
     if not b.get("set") or not b.get("ok"):
-        return b
+        return dict(b, days=[], empty=True, empty_reason=b.get("reason") or "")
     if b.get("per_subject"):
-        return _plan_quota(b, days)
-    pb = plan_budget()
+        return _plan_quota(b, days, wid)
+    pb = plan_budget(wid)
     if not pb.get("set") or not pb.get("ok"):
-        return pb
+        return dict(pb, days=[], empty=True, empty_reason=pb.get("reason") or "")
     p = datahub.proto()
-    done = datahub.done_ids()
+    done = _done_for(wid)
+    allow = store.workspace_subjects(wid) if wid else None
 
     # 每科按权重拿每天额度，再按教学顺序把讲次摊到每一天
     per = []
     for s in (p.get("subjects") or []):
-        if (s.get("score") or 0) <= 0:
+        if (s.get("score") or 0) <= 0 or not _allowed(allow, s.get("id")):
             continue
         row = next((x for x in pb["subjects"] if x["id"] == s.get("id")), None)
         if not row:
@@ -492,8 +543,10 @@ def plan_week(days=7):
                     "pos": 0.0})   # pos = 当前这一讲已经排掉的分钟
 
     vocab_min = pb.get("vocab_minutes") or 0
-    cur = datahub.current_group(p)
-    mem = store.mem_stats()
+    if allow is not None and "english" not in allow:
+        vocab_min = 0
+    cur = datahub.current_group(p) if vocab_min > 0 else {}
+    mem = store.mem_stats(workspace_id=wid)
     mpd = pb["minutes_per_day"]
 
     out_days = []
@@ -558,3 +611,144 @@ def plan_week(days=7):
         return pb
     pb["days"] = out_days
     return pb
+
+
+# ------------------------------------------------------------------ 今日编排（纯函数）
+def today_rows(wid=None):
+    """按断点/到期/最大错因/未开科目/熟练度生成今日行（纯计算，不写事件、按 wid 过滤）。
+
+    返回 {rows, rule, due_today, say, mastery_rows?}；不调用 store.add_event。
+    v16 /api/today/overview 与旧 t_plan_today 共用这一份口径。
+    """
+    if wid is None:
+        wid = store.current_workspace_id()
+    allow = store.workspace_subjects(wid) if wid else None
+    p = datahub.proto()
+    rows = []
+    # 3.5) 熟练度驱动（跨科目）
+    try:
+        from . import mastery as _ma
+        _due = _ma.due_items(workspace_id=wid, limit=3) if wid else []
+        _st = _ma.stats(workspace_id=wid) if wid else {}
+        _weak = [w for w in (_st.get("weak") or []) if (w.get("score") or 0) < 0.5][:2]
+        _seen_ids = set()
+        for r in _due + _weak:
+            _iid = str(r.get("item_id") or "").strip()
+            if not _iid or _iid in _seen_ids:
+                continue
+            # allow 非空时按科目过滤熟练度行；空集时不挡（熟练度是跨科目的）
+            if allow and r.get("subject") and r.get("subject") not in allow:
+                continue
+            _seen_ids.add(_iid)
+            _is_due = any(str(x.get("item_id")) == _iid for x in _due)
+            _sc = r.get("model_score") or r.get("score") or 0
+            _why = r.get("model_reason") or ""
+            rows.append({
+                "cls": "en",
+                "title": ("复习 · " if _is_due else "补一补 · ") + _iid,
+                "meta": "掌握 %d%%%s%s" % (
+                    round(float(_sc) * 100),
+                    (" · " + str(_why)[:26]) if _why else "",
+                    " · 今天到期" if _is_due else " · 一直没练牢",
+                ),
+                "action": "去练", "page": "practice",
+                "subject": r.get("subject") or "mastery",
+                "mastery_id": _iid,
+            })
+    except Exception as _e:
+        _silent.log_squash(__name__, _e)
+    if wid and allow is not None and not allow:
+        # 工作区没挂科目：只可能有熟练度行
+        return {"rows": rows, "mastery_rows": rows,
+                "say": ("今天按熟练度排了 %d 项（工作区还没挂科目，讲次暂时排不了）。"
+                        % len(rows)) if rows else "这个工作区还没挂科目，没东西可排",
+                "rule": "熟练度驱动（今天到期 > 最不牢）" if rows else "",
+                "due_today": 0}
+
+    subs = [s for s in (p.get("subjects") or []) if _allowed(allow, s.get("id"))]
+    done = _done_for(wid)
+    # 1) 断点续学：最近动过、还没上完的那一讲
+    cur = None
+    for s in subs:
+        sp = datahub.subject_progress(p, s, done, workspace_id=wid)
+        nxt = sp["next"]
+        if not nxt:
+            continue
+        pos = store.get_lesson(nxt["id"], workspace_id=wid) or {}
+        touched = pos.get("updated_ts") or ""
+        if cur is None or touched > (cur[2] or ""):
+            cur = (s, nxt, touched, pos)
+    if cur:
+        s, nxt, _touched, pos = cur
+        p_sec = pos.get("pos_sec") or 0
+        rows.append({
+            "cls": _cls(s["id"]), "title": "继续上一讲 · " + (nxt.get("title") or ""),
+            "meta": "%s · %s · %s%s" % (s["name"], nxt.get("chapter") or "—",
+                                         "%d 分钟" % round((nxt.get("dur") or 0) / 60),
+                                         ("，上次看到 %d:%02d" % (p_sec // 60, p_sec % 60)) if p_sec else "，还没开始"),
+            "action": "开始", "page": "classroom", "subject": s["id"],
+            "lesson_id": nxt.get("id"),
+        })
+
+    # 2) 到期复习：仅当背词相关科目在本工作区（或没有工作区）
+    mem = store.mem_stats(workspace_id=wid)
+    if _allowed(allow, "english"):
+        cur_g = datahub.current_group(p)
+        if (cur_g.get("count") or 0) > 0 or mem["due_today"] > 0:
+            rows.append({
+                "cls": "vo",
+                "title": "背一组词 · %s %s" % (cur_g.get("unit") or "", cur_g.get("lesson") or ""),
+                "meta": "%d 词 · 到期 %d 词" % (cur_g.get("count") or 0, mem["due_today"]),
+                "action": "去背", "page": "vocab", "group": cur_g.get("key"),
+            })
+
+    # 3) 练习：优先补最大错因考点，没错就从头刷
+    bank = p.get("exercise_bank") or {}
+    bank_ok = _allowed(allow, bank.get("subject")) if bank else False
+    errs = [e for e in store.error_by_part(workspace_id=wid) if e["wrong"] > 0] if bank_ok else []
+    if errs:
+        top = errs[0]
+        meta = "错因最重 · 已做 %d 错 %d" % (top["done"], top["wrong"])
+        part = top["part"]
+    elif bank_ok:
+        parts = bank.get("parts") or []
+        part = (parts[0] or {}).get("name") if parts else None
+        meta = "还没有错题记录 · 从第一个考点开始"
+    else:
+        part = None
+        meta = ""
+    if part:
+        rows.append({"cls": _en_cls(bank.get("subject")),
+                     "title": "练习 · " + re.sub(r"^第[一二三四五六七八九十]+部分：", "", part),
+                     "meta": meta, "action": "去练", "page": "practice", "part": part,
+                     "subject": bank.get("subject")})
+
+    # 4) 未动过的最高分科目：开新坑
+    cand = None
+    for s in sorted(subs, key=lambda x: -(x.get("score") or 0)):
+        if s.get("score") and datahub.subject_progress(p, s, done, workspace_id=wid)["lessons_done"] == 0:
+            cand = s
+            break
+    if cand:
+        n2 = datahub.subject_progress(p, cand, done, workspace_id=wid)["next"] or {}
+        rows.append({
+            "cls": _cls(cand["id"]),
+            "title": "开新坑 · %s" % cand["name"],
+            "meta": "%s 分科目还没动过 · 第一讲「%s」%d 分钟" % (
+                cand.get("score"), n2.get("title") or "", round((n2.get("dur") or 0) / 60)),
+            "action": "试水", "page": "classroom", "subject": cand["id"],
+            "lesson_id": n2.get("id"),
+        })
+
+    return {
+        "rows": rows,
+        "say": "排出了今天的 %d 项：%s。按「断点续学 > 到期复习 > 最大错因 > 未开科目」排的。" % (
+            len(rows), "、".join(str(r.get("title") or "")[:26] for r in rows[:4])
+            or "（什么都没有，本机数据还不够排）"),
+        "rule": "断点续学（各科一起比，按最近动过的）> 到期复习 > 最大错因 > 未开科目",
+        "due_today": mem["due_today"],
+    }
+
+
+def _en_cls(subject):
+    return datahub.CLS.get(subject or "english", "en")

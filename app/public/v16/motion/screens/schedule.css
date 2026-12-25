@@ -1,0 +1,458 @@
+.mv-layer[data-mv-file="schedule.html"] .page-head{ height: 36px; }
+
+    /* ---------- 顶四格 96：统计绿（距考试）+ 3 张奶白 ---------- */
+    .sc-kpis { width: 1160px; height: 96px; flex: none; display: grid; grid-template-columns: 360px 1fr 1fr 1fr; column-gap: 12px; }
+    .sc-kpi {
+      height: 96px; padding: 8px 14px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-candy);
+    }
+    .sc-kpi-green {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .sc-kpi-top { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sc-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .sc-kpi-plain .sc-kpi-k { color: var(--ink-2); }
+    .sc-icob {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--accent);
+    }
+    .sc-icob .ico { width: 14px; height: 14px; }
+    .sc-kpi-val { margin-top: 2px; height: 36px; flex: none; display: flex; align-items: baseline; gap: 5px; }
+    .sc-kpi-val b { font-size: 36px; line-height: 36px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .sc-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .sc-kpi-val .sc-of { margin-left: 2px; font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .sc-kpi-bot { margin-top: auto; height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .sc-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-kpi-plain .sc-kpi-cap { color: var(--ink-3); }
+    .sc-kpi-green .sc-kpi-cap { color: var(--c-green-d); }
+
+    /* 距考试格内的真链接：白药丸 + 2px 墨线 */
+    .sc-set {
+      height: 26px; padding: 0 9px; flex: none;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap;
+    }
+    .sc-set:hover { background: var(--surface-3); }
+    .sc-set .ico { width: 12px; height: 12px; color: var(--accent); }
+
+    /* 覆盖率条 */
+    .sc-meter { width: 52px; height: 8px; flex: none; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .sc-meter b { display: block; height: 100%; border-radius: 4px; background: var(--c-blue-d); }
+
+    /* 每天格：深橙主按钮「重排」+ 粉点 */
+    .sc-re {
+      margin-left: auto; align-self: center;
+      height: 34px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .sc-re:hover { background: var(--accent-strong-2); }
+    .sc-re .ico { width: 14px; height: 14px; }
+    .sc-pdot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--c-pink-d); flex: none; }
+
+    /* ---------- 主对象：这一周七天 1160×360（奶白 + 2px 墨线 + 切角 + 4px 硬投影） ---------- */
+    .sc-board {
+      margin-top: 12px; width: 1160px; height: 406px; flex: none;
+      padding: 14px;
+      display: grid; grid-template-columns: repeat(7, 1fr); column-gap: 10px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .sc-col {
+      height: 378px; min-width: 0;
+      padding: 8px;
+      display: flex; flex-direction: column;
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .sc-col.today {
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+    }
+    .sc-col-head { height: 24px; flex: none; display: flex; align-items: center; gap: 5px; }
+    .sc-wd { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-today {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--accent-strong); color: var(--accent-ink);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+    }
+    .sc-daymin {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 800;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-date {
+      margin-top: 1px; height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    .sc-slots { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+    /* 块：高数（课堂蓝糖果面）/ 背单词（背单词粉糖果面） */
+    .sc-blk {
+      flex: none;
+      padding: 8px 9px;
+      display: flex; flex-direction: column;
+      border-radius: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .sc-blk-lesson {
+      height: 76px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-blk-vocab {
+      height: 68px;
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      color: var(--c-pink-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .sc-blk-lesson:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .sc-blk-vocab:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .sc-blk-top { height: 16px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .sc-blk-sub { font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .05em; }
+    .sc-blk-go { width: 12px; height: 12px; flex: none; }
+    .sc-blk-t { flex: 1; min-height: 0; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; }
+    .sc-blk-m {
+      height: 16px; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; font-variant-numeric: tabular-nums;
+    }
+
+    /* 留白块：奶灰底 + 虚线边，吃掉列内剩余高度 */
+    .sc-blk-blank {
+      flex: 1; min-height: 60px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1.5px dashed var(--line-2);
+      color: var(--ink-3);
+    }
+    .sc-blank-n { font-family: var(--mono); font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .sc-blank-k { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .08em; }
+
+    /* ---------- 底栏 230：本周合计 444 ｜ 砍掉的讲次 704 ---------- */
+    .sc-bottom { margin-top: 12px; width: 1160px; height: 230px; flex: none; display: grid; grid-template-columns: 444px 704px; column-gap: 12px; }
+
+    /* 本周合计卡 444×230 */
+    .sc-sum {
+      height: 230px; padding: 16px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: var(--r-card);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sc-sum-head { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sc-sum-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-sum-range {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-sum-big { flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+    .sc-sum-n { height: 64px; display: flex; align-items: baseline; gap: 6px; }
+    .sc-sum-n b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .sc-sum-n span { font-size: 16px; line-height: 24px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .sc-uline { display: block; margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+    .sc-sum-bar { height: 14px; flex: none; display: flex; gap: 3px; }
+    .sc-sum-bar i { display: block; height: 14px; border-radius: 7px; flex: 0 1 0; }
+    .sc-sum-bar .sc-b-blue { flex-grow: 278; background: var(--c-blue-d); }
+    .sc-sum-bar .sc-b-pink { flex-grow: 140; background: var(--c-pink-d); }
+    .sc-sum-leg { height: 24px; flex: none; display: flex; align-items: center; gap: 22px; }
+    .sc-leg { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .sc-leg i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+    .sc-i-blue { background: var(--c-blue-d); }
+    .sc-i-pink { background: var(--c-pink-d); }
+    .sc-leg b { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); }
+    .sc-leg span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+    /* 砍掉的讲次 704×230：头 26 + 2×2 卡 92 */
+    .sc-cuts { width: 704px; height: 230px; display: flex; flex-direction: column; }
+    .sc-cuts-head { height: 26px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .sc-cuts-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sc-cuts-n {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-cut-grid { margin-top: 10px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+    .sc-cut {
+      min-width: 0; padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sc-cut-bar { width: 4px; height: 44px; flex: none; border-radius: 2px; background: var(--c-blue-d); }
+    .sc-cut-in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .sc-cut-r1 { height: 22px; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .sc-cut-sub {
+      flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--c-blue-1); color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .04em; white-space: nowrap;
+    }
+    .sc-cut-t { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sc-cut-min {
+      margin-left: auto; flex: none;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sc-cut-why { height: 16px; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+
+    /* ---------- 页头视图胶囊：当前「课表」深松胶囊 ---------- */
+    .sc-vp-on {
+      height: 34px; padding: 0 13px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--line-ink); color: var(--accent-ink);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+      box-shadow: var(--sh-btn-sm);
+    }
+.mv-layer[data-mv-file="schedule.html"] .page{ padding: 18px clamp(18px, 2vw, 32px); }
+.mv-layer[data-mv-file="schedule.html"] .page-head{ height: 36px; margin-bottom: clamp(8px, 1.2vh, 12px); flex: none; }
+
+/* ---------- 四格 KPI ---------- */
+.v16-root .sc-kpis {
+  width: 100%; height: auto;
+  flex: 0 0 clamp(88px, 11vh, 104px);
+  grid-template-columns: minmax(0, 1.42fr) repeat(3, minmax(0, 1fr));
+  column-gap: clamp(8px, .9vw, 12px);
+}
+.v16-root .sc-kpi { height: 100%; min-width: 0; padding: clamp(6px, 1vh, 8px) clamp(10px, 1vw, 14px); }
+.v16-root .sc-kpi-val { height: clamp(32px, 4.2vh, 36px); }
+.v16-root .sc-kpi-val b { font-size: clamp(28px, 3.6vh, 36px); line-height: clamp(32px, 4.2vh, 36px); }
+.v16-root .sc-kpi-val .sc-of { font-size: clamp(16px, 2vh, 20px); line-height: 24px; }
+.v16-root .sc-re { height: clamp(28px, 3.4vh, 34px); }
+
+/* ---------- 七天板主对象 ---------- */
+.v16-root .sc-board {
+  width: 100%; height: auto; flex: none; min-height: 0;
+  margin-top: clamp(8px, 1.2vh, 12px);
+  padding: clamp(8px, 1.4vh, 14px);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: clamp(6px, .7vw, 10px);
+  /* 课表内容长时让整页纵向滚动，不再把七列塞进一个带内部滚动条的小盒子里 */
+  overflow: visible;
+}
+.v16-root .sc-col { height: auto; min-height: 520px; min-width: 0; padding: clamp(5px, .8vh, 8px); }
+.v16-root .sc-slots { margin-top: clamp(4px, .8vh, 8px); gap: clamp(4px, .7vh, 8px); }
+.v16-root .sc-blk { height: auto; min-height: 64px; flex: 76 1 0; padding: clamp(5px, .8vh, 8px) clamp(6px, .6vw, 9px); }
+.v16-root .sc-blk-lesson { height: auto; }
+.v16-root .sc-blk-vocab { height: auto; min-height: 58px; flex: 68 1 0; }
+.v16-root .sc-blk-blank { min-height: 50px; flex: 154 1 0; }
+.v16-root .sc-blk-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 底栏 ---------- */
+.v16-root .sc-bottom {
+  width: 100%; height: auto;
+  flex: 0 0 clamp(168px, 25vh, 230px);
+  margin-top: clamp(8px, 1.2vh, 12px);
+  grid-template-columns: minmax(0, 444fr) minmax(0, 704fr);
+  column-gap: clamp(8px, .9vw, 12px);
+}
+.v16-root .sc-sum { height: 100%; width: auto; padding: clamp(10px, 1.6vh, 16px) clamp(12px, 1.2vw, 18px); }
+.v16-root .sc-cuts { height: 100%; width: auto; }
+.v16-root .sc-cut-grid { margin-top: clamp(6px, 1vh, 10px); overflow-y: auto; min-height: 0; }
+
+/* ---------- 矮窗口（1536×730 / 1366×768） ---------- */
+@media (max-height: 850px) {
+.mv-layer[data-mv-file="schedule.html"] .page{ padding: 12px 20px; }
+.mv-layer[data-mv-file="schedule.html"] .page-head{ margin-bottom: 8px; }
+
+  .v16-root .sc-kpis { flex-basis: 88px; column-gap: 8px; }
+  .v16-root .sc-kpi { padding: 6px 10px; }
+  .v16-root .sc-kpi-top { height: 22px; }
+  .v16-root .sc-kpi-k { font-size: 13px; line-height: 18px; }
+  .v16-root .sc-icob { width: 22px; height: 22px; }
+  .v16-root .sc-icob .ico { width: 12px; height: 12px; }
+  .v16-root .sc-kpi-val { height: 28px; }
+  .v16-root .sc-kpi-val b { font-size: 28px; line-height: 28px; }
+  .v16-root .sc-kpi-val .sc-of { font-size: 15px; line-height: 20px; }
+  .v16-root .sc-re { height: 26px; padding: 0 7px; font-size: 12px; }
+  .v16-root .sc-re .ico { width: 12px; height: 12px; }
+  .v16-root .sc-set { height: 22px; padding: 0 7px; font-size: 12px; }
+  .v16-root .sc-meter { width: 48px; height: 7px; }
+
+  .v16-root .sc-board { padding: 8px; column-gap: 6px; }
+  .v16-root .sc-col { padding: 5px; }
+  .v16-root .sc-col-head { height: 20px; gap: 4px; }
+  .v16-root .sc-wd { font-size: 13px; line-height: 18px; }
+  .v16-root .sc-today { height: 18px; font-size: 12px; padding: 0 5px; }
+  .v16-root .sc-daymin { font-size: 12px; line-height: 18px; }
+  .v16-root .sc-date { height: 14px; font-size: 12px; line-height: 14px; }
+  .v16-root .sc-slots { margin-top: 4px; gap: 5px; }
+  .v16-root .sc-blk { min-height: 56px; padding: 4px 6px; }
+  .v16-root .sc-blk-top { height: 14px; }
+  .v16-root .sc-blk-sub { font-size: 12px; line-height: 14px; }
+  .v16-root .sc-blk-go { width: 10px; height: 10px; }
+  .v16-root .sc-blk-t { font-size: 12px; line-height: 16px; }
+  .v16-root .sc-blk-m { height: 14px; font-size: 12px; line-height: 14px; }
+  .v16-root .sc-blk-vocab { min-height: 50px; }
+  .v16-root .sc-blk-blank { min-height: 40px; padding: 4px; }
+  .v16-root .sc-blank-n { font-size: 16px; line-height: 20px; }
+  .v16-root .sc-blank-k { font-size: 12px; line-height: 14px; }
+
+  .v16-root .sc-bottom { flex-basis: 172px; column-gap: 8px; }
+  .v16-root .sc-sum { padding: 10px 14px; }
+  .v16-root .sc-sum-head { height: 20px; }
+  .v16-root .sc-sum-t { font-size: 14px; line-height: 20px; }
+  .v16-root .sc-sum-big { flex-direction: row; align-items: flex-end; gap: 10px; }
+  .v16-root .sc-sum-n { height: 44px; }
+  .v16-root .sc-sum-n b { font-size: 44px; line-height: 44px; }
+  .v16-root .sc-sum-n span { font-size: 13px; line-height: 20px; }
+  .v16-root .sc-uline { margin-top: 0; margin-bottom: 6px; width: 40px; height: 5px; }
+  .v16-root .sc-sum-bar { height: 12px; }
+  .v16-root .sc-sum-bar i { height: 12px; }
+  .v16-root .sc-sum-leg { height: 20px; gap: 14px; }
+  .v16-root .sc-leg b { font-size: 13px; line-height: 18px; }
+
+  .v16-root .sc-cuts-head { height: 22px; }
+  .v16-root .sc-cuts-t { font-size: 14px; line-height: 20px; }
+  .v16-root .sc-cut-grid { margin-top: 6px; gap: 6px; }
+  .v16-root .sc-cut { padding: 6px 8px; gap: 8px; }
+  .v16-root .sc-cut-bar { height: 32px; }
+  .v16-root .sc-cut-in { gap: 2px; }
+  .v16-root .sc-cut-r1 { height: 20px; gap: 5px; }
+  .v16-root .sc-cut-sub { height: 18px; padding: 0 5px; font-size: 12px; }
+  .v16-root .sc-cut-t { font-size: 13px; line-height: 18px; }
+  .v16-root .sc-cut-min { font-size: 12px; }
+  .v16-root .sc-cut-why { height: 14px; font-size: 12px; line-height: 14px; }}
+
+/* ---------- 矮窗口：壳左侧栏收紧，保证 16 项导航 + 页脚不被裁（此 5 屏共用） ---------- */
+@media (max-height: 870px) {}
+
+/* ---------- 交互态：轻提示 / 日列选中 / 周切换 / 重排动效 ---------- */
+.v16-root .v16-note {
+  position: fixed; right: 24px; bottom: 24px; z-index: 9999;
+  max-width: min(360px, calc(100vw - 48px));
+  padding: 9px 14px; border-radius: 10px 10px 4px 10px;
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: var(--sh-btn), var(--sh-3);
+  font-size: 13px; line-height: 18px; font-weight: 700;
+  white-space: normal; pointer-events: none;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.v16-root .v16-note.on { opacity: 1; transform: none; }
+
+.v16-root .sc-col { cursor: pointer; transition: box-shadow .15s ease; }
+.v16-root .sc-col.is-pick {
+  box-shadow: inset 0 0 0 2px var(--accent), 3px 3px 0 var(--line-ink);
+}
+.v16-root .sc-col.is-pick .sc-date { color: var(--accent-strong); }
+.v16-root .sc-board.is-offweek .sc-today { display: none; }
+
+.v16-root .sc-week { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.v16-root .sc-week-b {
+  height: 20px; padding: 0 6px; flex: none;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px; line-height: 18px; font-weight: 700; color: var(--ink-2);
+  white-space: nowrap;
+}
+.v16-root .sc-week-b:hover { background: var(--surface-3); color: var(--ink); }
+.v16-root .sc-week-b.on { background: var(--line-ink); color: var(--accent-ink); box-shadow: none; }
+
+.v16-root .sc-re:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line-ink); }
+.v16-root .sc-cut-grid.is-reflow .sc-cut { animation: scCutRe .42s ease both; }
+@keyframes scCutRe {
+  0% { opacity: .35; transform: translateY(3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (max-height: 850px) {.v16-root .sc-week-b { height: 18px; padding: 0 5px; font-size: 11px; line-height: 16px; }
+  .v16-root .v16-note { right: 16px; bottom: 16px; }}
+
+/* ---------- 窄窗 / 半屏（≤1100）：页头可折行（副标题不被右侧按钮盖住）、周条块文字省略不溢出 ---------- */
+@media (max-width: 1100px) {
+.mv-layer[data-mv-file="schedule.html"] .page-head{ height: auto !important; flex-wrap: wrap; row-gap: 6px; }
+.mv-layer[data-mv-file="schedule.html"] .page-head .ph-l{ flex: 1 1 auto; min-width: 0; }
+.mv-layer[data-mv-file="schedule.html"] .page-head .ph-meta{ white-space: normal; line-height: 16px; }
+.mv-layer[data-mv-file="schedule.html"] .page-head .ph-r{ flex-wrap: wrap; height: auto; row-gap: 6px; flex: none; max-width: 100%; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-board { grid-template-columns: repeat(7, minmax(128px, 1fr)) !important; column-gap: 6px; padding: 8px; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-board .sc-col { min-width: 0 !important; }
+  .v16-root .sc-col-head { gap: 3px; }
+  .v16-root .sc-wd { font-size: 13px; }
+  .v16-root .sc-daymin { font-size: 11px; }
+  .v16-root .sc-today { height: 18px; padding: 0 4px; font-size: 11px; white-space: nowrap; }
+  .v16-root .sc-blk-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 18px; }
+  .v16-root .sc-blk-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v16-root .sc-blk-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+
+@media (max-width: 720px) {
+.mv-layer[data-mv-file="schedule.html"] .page-head .ph-r .btn{ height: 32px; padding: 0 10px; font-size: 12px; }}
+.mv-layer[data-mv-file="schedule.html"] .page.v16-guard > :not(.page-head):not(.v16-empty){ display: none !important; }
+.v16-root .sc-setup {
+  margin-top: 8px; flex: none;
+  min-height: 40px; padding: 6px 12px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+}
+.v16-root .sc-setup[hidden] { display: none !important; }
+.v16-root .sc-setup-tx { font-size: 13px; line-height: 18px; font-weight: 800; color: var(--ink); }
+.v16-root .sc-setup-legacy { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v16-root .sc-setup-legacy[hidden] { display: none; }
+.v16-root .sc-setup-legacy-tx {
+  font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 700;
+  color: var(--ink-3); white-space: nowrap;
+}
+.v16-root .sc-setup-err {
+  font-size: 12px; line-height: 16px; font-weight: 700; color: var(--danger-text);
+  max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.v16-root .sc-setup-err:empty { display: none; }
+.v16-root .sc-setup-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.v16-root .sc-setup-btn {
+  height: 28px; padding: 0 11px;
+  display: inline-flex; align-items: center;
+  border-radius: 8px 8px 3px 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-btn-sm);
+  font-size: 12px; line-height: 1; font-weight: 800; color: var(--ink);
+  white-space: nowrap;
+}
+.v16-root .sc-setup-btn:hover { background: var(--surface-3); }
+.v16-root .sc-setup-btn:disabled { opacity: .55; }
+.v16-root .sc-setup-primary { background: var(--accent-strong); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--line-ink), var(--sh-btn-sm); }
+.v16-root .sc-setup-primary:hover { background: var(--accent-strong-2); }
+
+.v16-root .sc-slots { overflow: visible; overscroll-behavior: auto; }
+.v16-root .sc-week-b:disabled { opacity: .5; cursor: default; }
+.v16-root .sc-week-b:disabled:hover { background: var(--surface); color: var(--ink-2); }
+.v16-root .sc-cut-empty .sc-cut-why { white-space: normal; line-height: 16px; }
+.v16-root .sc-cut-empty .sc-cut-in { justify-content: center; gap: 2px; }
+.v16-root .sc-blk-m, .v16-root .sc-blk-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

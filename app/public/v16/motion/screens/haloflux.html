@@ -1,0 +1,515 @@
+<div class="hf">
+      <!-- 顶带：← 返回今日 + 品牌 + 面包屑 + 工作区 | 5 KPI -->
+      <header class="hf-top">
+        <div class="hf-left">
+          <a class="btn btn-sec hf-back" href="today.html">
+            <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 今日</span>
+          </a>
+          <a class="hf-brand" href="home.html" aria-label="衡文点墨 · 首页">
+            <span class="mark mark-30">墨</span>
+            <span class="hf-brand-tx">
+              <b class="hf-brand-name">衡文点墨</b>
+              <em class="hf-brand-tag">HARNESS</em>
+            </span>
+          </a>
+          <span class="hf-div" aria-hidden="true"></span>
+          <nav class="hf-crumb" aria-label="当前位置">
+            <a href="today.html">今日</a><i>/</i><b>光环</b>
+          </nav>
+          <a class="hf-ws" href="today.html">
+            <span class="hf-ws-ava">演</span>
+            <span>演示 · 专升本备考</span>
+          </a>
+        </div>
+
+        <div class="hf-kpis" aria-label="光环指标">
+          <div class="hf-kpi"><span class="hf-kpi-k">记忆</span><span class="hf-kpi-v">66</span></div>
+          <div class="hf-kpi"><span class="hf-kpi-k">关联</span><span class="hf-kpi-v">375</span></div>
+          <div class="hf-kpi"><span class="hf-kpi-k">讲次</span><span class="hf-kpi-v">20<span class="hf-of">/28</span></span></div>
+          <div class="hf-kpi"><span class="hf-kpi-k">到期词</span><span class="hf-kpi-v">24</span></div>
+          <div class="hf-kpi is-live"><span class="hf-kpi-k">在跑</span><span class="hf-kpi-v"><i class="hf-live"></i>1</span></div>
+        </div>
+      </header>
+
+      <!-- 主舞台：运行时（大圆环 + 12 数据块 + 网线光束）+ 记忆行与记忆卡 -->
+      <section class="hf-stage" aria-label="光环舞台">
+        <div class="hf-sky" aria-hidden="true"></div>
+
+        <svg class="hf-art" viewBox="0 0 1392 566" width="1392" height="566" aria-hidden="true">
+          <defs>
+            <radialGradient id="haloBlue" cx="50%" cy="50%" r="50%">
+              <stop offset="0" class="gs-blue"/><stop offset=".55" class="gs-blueM"/><stop offset="1" class="gs-blue0"/>
+            </radialGradient>
+            <radialGradient id="haloViolet" cx="50%" cy="50%" r="50%">
+              <stop offset="0" class="gs-violet"/><stop offset="1" class="gs-violet0"/>
+            </radialGradient>
+            <linearGradient id="bandGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" class="gs-cream"/>
+              <stop offset=".42" class="gs-blue1"/>
+              <stop offset=".76" class="gs-halo2"/>
+              <stop offset="1" class="gs-violet1"/>
+            </linearGradient>
+            <radialGradient id="coreGrad" cx="42%" cy="38%" r="72%">
+              <stop offset="0" class="gs-white"/>
+              <stop offset=".55" class="gs-halo1"/>
+              <stop offset="1" class="gs-blue1"/>
+            </radialGradient>
+            <linearGradient id="bO1" gradientUnits="userSpaceOnUse" x1="621" y1="206" x2="752" y2="140"><stop offset="0" class="bs-o1"/><stop offset=".55" class="bs-o2"/><stop offset="1" class="bs-o3"/></linearGradient>
+            <linearGradient id="bO2" gradientUnits="userSpaceOnUse" x1="646" y1="303" x2="1054" y2="290"><stop offset="0" class="bs-o1"/><stop offset=".55" class="bs-o2"/><stop offset="1" class="bs-o3"/></linearGradient>
+            <linearGradient id="bO3" gradientUnits="userSpaceOnUse" x1="638" y1="372" x2="724" y2="396"><stop offset="0" class="bs-o1"/><stop offset=".55" class="bs-o2"/><stop offset="1" class="bs-o3"/></linearGradient>
+            <linearGradient id="bB1" gradientUnits="userSpaceOnUse" x1="630" y1="224" x2="946" y2="98"><stop offset="0" class="bs-b1"/><stop offset=".55" class="bs-b2"/><stop offset="1" class="bs-b3"/></linearGradient>
+            <linearGradient id="bB2" gradientUnits="userSpaceOnUse" x1="623" y1="412" x2="804" y2="500"><stop offset="0" class="bs-b1"/><stop offset=".55" class="bs-b2"/><stop offset="1" class="bs-b3"/></linearGradient>
+            <linearGradient id="bV1" gradientUnits="userSpaceOnUse" x1="639" y1="252" x2="1132" y2="126"><stop offset="0" class="bs-v1"/><stop offset=".55" class="bs-v2"/><stop offset="1" class="bs-v3"/></linearGradient>
+            <linearGradient id="bV2" gradientUnits="userSpaceOnUse" x1="644" y1="282" x2="1298" y2="204"><stop offset="0" class="bs-v1"/><stop offset=".55" class="bs-v2"/><stop offset="1" class="bs-v3"/></linearGradient>
+          </defs>
+
+          <!-- 光晕层 -->
+          <ellipse cx="414" cy="310" rx="350" ry="300" fill="url(#haloBlue)"/>
+          <ellipse cx="640" cy="320" rx="440" ry="310" fill="url(#haloViolet)"/>
+
+          <!-- 轨道弧 -->
+          <circle cx="414" cy="310" r="350" class="orb"/>
+          <circle cx="414" cy="310" r="470" class="orb orb-d"/>
+          <path d="M957 56 A600 600 0 0 1 957 566" class="orb orb-d"/>
+          <path d="M643.8 117.2 A300 300 0 0 1 703.8 232.4" class="sweep"/>
+          <path d="M725.3 92.1 A380 380 0 0 1 790.3 257.1" class="sweep-v"/>
+
+          <!-- 网线 -->
+          <g>
+            <line x1="752" y1="140" x2="946" y2="98" class="ln"/>
+            <line x1="946" y1="98" x2="1132" y2="126" class="ln"/>
+            <line x1="1132" y1="126" x2="1298" y2="204" class="ln"/>
+            <line x1="946" y1="98" x2="860" y2="232" class="ln ln-d"/>
+            <line x1="752" y1="140" x2="884" y2="176" class="ln"/>
+            <line x1="884" y1="176" x2="860" y2="232" class="ln"/>
+            <line x1="860" y1="232" x2="1054" y2="290" class="ln ln-b"/>
+            <line x1="1132" y1="126" x2="1054" y2="290" class="ln ln-v"/>
+            <line x1="1298" y1="204" x2="1054" y2="290" class="ln"/>
+            <line x1="1190" y1="246" x2="1054" y2="290" class="ln"/>
+            <line x1="1054" y1="290" x2="1224" y2="352" class="ln ln-b"/>
+            <line x1="1298" y1="204" x2="1224" y2="352" class="ln"/>
+            <line x1="1054" y1="290" x2="990" y2="372" class="ln ln-b"/>
+            <line x1="820" y1="420" x2="804" y2="500" class="ln"/>
+            <line x1="804" y1="500" x2="952" y2="444" class="ln"/>
+            <line x1="952" y1="444" x2="1224" y2="352" class="ln ln-v"/>
+            <line x1="1012" y1="164" x2="1132" y2="126" class="ln ln-d"/>
+            <line x1="960" y1="318" x2="860" y2="232" class="ln"/>
+            <line x1="1332" y1="300" x2="1224" y2="352" class="ln"/>
+            <line x1="884" y1="176" x2="1012" y2="164" class="ln ln-d"/>
+            <line x1="642" y1="270" x2="860" y2="232" class="ln ln-d"/>
+            <line x1="754" y1="186" x2="860" y2="232" class="ln ln-d"/>
+            <line x1="926" y1="160" x2="1012" y2="164" class="ln"/>
+            <line x1="1130" y1="200" x2="1190" y2="246" class="ln ln-v"/>
+            <line x1="1190" y1="246" x2="1298" y2="204" class="ln ln-v"/>
+            <line x1="1160" y1="404" x2="1224" y2="352" class="ln ln-d"/>
+            <line x1="952" y1="444" x2="1140" y2="404" class="ln ln-b"/>
+            <line x1="1140" y1="404" x2="1224" y2="352" class="ln ln-d"/>
+            <line x1="884" y1="176" x2="946" y2="98" class="ln ln-d"/>
+            <line x1="1054" y1="336" x2="1054" y2="372" stroke="var(--accent)" stroke-opacity=".6" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round"/>
+          </g>
+
+          <!-- 光束：环缘 → 节点 / 记忆行 -->
+          <g>
+            <line x1="621" y1="206" x2="752" y2="140" stroke="url(#bO1)" stroke-width="14" opacity=".2" stroke-linecap="round"/>
+            <line x1="621" y1="206" x2="752" y2="140" stroke="url(#bO1)" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="630" y1="224" x2="946" y2="98" stroke="url(#bB1)" stroke-width="14" opacity=".18" stroke-linecap="round"/>
+            <line x1="630" y1="224" x2="946" y2="98" stroke="url(#bB1)" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="639" y1="252" x2="1132" y2="126" stroke="url(#bV1)" stroke-width="14" opacity=".16" stroke-linecap="round"/>
+            <line x1="639" y1="252" x2="1132" y2="126" stroke="url(#bV1)" stroke-width="3" stroke-linecap="round"/>
+            <line x1="644" y1="282" x2="1298" y2="204" stroke="url(#bV2)" stroke-width="14" opacity=".15" stroke-linecap="round"/>
+            <line x1="644" y1="282" x2="1298" y2="204" stroke="url(#bV2)" stroke-width="2.8" stroke-linecap="round"/>
+            <line x1="646" y1="303" x2="1054" y2="290" stroke="url(#bO2)" stroke-width="16" opacity=".24" stroke-linecap="round"/>
+            <line x1="646" y1="303" x2="1054" y2="290" stroke="url(#bO2)" stroke-width="3.6" stroke-linecap="round"/>
+            <line x1="638" y1="372" x2="724" y2="396" stroke="url(#bO3)" stroke-width="14" opacity=".24" stroke-linecap="round"/>
+            <line x1="638" y1="372" x2="724" y2="396" stroke="url(#bO3)" stroke-width="3.6" stroke-linecap="round"/>
+            <line x1="623" y1="412" x2="804" y2="500" stroke="url(#bB2)" stroke-width="14" opacity=".18" stroke-linecap="round"/>
+            <line x1="623" y1="412" x2="804" y2="500" stroke="url(#bB2)" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="693" cy="170" r="3" class="f-acc"/>
+            <circle cx="804" cy="155" r="3.2" class="f-blue"/>
+            <circle cx="811" cy="208" r="3" class="f-violet"/>
+            <circle cx="971" cy="243" r="2.8" class="f-violet"/>
+            <circle cx="818" cy="297" r="3.6" class="f-acc"/>
+            <circle cx="680" cy="385" r="3" class="f-acc"/>
+            <circle cx="728" cy="463" r="2.8" class="f-blue"/>
+          </g>
+
+          <!-- 圆环 -->
+          <circle cx="414" cy="310" r="253" class="dial-2"/>
+          <circle cx="414" cy="310" r="244" class="dial-1"/>
+          <path d="M537 97 A246 246 0 0 1 651.6 373.7" class="ring-arc"/>
+          <circle cx="414" cy="310" r="232" class="ring-out"/>
+          <circle cx="414" cy="310" r="212" class="ring-orbit"/>
+          <circle cx="414" cy="310" r="144" class="ring-in"/>
+          <circle cx="414" cy="310" r="126" class="ring-core-dash"/>
+          <path d="M202.6 233 A225 225 0 0 1 355.8 92.7" class="ring-gloss"/>
+          <path d="M560 494 A225 225 0 0 1 500 520" class="ring-gloss-2"/>
+
+          <!-- 节点 -->
+          <g>
+            <circle cx="752" cy="140" r="11" class="nring nr-b"/><circle cx="752" cy="140" r="6" class="f-blue"/>
+            <circle cx="946" cy="98" r="11" class="nring nr-b"/><circle cx="946" cy="98" r="6" class="f-blue"/>
+            <circle cx="1132" cy="126" r="15" class="nring nr-v"/><circle cx="1132" cy="126" r="8" class="f-violet"/>
+            <circle cx="1298" cy="204" r="11" class="nring nr-i"/><circle cx="1298" cy="204" r="6" class="f-ink"/>
+            <circle cx="860" cy="232" r="9" class="nring nr-i"/><circle cx="860" cy="232" r="5" class="f-ink2"/>
+            <circle cx="1224" cy="352" r="11" class="nring nr-b"/><circle cx="1224" cy="352" r="6" class="f-blue"/>
+            <circle cx="804" cy="500" r="13" class="nring nr-o"/><circle cx="804" cy="500" r="7" class="f-acc"/>
+            <circle cx="1054" cy="290" r="44" class="hub-outer"/>
+            <circle cx="1054" cy="290" r="24" class="hub-ring"/>
+            <circle cx="1054" cy="290" r="13" class="f-acc"/>
+            <circle cx="1054" cy="290" r="5.5" class="f-cream"/>
+            <circle cx="884" cy="176" r="3.5" class="f-ink2"/>
+            <circle cx="1012" cy="164" r="3" class="f-acc"/>
+            <circle cx="1190" cy="246" r="4" class="f-violet"/>
+            <circle cx="960" cy="318" r="3.5" class="f-ink2"/>
+            <circle cx="952" cy="444" r="3" class="f-blue"/>
+            <circle cx="1332" cy="300" r="3.5" class="f-ink2"/>
+            <circle cx="1118" cy="258" r="2.5" class="f-violet"/>
+            <circle cx="1140" cy="404" r="3" class="f-ink2"/>
+          </g>
+        </svg>
+
+        <!-- 舞台标题 + 模式切换 -->
+        <div class="hf-shead">
+          <h1 class="hf-title">光环</h1>
+          <div class="hf-smeta">2026-12-17 周四 · 第 4 讲 · 定积分</div>
+          <div class="hf-modes" role="group" aria-label="舞台模式">
+            <button class="hf-mode on" type="button" aria-pressed="true"><i class="hf-mode-dot"></i>运行时</button>
+            <button class="hf-mode" type="button" aria-pressed="false">记忆场</button>
+          </div>
+        </div>
+
+        <!-- 12 个数据块（环带一周，30° 一枚） -->
+        <div class="hf-tile" style="left:380px;top:101px">
+          <div class="hf-tile-code">
+            <div class="hf-tdots"><i></i><i></i><i></i></div>
+            <div class="hf-tcode">recall()<i></i></div>
+          </div>
+        </div>
+        <div class="hf-tile" style="left:474px;top:126px">
+          <div class="hf-kv">
+            <div><span>记忆</span><b>66</b></div>
+            <div><span>关联</span><b>375</b></div>
+          </div>
+        </div>
+        <div class="hf-tile" style="left:543px;top:195px">
+          <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
+            <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9 L53 28 L2 28 Z" class="f-blue" fill-opacity=".14"/>
+            <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9" fill="none" class="sp-blue" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="53" cy="9" r="2.6" class="f-acc"/>
+            <circle cx="26" cy="12" r="2" class="f-blue"/>
+          </svg>
+        </div>
+        <div class="hf-tile" style="left:568px;top:289px">
+          <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
+            <line x1="2" y1="29" x2="54" y2="29" class="s-line2"/>
+            <rect x="4" y="18" width="7" height="11" rx="2" class="f-dim2"/>
+            <rect x="14" y="11" width="7" height="18" rx="2" class="f-ink"/>
+            <rect x="24" y="5" width="7" height="24" rx="2" class="f-blue"/>
+            <rect x="34" y="14" width="7" height="15" rx="2" class="f-ink"/>
+            <rect x="44" y="1" width="7" height="28" rx="2" class="f-acc"/>
+          </svg>
+        </div>
+        <div class="hf-tile" style="left:543px;top:383px">
+          <div class="hf-prog">
+            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+              <circle cx="13" cy="13" r="10" class="prog-track"/>
+              <circle cx="13" cy="13" r="10" class="prog-val" stroke-dasharray="45.85 62.83" transform="rotate(-90 13 13)"/>
+            </svg>
+            <b>73%</b>
+          </div>
+        </div>
+        <div class="hf-tile is-dark" style="left:474px;top:451px">
+          <div class="hf-grid">
+            <i class="c"></i><i class="d"></i><i class="c"></i><i class="a"></i><i></i><i class="c"></i>
+            <i class="b"></i><i></i><i class="a"></i><i class="d"></i><i class="c"></i><i></i>
+            <i class="c"></i><i class="a"></i><i></i><i class="c"></i><i class="d"></i><i class="b"></i>
+          </div>
+        </div>
+        <div class="hf-tile" style="left:380px;top:477px">
+          <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
+            <path d="M8 27 A20 20 0 0 1 48 27" class="g-track"/>
+            <path d="M8 27 A20 20 0 0 1 48 27" class="g-val" stroke-dasharray="49 62.83"/>
+            <line x1="28" y1="27" x2="39" y2="18" class="g-needle"/>
+            <circle cx="28" cy="27" r="2.6" class="f-ink"/>
+          </svg>
+        </div>
+        <div class="hf-tile" style="left:286px;top:451px">
+          <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
+            <line x1="2" y1="16" x2="54" y2="16" class="w-mid"/>
+            <path d="M2 16 C 8 4, 14 4, 20 16 S 32 28, 38 16 S 50 4, 54 11" class="w-blue"/>
+            <path d="M2 24 C 10 16, 16 29, 24 22 S 38 10, 54 24" class="w-acc"/>
+          </svg>
+        </div>
+        <div class="hf-tile" style="left:217px;top:383px">
+          <div class="hf-para">
+            <i style="width:50px"></i><i style="width:56px"></i><i style="width:44px"></i><i style="width:30px"></i>
+          </div>
+        </div>
+        <div class="hf-tile" style="left:192px;top:289px">
+          <div class="hf-cols">
+            <div><i class="c-acc" style="height:6px"></i><i style="height:8px"></i><i style="height:4px"></i></div>
+            <div><i class="c-blue" style="height:6px"></i><i style="height:10px"></i></div>
+            <div><i class="c-violet" style="height:6px"></i><i style="height:6px"></i><i style="height:6px"></i></div>
+          </div>
+        </div>
+        <div class="hf-tile" style="left:217px;top:195px">
+          <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
+            <rect x="2" y="2" width="2" height="26" rx="1" class="f-ink"/>
+            <rect x="6" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="9" y="2" width="3" height="26" rx="1" class="f-acc"/>
+            <rect x="14" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="17" y="2" width="2" height="26" rx="1" class="f-ink"/>
+            <rect x="21" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="24" y="2" width="3" height="26" rx="1" class="f-ink"/>
+            <rect x="29" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="32" y="2" width="2" height="26" rx="1" class="f-ink"/>
+            <rect x="36" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="39" y="2" width="3" height="26" rx="1" class="f-acc"/>
+            <rect x="44" y="2" width="1" height="26" rx=".5" class="f-ink"/>
+            <rect x="47" y="2" width="2" height="26" rx="1" class="f-ink"/>
+            <rect x="51" y="2" width="2" height="26" rx="1" class="f-ink"/>
+          </svg>
+        </div>
+        <div class="hf-tile" style="left:286px;top:126px">
+          <div class="hf-mat">
+            <i class="m-b"></i><i class="m-d"></i><i class="m-i"></i><i class="m-a"></i><i class="m-d"></i>
+            <i class="m-d"></i><i class="m-i"></i><i class="m-d"></i><i class="m-i"></i><i class="m-v"></i>
+            <i class="m-a"></i><i class="m-d"></i><i class="m-b"></i><i class="m-d"></i><i class="m-d"></i>
+            <i class="m-d"></i><i class="m-i"></i><i class="m-d"></i><i class="m-v"></i><i class="m-i"></i>
+          </div>
+        </div>
+
+        <!-- 环心：记忆 66 · 关联 375 -->
+        <div class="hf-core">
+          <div class="hf-core-k">记忆 66</div>
+          <div class="hf-core-v">375</div>
+          <div class="hf-core-line"></div>
+          <div class="hf-core-l">关联</div>
+        </div>
+
+        <!-- 网线节点标签 -->
+        <div class="hf-lbl" style="left:766px;top:128px">bili_search</div>
+        <div class="hf-lbl" style="left:960px;top:86px">course_add</div>
+        <div class="hf-lbl is-dom" style="left:1148px;top:113px">高等数学 · 28 讲</div>
+        <div class="hf-lbl is-dom" style="left:1166px;top:191px">第 4 讲 · 定积分</div>
+        <div class="hf-lbl" style="left:874px;top:220px">memory_search</div>
+        <div class="hf-lbl" style="left:1238px;top:340px">grade_word</div>
+        <div class="hf-lbl is-dom" style="left:818px;top:487px">acquire · 24 词</div>
+        <div class="hf-lbl is-hot" style="left:1078px;top:277px">plan_from_sentence</div>
+
+        <!-- 选中的记忆行（类型色条 + 正文 + 常驻白杠 + 时间） -->
+        <div class="hf-memrow">
+          <span class="hf-membar" aria-hidden="true"></span>
+          <span class="hf-memrow-t">目标：2027-03-15 考试</span>
+          <span class="hf-memrow-r">
+            <span class="hf-coretag"><i aria-hidden="true"></i>常驻</span>
+            <span class="hf-memrow-time">12-17 09:40</span>
+          </span>
+        </div>
+
+        <!-- 浮出的记忆卡 -->
+        <div class="hf-memcard" aria-label="记忆卡">
+          <div class="hf-mc-head">
+            <span class="hf-mc-type">目标</span>
+            <span class="hf-coretag"><i aria-hidden="true"></i>常驻</span>
+            <span class="hf-mc-time">12-17 09:40</span>
+          </div>
+          <div class="hf-mc-body">目标：2027-03-15 考试</div>
+          <div class="hf-mc-foot">
+            <span class="hf-mc-foot-k">权重</span>
+            <span class="hf-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="off"></i></span>
+            <span class="hf-mc-foot-v">0.92</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 底部 8 面板 -->
+      <div class="hf-panels">
+        <!-- ① 工具流水 -->
+        <section class="hf-p" aria-label="工具流水">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M4 12h6M4 18h9"/><path d="m16 9 3 3-3 3"/></svg></span>
+            <h2 class="hf-pt">工具流水</h2>
+            <span class="hf-pm">14 条</span>
+          </div>
+          <div class="hf-pb">
+            <div class="hf-calls">
+              <div class="hf-call is-new"><span class="hf-seq">014</span><span class="hf-verb v-read">read</span><span class="hf-tool">memory_search</span><span class="hf-ms">42ms</span></div>
+              <div class="hf-call"><span class="hf-seq">013</span><span class="hf-verb v-build">build</span><span class="hf-tool">course_add</span><span class="hf-ms">118ms</span></div>
+              <div class="hf-call"><span class="hf-seq">012</span><span class="hf-verb v-qa">qa</span><span class="hf-tool">grade_word</span><span class="hf-ms">36ms</span></div>
+              <div class="hf-call"><span class="hf-seq">011</span><span class="hf-verb v-read">read</span><span class="hf-tool">bili_search</span><span class="hf-ms">86ms</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ② 对流 -->
+        <section class="hf-p" aria-label="对流">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8c4-3 5 3 9 0s5-3 9 0"/><path d="M3 16c4-3 5 3 9 0s5-3 9 0"/></svg></span>
+            <h2 class="hf-pt">对流</h2>
+            <span class="hf-pm">300 粒子</span>
+          </div>
+          <div class="hf-pb">
+            <svg class="hf-fig" viewBox="0 0 315 56" aria-hidden="true">
+              <path d="M0 40 C 48 40 60 12 120 18 S 200 46 315 16" fill="none" class="ln-b" stroke-width="1.6"/>
+              <path d="M0 16 C 70 16 84 46 156 40 S 244 8 315 28" fill="none" class="ln-v" stroke-width="1.6"/>
+              <path d="M0 52 C 84 52 112 26 180 28 S 264 50 315 46" fill="none" stroke="var(--ink-3)" stroke-opacity=".22" stroke-width="1.2"/>
+              <path d="M0 8 C 76 8 104 30 170 12 S 250 30 315 6" fill="none" class="sweep" stroke-opacity=".6" stroke-width="1.6"/>
+              <circle cx="120" cy="16" r="3" class="f-acc"/>
+              <circle cx="36" cy="11" r="2.2" class="f-acc"/>
+              <circle cx="222" cy="17" r="2.4" class="f-acc"/>
+              <circle cx="150" cy="30" r="3" class="f-blue"/>
+              <circle cx="70" cy="26" r="2.4" class="f-blue"/>
+              <circle cx="250" cy="32" r="2.4" class="f-blue"/>
+              <circle cx="190" cy="34" r="3" class="f-violet"/>
+              <circle cx="84" cy="32" r="2.2" class="f-violet"/>
+              <circle cx="280" cy="18" r="2.4" class="f-violet"/>
+              <circle cx="110" cy="44" r="2" class="f-ink3"/>
+              <circle cx="210" cy="38" r="2.4" class="f-ink3"/>
+              <circle cx="290" cy="48" r="2" class="f-ink3"/>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ③ 方法工作区 -->
+        <section class="hf-p" aria-label="方法工作区">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 9 2.5 3L8 15M13 15h3"/></svg></span>
+            <h2 class="hf-pt">方法工作区</h2>
+            <span class="hf-pm">9 行</span>
+          </div>
+          <div class="hf-pb">
+            <div class="hf-meth">
+              <div class="hf-mrow"><span class="hf-seq">01</span><span class="hf-mtool">memory_search</span><span class="hf-mms">(42ms)</span></div>
+              <div class="hf-mrow"><span class="hf-seq">02</span><span class="hf-mtool">course_add</span><span class="hf-mms">(118ms)</span></div>
+              <div class="hf-mrow"><span class="hf-seq">03</span><span class="hf-mtool">grade_word</span><span class="hf-mms">(36ms)</span></div>
+              <div class="hf-mrow is-on"><span class="hf-seq">04</span><span class="hf-mtool">plan_from_sentence</span><span class="hf-mms">(64ms)</span><span class="hf-caret" aria-hidden="true"></span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ④ 计划 vs 实际（练习黄糖果面） -->
+        <section class="hf-p is-yellow" aria-label="计划 vs 实际">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke-dasharray="2.4 2.4"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
+            <h2 class="hf-pt">计划 vs 实际</h2>
+            <span class="hf-pm">120 分钟</span>
+          </div>
+          <div class="hf-pb">
+            <svg class="hf-fig" viewBox="0 0 315 56" aria-hidden="true">
+              <g class="f-ink" fill-opacity=".22">
+                <rect x="4" y="2" width="15" height="8" rx="2"/><rect x="22" y="2" width="15" height="8" rx="2"/><rect x="40" y="2" width="15" height="8" rx="2"/><rect x="58" y="2" width="15" height="8" rx="2"/><rect x="76" y="2" width="15" height="8" rx="2"/><rect x="94" y="2" width="15" height="8" rx="2"/>
+                <rect x="4" y="13" width="15" height="8" rx="2"/><rect x="22" y="13" width="15" height="8" rx="2"/><rect x="40" y="13" width="15" height="8" rx="2"/><rect x="58" y="13" width="15" height="8" rx="2"/><rect x="76" y="13" width="15" height="8" rx="2"/><rect x="94" y="13" width="15" height="8" rx="2"/>
+                <rect x="4" y="24" width="15" height="8" rx="2"/><rect x="22" y="24" width="15" height="8" rx="2"/><rect x="40" y="24" width="15" height="8" rx="2"/><rect x="58" y="24" width="15" height="8" rx="2"/><rect x="76" y="24" width="15" height="8" rx="2"/><rect x="94" y="24" width="15" height="8" rx="2"/>
+                <rect x="4" y="35" width="15" height="8" rx="2"/><rect x="22" y="35" width="15" height="8" rx="2"/><rect x="40" y="35" width="15" height="8" rx="2"/><rect x="58" y="35" width="15" height="8" rx="2"/><rect x="76" y="35" width="15" height="8" rx="2"/><rect x="94" y="35" width="15" height="8" rx="2"/>
+              </g>
+              <line x1="157.5" y1="2" x2="157.5" y2="43" stroke="var(--c-yellow-d)" stroke-opacity=".4" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <g class="f-cream" fill-opacity=".92">
+                <rect x="206" y="2" width="15" height="8" rx="2"/><rect x="224" y="2" width="15" height="8" rx="2"/><rect x="242" y="2" width="15" height="8" rx="2"/><rect x="260" y="2" width="15" height="8" rx="2"/><rect x="278" y="2" width="15" height="8" rx="2"/><rect x="296" y="2" width="15" height="8" rx="2"/>
+                <rect x="206" y="13" width="15" height="8" rx="2"/><rect x="224" y="13" width="15" height="8" rx="2"/><rect x="242" y="13" width="15" height="8" rx="2"/><rect x="296" y="13" width="15" height="8" rx="2"/>
+                <rect x="206" y="24" width="15" height="8" rx="2"/><rect x="224" y="24" width="15" height="8" rx="2"/><rect x="278" y="24" width="15" height="8" rx="2"/><rect x="296" y="24" width="15" height="8" rx="2"/>
+                <rect x="206" y="35" width="15" height="8" rx="2"/><rect x="224" y="35" width="15" height="8" rx="2"/><rect x="242" y="35" width="15" height="8" rx="2"/><rect x="260" y="35" width="15" height="8" rx="2"/><rect x="278" y="35" width="15" height="8" rx="2"/><rect x="296" y="35" width="15" height="8" rx="2"/>
+              </g>
+              <rect x="260" y="13" width="15" height="8" rx="2" class="f-acc"/>
+              <rect x="278" y="13" width="15" height="8" rx="2" class="f-acc"/>
+              <rect x="260" y="24" width="15" height="8" rx="2" class="f-acc"/>
+              <rect x="242" y="24" width="15" height="8" rx="2" class="f-ink" fill-opacity=".7"/>
+              <rect x="260" y="35" width="15" height="8" rx="2" class="f-acc"/>
+              <g class="f-ink" fill-opacity=".35">
+                <rect x="4" y="50" width="6" height="5" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="15" y="48" width="6" height="7" rx="1.5"/><rect x="26" y="49" width="6" height="6" rx="1.5"/><rect x="37" y="46" width="6" height="9" rx="1.5"/><rect x="48" y="47" width="6" height="8" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="59" y="49" width="6" height="6" rx="1.5"/><rect x="70" y="45" width="6" height="10" rx="1.5"/>
+                <rect x="81" y="48" width="6" height="7" rx="1.5"/><rect x="103" y="47" width="6" height="8" rx="1.5"/><rect x="114" y="49" width="6" height="6" rx="1.5"/><rect x="125" y="46" width="6" height="9" rx="1.5"/><rect x="136" y="43" width="6" height="12" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="158" y="50" width="6" height="5" rx="1.5"/><rect x="169" y="47" width="6" height="8" rx="1.5"/><rect x="180" y="45" width="6" height="10" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="191" y="49" width="6" height="6" rx="1.5"/>
+                <rect x="213" y="46" width="6" height="9" rx="1.5"/><rect x="224" y="48" width="6" height="7" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="235" y="44" width="6" height="11" rx="1.5"/><rect x="246" y="47" width="6" height="8" rx="1.5"/><rect x="257" y="49" width="6" height="6" rx="1.5"/><rect x="268" y="45" width="6" height="10" rx="1.5" class="f-ink" fill-opacity=".55"/><rect x="279" y="48" width="6" height="7" rx="1.5"/><rect x="290" y="46" width="6" height="9" rx="1.5"/><rect x="301" y="47" width="6" height="8" rx="1.5"/>
+              </g>
+              <rect x="92" y="44" width="6" height="11" rx="1.5" class="f-acc"/>
+              <rect x="147" y="48" width="6" height="7" rx="1.5" class="f-acc"/>
+              <rect x="202" y="42" width="6" height="13" rx="1.5" class="f-acc"/>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ⑤ 记忆来源 -->
+        <section class="hf-p" aria-label="记忆来源">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l2.5-3h11L20 7M9 12h6"/></svg></span>
+            <h2 class="hf-pt">记忆来源</h2>
+            <span class="hf-pm">66 条</span>
+          </div>
+          <div class="hf-pb">
+            <div class="hf-srcs">
+              <div class="hf-src"><div class="hf-blks"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="hf-src-k">目标</div><div class="hf-src-n">9</div></div>
+              <div class="hf-src"><div class="hf-blks"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="hf-src-k">事实</div><div class="hf-src-n">24</div></div>
+              <div class="hf-src"><div class="hf-blks"><i class="on"></i><i class="on"></i><i></i></div><div class="hf-src-k">困难点</div><div class="hf-src-n">7</div></div>
+              <div class="hf-src"><div class="hf-blks"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="hf-src-k">偏好</div><div class="hf-src-n">13</div></div>
+              <div class="hf-src"><div class="hf-blks"><i class="on"></i><i class="on"></i><i></i></div><div class="hf-src-k">变更</div><div class="hf-src-n">13</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑥ 样本缓冲 -->
+        <section class="hf-p" aria-label="样本缓冲">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></span>
+            <h2 class="hf-pt">样本缓冲</h2>
+            <span class="hf-pm">3 路</span>
+          </div>
+          <div class="hf-pb">
+            <svg class="hf-fig" viewBox="0 0 315 56" aria-hidden="true">
+              <line x1="0" y1="14" x2="315" y2="14" class="orb" style="stroke-opacity:.14"/>
+              <line x1="0" y1="29" x2="315" y2="29" class="orb" style="stroke-opacity:.14"/>
+              <line x1="0" y1="44" x2="315" y2="44" class="orb" style="stroke-opacity:.14"/>
+              <path d="M0 51 L24 49 L48 52 L72 48 L96 50 L120 47 L144 49 L168 46 L192 48 L216 44 L240 47 L264 43 L288 46 L315 42" fill="none" stroke="var(--ink-2)" stroke-opacity=".6" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M0 38 L16 35 L32 37 L48 30 L64 32 L80 24 L96 27 L112 14 L124 26 L140 23 L156 19 L172 22 L188 16 L204 19 L220 12 L236 15 L252 11 L268 14 L284 9 L300 12 L315 8" fill="none" class="sp-blue" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M0 46 L18 44 L36 47 L54 42 L72 44 L90 40 L106 41 L118 20 L130 39 L146 42 L162 38 L178 40 L194 35 L210 37 L226 32 L242 34 L258 29 L274 32 L290 27 L305 30 L315 28" fill="none" class="sweep" stroke-opacity=".95" stroke-width="1.9" stroke-linejoin="round"/>
+              <circle cx="118" cy="20" r="2.8" class="f-acc"/>
+              <circle cx="315" cy="8" r="2.6" class="f-blue"/>
+              <circle cx="315" cy="28" r="2.6" class="f-acc"/>
+              <circle cx="315" cy="42" r="2.4" class="f-ink2"/>
+            </svg>
+          </div>
+        </section>
+
+        <!-- ⑦ 子智能体 6 路 -->
+        <section class="hf-p" aria-label="子智能体 6 路">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 7.5v3M10.4 12.2 6.5 15.8M13.6 12.2l3.9 3.6"/></svg></span>
+            <h2 class="hf-pt">子智能体 6 路</h2>
+            <span class="hf-pm">1 在跑</span>
+          </div>
+          <div class="hf-pb">
+            <div class="hf-agents">
+              <div class="hf-ag"><span class="hf-seq">01</span><span class="hf-ag-k">记忆</span><span class="hf-cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="hf-ag-st">12 次</span></div>
+              <div class="hf-ag"><span class="hf-seq">02</span><span class="hf-ag-k">判断</span><span class="hf-cells"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="hf-ag-st">2 次</span></div>
+              <div class="hf-ag"><span class="hf-seq">03</span><span class="hf-ag-k">课程</span><span class="hf-cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="hf-ag-st">7 次</span></div>
+              <div class="hf-ag"><span class="hf-seq">04</span><span class="hf-ag-k">词</span><span class="hf-cells"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="hf-ag-st">4 次</span></div>
+              <div class="hf-ag is-run"><span class="hf-seq">05</span><span class="hf-ag-k">计划</span><span class="hf-cells"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="hf-ag-st">在跑</span></div>
+              <div class="hf-ag"><span class="hf-seq">06</span><span class="hf-ag-k">会话</span><span class="hf-cells"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="hf-ag-st">空闲</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑧ 三层 + 向量（统计绿糖果面） -->
+        <section class="hf-p is-green" aria-label="三层 + 向量">
+          <div class="hf-ph">
+            <span class="hf-pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span>
+            <h2 class="hf-pt">三层 + 向量</h2>
+            <span class="hf-pm">66 条</span>
+          </div>
+          <div class="hf-pb">
+            <div class="hf-layers">
+              <div class="hf-lbar" aria-hidden="true"><i class="core"></i><i class="recall"></i><i class="arch"></i></div>
+              <div class="hf-lleg">
+                <span><i class="c-core"></i>常驻 <b>8</b></span>
+                <span><i class="c-recall"></i>近期 <b>21</b></span>
+                <span><i class="c-arch"></i>归档 <b>37</b></span>
+              </div>
+              <div class="hf-lvec">
+                <span>向量 384 维</span>
+                <span class="hf-lvec-bar" aria-hidden="true"><i></i></span>
+                <span>覆盖 61/66</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>

@@ -1,0 +1,471 @@
+{
+  "nav": [
+    {
+      "group": "开始",
+      "items": [
+        {
+          "file": "home.html",
+          "label": "首页",
+          "icon": "home"
+        },
+        {
+          "file": "today.html",
+          "label": "今日",
+          "icon": "today"
+        }
+      ]
+    },
+    {
+      "group": "学习",
+      "items": [
+        {
+          "file": "classroom.html",
+          "label": "课堂",
+          "icon": "classroom"
+        },
+        {
+          "file": "courses.html",
+          "label": "课程库",
+          "icon": "courses"
+        },
+        {
+          "file": "schedule.html",
+          "label": "课表",
+          "icon": "schedule"
+        },
+        {
+          "file": "practice.html",
+          "label": "练习",
+          "icon": "practice"
+        },
+        {
+          "file": "vocab.html",
+          "label": "背单词",
+          "icon": "vocab"
+        }
+      ]
+    },
+    {
+      "group": "资料",
+      "items": [
+        {
+          "file": "notesall.html",
+          "label": "笔记",
+          "icon": "notes"
+        },
+        {
+          "file": "canvas.html",
+          "label": "画布",
+          "icon": "canvas"
+        },
+        {
+          "file": "shots.html",
+          "label": "截图库",
+          "icon": "shots"
+        },
+        {
+          "file": "writing.html",
+          "label": "作文",
+          "icon": "writing"
+        }
+      ]
+    },
+    {
+      "group": "工作台",
+      "items": [
+        {
+          "file": "exam.html",
+          "label": "考场",
+          "icon": "exam"
+        },
+        {
+          "file": "agent.html",
+          "label": "设置",
+          "icon": "settings"
+        }
+      ]
+    }
+  ],
+  "screens": {
+    "home.html": {
+      "id": "home",
+      "file": "home.html",
+      "name": "首页",
+      "face": "home",
+      "shell": false,
+      "parent": "",
+      "crumb": "",
+      "leaf": ""
+    },
+    "onboard.html": {
+      "id": "onboard",
+      "file": "onboard.html",
+      "name": "首启引导",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "bootfail.html": {
+      "id": "bootfail",
+      "file": "bootfail.html",
+      "name": "启动失败",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "today.html": {
+      "id": "today",
+      "file": "today.html",
+      "name": "今日",
+      "face": "today",
+      "shell": true,
+      "parent": "home.html",
+      "crumb": "今日",
+      "leaf": "今日总览"
+    },
+    "chat.html": {
+      "id": "chat",
+      "file": "chat.html",
+      "name": "问点墨",
+      "face": "",
+      "shell": true,
+      "parent": "home.html",
+      "crumb": "问点墨",
+      "leaf": "对话"
+    },
+    "todayplan.html": {
+      "id": "todayplan",
+      "file": "todayplan.html",
+      "name": "今日安排",
+      "face": "today",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "今日安排"
+    },
+    "airun.html": {
+      "id": "airun",
+      "file": "airun.html",
+      "name": "AI 执行 · 思考搜课",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aiintake.html": {
+      "id": "aiintake",
+      "file": "aiintake.html",
+      "name": "AI 执行 · 核时长入库",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aiask.html": {
+      "id": "aiask",
+      "file": "aiask.html",
+      "name": "AI 提问卡",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aiconfirm.html": {
+      "id": "aiconfirm",
+      "file": "aiconfirm.html",
+      "name": "AI 需确认",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aiplan.html": {
+      "id": "aiplan",
+      "file": "aiplan.html",
+      "name": "AI 方案文档",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aibuild.html": {
+      "id": "aibuild",
+      "file": "aibuild.html",
+      "name": "AI 造物层",
+      "face": "today",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "AI 造物层"
+    },
+    "aioffline.html": {
+      "id": "aioffline",
+      "file": "aioffline.html",
+      "name": "AI 断网 / 模型不可用",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "aistop.html": {
+      "id": "aistop",
+      "file": "aistop.html",
+      "name": "AI 停止",
+      "face": "",
+      "shell": false,
+      "parent": "home.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "askpractice.html": {
+      "id": "askpractice",
+      "file": "askpractice.html",
+      "name": "提问抽屉 · 练习",
+      "face": "practice",
+      "shell": true,
+      "parent": "practice.html",
+      "crumb": "练习",
+      "leaf": "提问"
+    },
+    "askclassroom.html": {
+      "id": "askclassroom",
+      "file": "askclassroom.html",
+      "name": "提问抽屉 · 课堂",
+      "face": "classroom",
+      "shell": true,
+      "parent": "classroom.html",
+      "crumb": "课堂",
+      "leaf": "提问"
+    },
+    "courses.html": {
+      "id": "courses",
+      "file": "courses.html",
+      "name": "课程库",
+      "face": "courses",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "课程库"
+    },
+    "coursehome.html": {
+      "id": "coursehome",
+      "file": "coursehome.html",
+      "name": "课程主页",
+      "face": "courses",
+      "shell": true,
+      "parent": "courses.html",
+      "crumb": "课程库",
+      "leaf": "课程主页"
+    },
+    "classroom.html": {
+      "id": "classroom",
+      "file": "classroom.html",
+      "name": "课堂",
+      "face": "classroom",
+      "shell": true,
+      "parent": "coursehome.html",
+      "crumb": "课堂",
+      "leaf": ""
+    },
+    "explain.html": {
+      "id": "explain",
+      "file": "explain.html",
+      "name": "讲题",
+      "face": "practice",
+      "shell": true,
+      "parent": "practice.html",
+      "crumb": "练习",
+      "leaf": "讲题"
+    },
+    "practice.html": {
+      "id": "practice",
+      "file": "practice.html",
+      "name": "练习",
+      "face": "practice",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "练习",
+      "leaf": "练习"
+    },
+    "vocab.html": {
+      "id": "vocab",
+      "file": "vocab.html",
+      "name": "背单词",
+      "face": "vocab",
+      "shell": true,
+      "parent": "practice.html",
+      "crumb": "练习",
+      "leaf": "背单词"
+    },
+    "exam.html": {
+      "id": "exam",
+      "file": "exam.html",
+      "name": "考场",
+      "face": "exam",
+      "shell": true,
+      "parent": "practice.html",
+      "crumb": "练习",
+      "leaf": "考场"
+    },
+    "schedule.html": {
+      "id": "schedule",
+      "file": "schedule.html",
+      "name": "课表",
+      "face": "schedule",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "课表"
+    },
+    "stats.html": {
+      "id": "stats",
+      "file": "stats.html",
+      "name": "统计",
+      "face": "stats",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "统计"
+    },
+    "skills.html": {
+      "id": "skills",
+      "file": "skills.html",
+      "name": "技能中心",
+      "face": "skills",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "技能中心"
+    },
+    "haloflux.html": {
+      "id": "haloflux",
+      "file": "haloflux.html",
+      "name": "光环",
+      "face": "halo",
+      "shell": false,
+      "parent": "today.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "notesall.html": {
+      "id": "notesall",
+      "file": "notesall.html",
+      "name": "笔记（全部课）",
+      "face": "notes",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "笔记",
+      "leaf": "全部课"
+    },
+    "notes.html": {
+      "id": "notes",
+      "file": "notes.html",
+      "name": "笔记（这一门课）",
+      "face": "notes",
+      "shell": true,
+      "parent": "notesall.html",
+      "crumb": "笔记",
+      "leaf": "这一门课"
+    },
+    "shots.html": {
+      "id": "shots",
+      "file": "shots.html",
+      "name": "截图库",
+      "face": "shots",
+      "shell": true,
+      "parent": "classroom.html",
+      "crumb": "课堂",
+      "leaf": "截图库"
+    },
+    "writing.html": {
+      "id": "writing",
+      "file": "writing.html",
+      "name": "作文",
+      "face": "writing",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "作文"
+    },
+    "canvas.html": {
+      "id": "canvas",
+      "file": "canvas.html",
+      "name": "画布",
+      "face": "canvas",
+      "shell": true,
+      "parent": "classroom.html",
+      "crumb": "课堂",
+      "leaf": "画布"
+    },
+    "canvasedit.html": {
+      "id": "canvasedit",
+      "file": "canvasedit.html",
+      "name": "画布 · 编辑",
+      "face": "canvas",
+      "shell": true,
+      "parent": "canvas.html",
+      "crumb": "课堂 / 画布",
+      "leaf": "编辑"
+    },
+    "search.html": {
+      "id": "search",
+      "file": "search.html",
+      "name": "搜索",
+      "face": "",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "搜索",
+      "leaf": ""
+    },
+    "agent.html": {
+      "id": "agent",
+      "file": "agent.html",
+      "name": "设置",
+      "face": "settings",
+      "shell": true,
+      "parent": "today.html",
+      "crumb": "今日",
+      "leaf": "设置"
+    },
+    "examrun.html": {
+      "id": "examrun",
+      "file": "examrun.html",
+      "name": "考场 · 作答",
+      "face": "examrun",
+      "shell": false,
+      "parent": "exam.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "practicerun.html": {
+      "id": "practicerun",
+      "file": "practicerun.html",
+      "name": "练习 · 做题",
+      "face": "practicerun",
+      "shell": false,
+      "parent": "practice.html",
+      "crumb": "",
+      "leaf": ""
+    },
+    "examresult.html": {
+      "id": "examresult",
+      "file": "examresult.html",
+      "name": "考场 · 结果",
+      "face": "examresult",
+      "shell": false,
+      "parent": "examrun.html",
+      "crumb": "",
+      "leaf": ""
+    }
+  }
+}

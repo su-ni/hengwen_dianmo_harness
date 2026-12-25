@@ -1,0 +1,162 @@
+/* todayplan 响应式覆盖：有壳仪表盘。
+   KPI 四格与两栏都随主区宽度铺满；两栏吃满剩余高度，卡片内部弹性分配；矮窗整体压缩。 */
+.v16-root .page { overflow: hidden; }
+.tp-kpis {
+  width: 100%;
+  height: 160px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.tp-kpi { height: 100%; min-width: 0; }
+.tp-cols {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 640fr) minmax(0, 504fr);
+  column-gap: 16px;
+}
+.tp-hero,
+.tp-plan {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.tp-deck { min-height: 0; }
+.tp-foot { width: 100%; }
+
+/* 高窗（≥1000，如 1920×1080）：放大进度舱与编排行内部字号/控件，
+   让卡片撑高时内容占比与 1440×900 设计稿接近，不在卡内留出大块空白 */
+@media (min-height: 1000px) {
+  .tp-kpis { height: 172px; }
+  .tp-kpi { padding: 18px 20px; }
+  .tp-kpi-top { height: 30px; }
+  .tp-kpi-val { margin-top: 6px; height: 54px; }
+  .tp-kpi-val b { font-size: 50px; line-height: 54px; }
+  .tp-kpi-val .tp-pct { font-size: 22px; line-height: 26px; }
+  .tp-kpi-bot { height: 22px; }
+
+  .tp-hero { padding: 26px 30px; }
+  .tp-hero-head { height: 32px; }
+  .tp-hero-title { font-size: 22px; line-height: 30px; }
+  .tp-lesson { margin-top: 20px; gap: 16px; }
+  .tp-lesson-t { font-size: 40px; line-height: 48px; }
+  .tp-lesson-m { margin-top: 6px; font-size: 13px; line-height: 18px; }
+  .tp-deck { margin-top: 20px; padding: 18px 24px; }
+  .tp-pos-l { height: 22px; font-size: 15px; }
+  .tp-pos-v { margin-top: 4px; height: 88px; }
+  .tp-pos-v b { font-size: 88px; line-height: 88px; }
+  .tp-pos-v span { font-size: 15px; line-height: 22px; }
+  .tp-uline { margin-top: 10px; width: 72px; height: 7px; }
+  .tp-track { margin-top: 24px; height: 14px; border-radius: 7px; }
+  .tp-track i { border-radius: 7px; }
+  .tp-track b { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .tp-track-l { margin-top: 10px; height: 18px; font-size: 13px; }
+  .tp-hero-foot { margin-top: 20px; height: 52px; }
+  .tp-start { height: 50px; min-width: 168px; padding: 0 24px; font-size: 17px; }
+  .tp-facts { font-size: 13px; line-height: 18px; }
+
+  .tp-plan { padding: 18px; }
+  .tp-plan-head { height: 30px; }
+  .tp-plan-title { font-size: 22px; line-height: 30px; }
+  .tp-rows { margin-top: 14px; gap: 12px; }
+  .tp-row { padding: 0 18px; gap: 14px; }
+  .tp-num { width: 34px; height: 34px; font-size: 13px; }
+  .tp-row-tx { gap: 5px; }
+  .tp-row-t { font-size: 22px; line-height: 30px; }
+  .tp-row-m { font-size: 13px; line-height: 18px; }
+  .tp-row-btn { height: 40px; min-width: 76px; padding: 0 15px; font-size: 15px; }
+}
+
+/* 矮窗（如 1536×730）：压缩头/卡/脚，保证 KPI + 两栏 + 页脚完整可见 */
+@media (max-height: 820px) {
+  /* 壳侧栏同步收紧，避免 730 高时整个壳被撑出滚动 */
+  .v16-root .side { padding: 10px 12px 10px; }
+  .side-brand { height: 34px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 6px; height: 38px; }
+  .side-nav { margin-top: 6px; gap: 2px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+  .page-head { height: 30px; margin-bottom: 8px; }
+  .tp-kpis { height: 110px; column-gap: 12px; }
+  .tp-kpi { padding: 9px 12px; }
+  .tp-kpi-top { height: 24px; }
+  .tp-kpi-val { margin-top: 2px; height: 38px; }
+  .tp-kpi-val b { font-size: 34px; line-height: 38px; }
+  .tp-kpi-val .tp-pct { font-size: 18px; line-height: 22px; }
+  .tp-kpi-bot { height: 18px; }
+  .tp-cols { margin-top: 10px; column-gap: 12px; }
+  .tp-hero { padding: 12px 16px 14px; }
+  .tp-hero-head { height: 26px; }
+  .tp-lesson { margin-top: 8px; }
+  .tp-lesson-t { font-size: 28px; line-height: 34px; }
+  .tp-deck { margin-top: 8px; padding: 8px 12px; }
+  .tp-pos-l { height: 18px; }
+  .tp-pos-v { margin-top: 2px; height: 44px; }
+  .tp-pos-v b { font-size: 44px; line-height: 44px; }
+  .tp-composer,
+  .tp-uline { margin-top: 4px; height: 5px; }
+  .tp-track { margin-top: 8px; height: 10px; }
+  .tp-track-l { margin-top: 4px; height: 16px; }
+  .tp-hero-foot { margin-top: 8px; height: 42px; }
+  .tp-start { height: 42px; min-width: 136px; padding: 0 18px; font-size: 15px; }
+  .tp-plan { padding: 12px; }
+  .tp-plan-head { height: 26px; }
+  .tp-rows { margin-top: 8px; gap: 8px; }
+  .tp-row { padding: 0 12px; }
+  .tp-foot { margin-top: 8px; height: 32px; padding-top: 6px; }
+}
+
+/* ---------- 交互新状态：编排项完成态 ---------- */
+.tp-row { cursor: pointer; }
+.tp-row.v16-on { box-shadow: inset 0 0 0 2px var(--ok), var(--sh-candy); }
+.tp-row-hi.v16-on { background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2)); }
+.tp-row.v16-on .tp-num { background: var(--ok); }
+.tp-row-hi.v16-on .tp-row-t, .tp-row-hi.v16-on .tp-row-m { color: var(--c-green-d); }
+
+/* ---------- 窄窗 / 半屏（≤1100）：KPI 2×2、两栏折成单列，整页可滚动（不裁切） ---------- */
+@media (max-width: 1100px) {
+  .v16-root .page { overflow-y: auto !important; overflow-x: hidden; }
+  .v16-root .page-head { height: auto !important; min-height: 36px; flex-wrap: wrap; row-gap: 6px; }
+  .v16-root .tp-kpis {
+    height: auto !important; flex: none !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    row-gap: 10px;
+  }
+  .v16-root .tp-kpi { height: 96px; }
+  .v16-root .tp-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important; flex: none !important;
+    row-gap: 12px;
+  }
+  .v16-root .tp-hero, .v16-root .tp-plan { height: auto !important; }
+  .v16-root .tp-rows { flex: none; }
+  .v16-root .tp-row { flex: none; min-height: 66px; padding: 10px 12px; }
+  .v16-root .tp-row-t { white-space: normal; line-height: 24px; }
+  .v16-root .tp-foot { height: auto !important; flex-wrap: wrap; row-gap: 6px; }
+}
+
+/* 960 等半屏：2×2 KPI 高度自适应，避免底部说明行溢出卡片盖到下一行 */
+@media (max-width: 1100px) {
+  .v16-root .tp-kpi { height: auto !important; min-height: 104px; padding: 10px 12px; }
+  .v16-root .tp-kpi-top { height: 24px; }
+  .v16-root .tp-icob { width: 24px; height: 24px; }
+  .v16-root .tp-icob .ico { width: 13px; height: 13px; }
+  .v16-root .tp-kpi-k { font-size: 13px; line-height: 18px; }
+  .v16-root .tp-kpi-val { margin-top: 4px; height: 38px; }
+  .v16-root .tp-kpi-val b { font-size: 34px; line-height: 38px; }
+  .v16-root .tp-kpi-val .tp-pct { font-size: 17px; line-height: 22px; }
+  .v16-root .tp-kpi-bot { height: 18px; margin-top: auto; }
+}
+
+/* ========== 真实数据接入（defs/todayplan.ts + interactive/todayplan.js） ========== */
+/* 守卫态（无工作区 / base 失败）：只留页头 + 底座空态节点，其余演示内容一律不显示 */
+.v16-root .page.v16-guard > :not(.page-head):not(.v16-empty) { display: none !important; }
+.v16-root .tp-row-empty .tp-row-t { color: var(--ink-2); font-size: 16px; }
+.v16-root .tp-row-empty .tp-row-m { white-space: normal; }
+.v16-root .tp-start.is-disabled { opacity: .55; pointer-events: none; }
+.v16-root .tp-row .tp-row-t { overflow: hidden; text-overflow: ellipsis; }
+.v16-root .tp-rows .tp-row { min-height: 0; }

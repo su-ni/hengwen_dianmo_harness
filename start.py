@@ -16,7 +16,7 @@ PY = sys.executable
 print("研学台 · 启动中…")
 proc = subprocess.Popen([PY, "-m", "server.main"], cwd=HERE)
 
-url = "http://127.0.0.1:8770"
+url = "http://127.0.0.1:8770/app/v16.html"
 for i in range(40):
     time.sleep(0.5)
     try:

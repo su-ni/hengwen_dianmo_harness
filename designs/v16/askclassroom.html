@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 提问抽屉 · 课堂 32:10</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* askclassroom · 有壳：底页 = 课堂（停在 32:10，压一层 scrim），右缘 420×844 提问抽屉（主对象） */
+
+    /* ============================================================
+       底页：课堂 · 播放器 32:10 + 当堂测 + 右卡（被抽屉盖住右半）
+       ============================================================ */
+    .page-head { height: 36px; }
+    .cl-grid { width: 1160px; height: 756px; display: grid; grid-template-columns: 740px 404px; column-gap: 16px; }
+    .cl-left { width: 740px; height: 756px; display: flex; flex-direction: column; }
+
+    /* 播放器主卡 740×425：奶白 + 2px 墨线 + 切角 + 4px 硬投影 */
+    .cl-player { width: 740px; height: 425px; flex: none; padding: 10px; }
+    .cl-frame {
+      position: relative; width: 720px; height: 405px; border-radius: 12px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 52%, var(--p-3) 100%);
+      color: var(--p-ink);
+    }
+    .cl-frame::before {
+      content: ""; position: absolute; right: -50px; top: -90px; width: 380px; height: 380px; border-radius: 50%;
+      background: radial-gradient(circle, var(--p-glow) 0%, var(--p-glow-0) 70%);
+      pointer-events: none;
+    }
+    .cl-top { position: absolute; left: 22px; right: 22px; top: 18px; height: 24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; }
+    .cl-chip {
+      display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill); background: var(--p-chip);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+      color: var(--p-ink); white-space: nowrap;
+    }
+    .cl-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+
+    .cl-lead { position: absolute; left: 24px; top: 62px; width: 332px; z-index: 2; }
+    .cl-vtitle { font-size: var(--fs-xl); line-height: 36px; font-weight: 800; letter-spacing: -.02em; color: var(--p-ink); white-space: nowrap; }
+    .cl-formula { margin-top: 8px; font-size: var(--fs-2xl); line-height: 44px; font-weight: 800; letter-spacing: -.01em; color: var(--p-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cl-uline { display: block; margin-top: 8px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); }
+    .cl-lchips { margin-top: 12px; height: 24px; display: flex; align-items: center; gap: 6px; }
+    .cl-lchip {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 9px;
+      border-radius: var(--r-pill); background: var(--p-chip);
+      font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--p-ink); white-space: nowrap;
+      font-family: var(--mono);
+    }
+    .cl-playbig {
+      position: absolute; left: 24px; top: 285px; width: 48px; height: 48px; z-index: 2;
+      display: grid; place-items: center; border-radius: 50%;
+      background: var(--surface); color: var(--ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+    }
+    .cl-playbig svg { margin-left: 3px; }
+
+    .cl-plot { position: absolute; right: 24px; top: 60px; width: 320px; height: 210px; z-index: 2; }
+    .cl-grid-l line { stroke: var(--p-grid); stroke-width: 1; }
+    .cl-axes line { stroke: var(--p-axis); stroke-width: 1.5; stroke-linecap: round; }
+    .cl-bars rect { fill: var(--p-rect); stroke: var(--p-rect-line); stroke-width: 1.3; }
+    .cl-curve { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .cl-pt { fill: var(--accent); stroke: var(--p-ink); stroke-width: 2; }
+
+    /* 播放器底部 44 控制条 + 甜橙进度条（停在 32:10） */
+    .cl-prog { position: absolute; left: 0; right: 0; bottom: 44px; height: 4px; background: var(--p-track); z-index: 4; }
+    .cl-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 66.5%; background: var(--accent); }
+    .cl-prog b { position: absolute; left: 66.5%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--player-bg); }
+    .cl-ctrl {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 3;
+      display: flex; align-items: center; gap: 10px; padding: 0 14px;
+      background: var(--p-bar);
+    }
+    .cl-ctrl-play { width: 24px; height: 24px; display: grid; place-items: center; color: var(--p-ink); }
+    .cl-time { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .03em; color: var(--p-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cl-ctrl-sp { flex: 1; }
+    .cl-q-chip {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 7px;
+      border-radius: 6px; box-shadow: inset 0 0 0 1px var(--p-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--p-ink); white-space: nowrap;
+    }
+    .cl-ctrl-ico { width: 24px; height: 24px; display: grid; place-items: center; color: var(--p-ink-2); }
+
+    /* 刻度 / 动作行 44 */
+    .cl-bar { margin-top: 12px; width: 740px; height: 44px; flex: none; display: flex; align-items: center; gap: 14px; }
+    .cl-ticks { flex: 1; min-width: 0; height: 14px; display: flex; align-items: center; gap: 3px; }
+    .cl-ticks i { flex: 1; height: 10px; border-radius: 3px; background: var(--tick-rest); }
+    .cl-ticks i.on { background: var(--line-ink); }
+    .cl-ticks i.cur { height: 14px; background: var(--accent); border-radius: 3px; }
+    .cl-acts { flex: none; display: flex; align-items: center; gap: 8px; }
+    .cl-acts .btn .ico { width: 14px; height: 14px; }
+    .btn-sec.cl-asking { background: var(--line-ink); color: var(--accent-ink); }
+    .cl-asking .ico { color: var(--accent); }
+
+    /* 当堂测黄卡 740×217：练习黄糖果面 */
+    .cl-quiz {
+      margin-top: 12px; width: 740px; min-height: 217px; flex: 1;
+      padding: 18px 20px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+      display: flex; gap: 16px;
+    }
+    .cl-q-l { width: 276px; flex: none; display: flex; flex-direction: column; justify-content: center; }
+    .cl-q-head { height: 30px; display: flex; align-items: center; gap: 8px; }
+    .cl-q-tag {
+      flex: none; height: 22px; padding: 0 7px; display: inline-flex; align-items: center;
+      border-radius: 6px; box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .cl-q-formula { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: .01em; color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cl-q-meta { margin-top: 6px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .03em; color: var(--c-yellow-d); white-space: nowrap; }
+    .cl-q-actions { margin-top: 22px; height: 40px; display: flex; align-items: center; gap: 10px; }
+    .cl-q-more { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-yellow-d); white-space: nowrap; }
+    .cl-q-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    .cl-opts { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: center; }
+    .cl-opt {
+      height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .cl-opt-k { font-size: 14px; font-weight: 700; line-height: 1; color: var(--ink); white-space: nowrap; }
+    .cl-opt-v { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+    .cl-opt-v.ok { color: var(--ok-text); }
+    .cl-opt-v.bad { color: var(--danger-text); }
+    .cl-opt-v .ico { width: 14px; height: 14px; }
+
+    /* 右卡 404×710（在抽屉之下） */
+    .cl-right {
+      width: 404px; height: 756px;
+      padding: 14px;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .cl-r-head { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cl-r-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cl-r-title b { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .cl-r-link { height: 26px; flex: none; }
+    .cl-r-link .ico { width: 12px; height: 12px; }
+
+    .cl-lessons { margin-top: 8px; height: 156px; flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 48px; column-gap: 10px; row-gap: 6px; }
+    .cl-lesson {
+      display: flex; align-items: center; gap: 5px;
+      padding: 0 10px;
+      border-radius: var(--r-tile);
+      background: var(--surface-3);
+      white-space: nowrap;
+    }
+    .cl-lesson:hover { background: var(--bg); }
+    .cl-lesson .n { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); flex: none; }
+    .cl-lesson .t { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink); }
+    .cl-lesson.on {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .cl-lesson.on .n { color: var(--c-blue-d); }
+    .cl-lesson.on .t { color: var(--c-blue-d); font-weight: 800; }
+
+    .cl-sep { margin: 12px 0; height: 1px; flex: none; background: var(--line); }
+
+    .cl-notes { flex: none; display: flex; flex-direction: column; }
+    .cl-note {
+      height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+      border-radius: var(--r-tile);
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink);
+      white-space: nowrap;
+    }
+    .cl-note:hover { background: var(--surface-3); }
+    .cl-note .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .cl-note-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .cl-note-time { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); flex: none; font-variant-numeric: tabular-nums; }
+
+    .cl-thumbs { margin-top: 8px; height: 204px; flex: none; display: grid; grid-template-columns: 174px 174px; column-gap: 28px; row-gap: 8px; }
+    .cl-thumb {
+      position: relative; width: 174px; height: 98px; border-radius: var(--r-tile); overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+    }
+    .cl-thumb.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+    .cl-thumb svg { position: absolute; left: 0; top: 0; width: 174px; height: 98px; }
+    .th-axis { stroke: var(--p-axis); stroke-width: 1; }
+    .th-fill { fill: var(--p-rect); }
+    .th-line { fill: none; stroke: var(--p-rect-line); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    .th-curve { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .th-dot { fill: var(--accent); }
+    .cl-thumb-time {
+      position: absolute; right: 6px; bottom: 6px;
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px; background: var(--p-bar);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--p-ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .cl-thumb.cur .cl-thumb-time { background: var(--accent-strong); color: var(--accent-ink); }
+
+    /* ============================================================
+       遮罩 + 提问抽屉 420×844（贴右，从顶栏下沿到屏底）
+       ============================================================ */
+    .ac-scrim { position: absolute; inset: 0; z-index: 25; background: var(--scrim); }
+
+    .ac-drawer {
+      position: absolute; top: 0; right: 0; z-index: 30;
+      width: 420px; height: 844px;
+      display: flex; flex-direction: column;
+      background: var(--drawer-bg);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      border-left: 2px solid var(--line-ink);
+      box-shadow: -24px 0 44px -28px var(--line-ink), var(--sh-3);
+    }
+
+    /* ---------- 头行 57（含 1px 分隔线）：来自：课堂 · 32:10 + 关闭 ---------- */
+    .ac-head {
+      height: 57px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .ac-ava {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ac-ava .ico { width: 16px; height: 16px; }
+    .ac-src {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center;
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .ac-src-k { font-weight: 600; color: var(--ink-2); }
+    .ac-src-v { font-weight: 700; color: var(--ink); }
+    .ac-src-v .mono { margin-left: 2px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+    .ac-src-v:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ac-close {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ac-close:hover { background: var(--surface-3); }
+    .ac-close .ico { width: 14px; height: 14px; }
+
+    /* ---------- 截帧条 76：32:10 缩略图 + 播放器读数 + 进度 ---------- */
+    .ac-strip { height: 76px; flex: none; padding: 10px 16px; }
+    .ac-frame { height: 56px; display: flex; align-items: center; gap: 12px; }
+    .ac-frame-thumb {
+      width: 96px; height: 54px; flex: none;
+      border-radius: 8px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+    .ac-frame-thumb svg { width: 96px; height: 54px; }
+    .ac-th-axis { stroke: var(--p-axis); stroke-width: 1; }
+    .ac-th-fill { fill: var(--p-rect); stroke: var(--p-rect-line); stroke-width: .8; }
+    .ac-th-curve { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ac-th-dot { fill: var(--accent); stroke: var(--p-ink); stroke-width: 1.2; }
+
+    .ac-frame-r { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+    .ac-frame-time {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ac-frame-time b { font-weight: 800; color: var(--ink); }
+    .ac-prog { position: relative; height: 6px; border-radius: 3px; background: var(--tick-rest); }
+    .ac-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 66.5%; border-radius: 3px; background: var(--accent); }
+    .ac-prog b {
+      position: absolute; left: 66.5%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+      border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface);
+    }
+    .ac-frame-go { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+    .ac-frame:hover .ac-frame-time b { color: var(--accent-strong); }
+    .ac-frame:hover .ac-frame-go { color: var(--ink); }
+
+    /* ---------- 对话区 flex:1 ---------- */
+    .ac-thread {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column; gap: 12px;
+      padding: 14px 16px 12px;
+    }
+    .ac-date {
+      height: 16px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ac-date i { flex: 1; height: 1px; background: var(--line); }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ac-bubble {
+      position: relative; align-self: flex-end; flex: none;
+      max-width: 320px;
+      padding: 12px 20px 12px 14px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; line-height: 1.55; font-weight: 600;
+      box-shadow: var(--sh-candy);
+    }
+    .ac-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 助手回复：头像 + 白卡 */
+    .ac-msg { flex: none; display: flex; align-items: flex-start; gap: 8px; }
+    .ac-ava-sm { width: 26px; height: 26px; box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent); }
+    .ac-ava-sm .ico { width: 14px; height: 14px; }
+    .ac-reply {
+      flex: 1; min-width: 0;
+      padding: 11px 12px 12px;
+      border-radius: 4px 14px 14px 14px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .ac-lead { font-size: 14px; line-height: 22px; font-weight: 800; color: var(--ink); }
+
+    .ac-steps {
+      margin-top: 8px; padding: 7px 10px 8px;
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      background: var(--surface-3);
+    }
+    .ac-step { font-size: 14px; line-height: 21px; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ac-step b { font-weight: 800; color: var(--accent-strong); }
+
+    /* 引回 32:10 截帧：墨线小卡 → 截图库 */
+    .ac-cite {
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 8px 5px 5px;
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+    .ac-cite:hover { background: var(--surface-3); }
+    .ac-cite-thumb {
+      width: 54px; height: 30px; flex: none;
+      border-radius: 6px; overflow: hidden;
+      background: linear-gradient(135deg, var(--p-1) 0%, var(--p-2) 55%, var(--p-3) 100%);
+      box-shadow: inset 0 0 0 1px var(--line-ink);
+    }
+    .ac-cite-thumb svg { width: 54px; height: 30px; }
+    .ac-cite-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ac-cite-tx b { font-size: 14px; line-height: 19px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .ac-cite-tx b .mono { margin-left: 2px; font-weight: 800; }
+    .ac-cite-tx em { font-style: normal; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; }
+    .ac-cite-go { width: 14px; height: 14px; flex: none; color: var(--accent-strong); }
+
+    .ac-end { margin-top: 8px; font-size: 14px; line-height: 21px; font-weight: 600; color: var(--ink-2); }
+    .ac-end b { font-weight: 800; color: var(--ink); }
+
+    /* 4 条建议胶囊：贴输入区上方 */
+    .ac-sugg { margin-top: auto; flex: none; padding-left: 34px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .ac-chip {
+      height: 28px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ac-chip:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .ac-chip .ico { width: 12px; height: 12px; color: var(--accent-strong); }
+
+    /* ---------- 底区 132 ---------- */
+    .ac-foot {
+      height: 132px; flex: none;
+      display: flex; flex-direction: column;
+      padding: 9px 16px 10px;
+      border-top: 1px solid var(--line);
+    }
+    .ac-ctx-row { height: 24px; flex: none; display: flex; align-items: center; }
+    .ac-ctx {
+      height: 24px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .02em;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ac-ctx i { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex: none; }
+
+    /* 输入框 44：奶白 + 2px 墨线 + 麦克风 + 空态光标；发送 32 深橙 */
+    .ac-composer {
+      margin-top: 8px; height: 44px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 4px 0 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ac-mic {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-2);
+    }
+    .ac-mic:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .ac-mic .ico { width: 16px; height: 16px; }
+    .ac-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); flex: none; }
+    .ac-sp { flex: 1; }
+    .ac-send {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ac-send:hover { background: var(--accent-strong-2); }
+    .ac-send .ico { width: 16px; height: 16px; }
+
+    .ac-nav { margin-top: 4px; height: 32px; flex: none; display: flex; align-items: center; }
+    .ac-back, .ac-shot, .ac-full {
+      height: 32px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 14px; line-height: 20px; white-space: nowrap;
+    }
+    .ac-back { font-weight: 600; color: var(--ink-2); }
+    .ac-back:hover { color: var(--ink); }
+    .ac-back .ico { width: 14px; height: 14px; }
+    .ac-nav-r { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+    .ac-shot { gap: 5px; font-weight: 700; color: var(--ink); }
+    .ac-shot:hover { color: var(--accent-strong); }
+    .ac-shot .ico { width: 15px; height: 15px; color: var(--ink-3); }
+    .ac-shot:hover .ico { color: var(--accent-strong); }
+    .ac-count {
+      height: 20px; padding: 0 6px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .ac-full { font-weight: 700; color: var(--accent-strong); }
+    .ac-full:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ac-full .ico { width: 14px; height: 14px; }
+  </style>
+</head>
+<body data-face="classroom" data-crumb="课堂" data-leaf="提问">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <!-- ============================ 底页：课堂（停在 32:10） ============================ -->
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="coursehome.html">课程主页</a><i>/</i><b>课堂</b></div>
+          <div class="ph-meta">高等数学 · 第 1 章 · 48:20 · 已看到 32:10</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="coursehome.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回课程主页</span>
+          </a>
+          <a class="pill-link" href="notes.html">笔记</a>
+          <a class="pill-link" href="shots.html">截图库</a>
+          <a class="pill-link" href="canvas.html">画布</a>
+        </div>
+      </div>
+
+      <div class="cl-grid">
+        <div class="cl-left">
+          <!-- 播放器主卡（停在 32:10） -->
+          <article class="cl-player hero-card">
+            <div class="cl-frame">
+              <div class="cl-top">
+                <span class="cl-chip"><i></i>第 4 讲 · 定积分</span>
+                <span class="cl-chip">高等数学 · 第 1 章</span>
+              </div>
+
+              <div class="cl-lead">
+                <div class="cl-vtitle">定积分的几何意义</div>
+                <div class="cl-formula">∫₀¹ (2x+1)³ dx = 10</div>
+                <i class="cl-uline"></i>
+                <div class="cl-lchips">
+                  <span class="cl-lchip">换元积分法</span>
+                  <span class="cl-lchip">右端点 · n = 8</span>
+                </div>
+              </div>
+
+              <button class="cl-playbig" type="button" aria-label="播放">
+                <svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17l15-8.5z" fill="currentColor"/></svg>
+              </button>
+
+              <svg class="cl-plot" viewBox="0 0 320 210" aria-hidden="true">
+                <g class="cl-grid-l">
+                  <line x1="24" y1="70" x2="296" y2="70"/>
+                  <line x1="24" y1="110" x2="296" y2="110"/>
+                  <line x1="24" y1="150" x2="296" y2="150"/>
+                  <line x1="88" y1="26" x2="88" y2="190"/>
+                  <line x1="152" y1="26" x2="152" y2="190"/>
+                  <line x1="216" y1="26" x2="216" y2="190"/>
+                </g>
+                <g class="cl-axes">
+                  <line x1="16" y1="190" x2="302" y2="190"/>
+                  <line x1="24" y1="196" x2="24" y2="18"/>
+                </g>
+                <g class="cl-bars">
+                  <rect x="24" y="178.4" width="32" height="11.6"/>
+                  <rect x="56" y="170" width="32" height="20"/>
+                  <rect x="88" y="158.2" width="32" height="31.8"/>
+                  <rect x="120" y="142.6" width="32" height="47.4"/>
+                  <rect x="152" y="122.5" width="32" height="67.5"/>
+                  <rect x="184" y="97.4" width="32" height="92.6"/>
+                  <rect x="216" y="66.8" width="32" height="123.2"/>
+                  <rect x="248" y="30" width="32" height="160"/>
+                </g>
+                <polyline class="cl-curve" points="24,190 40,181.6 56,178.4 72,174.6 88,170 104,164.6 120,158.2 136,150.9 152,142.6 168,133.1 184,122.5 200,110.6 216,97.4 232,82.8 248,66.8 264,49.2 280,30"/>
+                <circle class="cl-pt" cx="280" cy="30" r="4.5"/>
+              </svg>
+
+              <div class="cl-prog"><i></i><b></b></div>
+              <div class="cl-ctrl">
+                <span class="cl-ctrl-play" aria-hidden="true">
+                  <svg width="14" height="16" viewBox="0 0 14 16"><path d="M1.5 1v14l12-7z" fill="currentColor"/></svg>
+                </span>
+                <span class="cl-time">32:10 / 48:20</span>
+                <span class="cl-ctrl-sp"></span>
+                <span class="cl-q-chip">1080P</span>
+                <span class="cl-ctrl-ico" aria-hidden="true">
+                  <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <!-- 刻度 / 动作行 44（问这一帧 = 当前展开） -->
+          <div class="cl-bar">
+            <div class="cl-ticks" aria-hidden="true">
+              <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="cl-acts">
+              <button class="btn btn-sec" type="button">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M8.5 6l1.2-2h4.6l1.2 2"/></svg>
+                <span>截这一帧</span>
+              </button>
+              <button class="btn btn-sec" type="button">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                <span>标记看完</span>
+              </button>
+              <span class="btn btn-sec cl-asking" aria-current="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                <span>问这一帧</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 当堂测黄卡 740×217 -->
+          <section class="cl-quiz">
+            <div class="cl-q-l">
+              <div class="cl-q-head">
+                <span class="cl-q-tag">第 3 题</span>
+                <div class="cl-q-formula">∫₀¹ (2x+1)³ dx = ?</div>
+              </div>
+              <div class="cl-q-meta">本讲练习 10 题 · 已做 3 题</div>
+              <div class="cl-q-actions">
+                <a class="btn btn-primary" href="explain.html">
+                  <span>这题为什么错</span>
+                  <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+                <a class="cl-q-more" href="practice.html">
+                  <span>去练习页看汇总</span>
+                  <svg class="ico ico-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </div>
+            <div class="cl-opts">
+              <div class="cl-opt"><span class="cl-opt-k">A 8</span></div>
+              <div class="cl-opt">
+                <span class="cl-opt-k">B 10</span>
+                <span class="cl-opt-v ok">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  正确答案
+                </span>
+              </div>
+              <div class="cl-opt">
+                <span class="cl-opt-k">C 12</span>
+                <span class="cl-opt-v bad">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  你选的
+                </span>
+              </div>
+              <div class="cl-opt"><span class="cl-opt-k">D 16</span></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右卡 404×710（在抽屉之下） -->
+        <aside class="cl-right">
+          <div class="cl-r-head">
+            <div class="cl-r-title"><b>本门目录</b><span class="tag">已学 3/28</span></div>
+            <a class="link-strong cl-r-link" href="coursehome.html">
+              <span>全部 28 讲</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <nav class="cl-lessons" aria-label="本门目录">
+            <a class="cl-lesson" href="classroom.html"><span class="n">第 1 讲</span><span class="t">函数与极限</span></a>
+            <a class="cl-lesson" href="classroom.html"><span class="n">第 2 讲</span><span class="t">导数与微分</span></a>
+            <a class="cl-lesson" href="classroom.html"><span class="n">第 3 讲</span><span class="t">微分中值定理</span></a>
+            <a class="cl-lesson on" href="classroom.html" aria-current="page"><span class="n">第 4 讲</span><span class="t">定积分</span></a>
+            <a class="cl-lesson" href="classroom.html"><span class="n">第 5 讲</span><span class="t">不定积分</span></a>
+            <a class="cl-lesson" href="classroom.html"><span class="n">第 6 讲</span><span class="t">微分方程</span></a>
+          </nav>
+
+          <div class="cl-sep"></div>
+
+          <div class="cl-r-head">
+            <div class="cl-r-title"><b>这一讲的笔记</b><span class="tag">3 条</span></div>
+          </div>
+          <nav class="cl-notes" aria-label="这一讲的笔记">
+            <a class="cl-note" href="canvas.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+              <span class="cl-note-t">定积分的定义与四步法</span>
+              <span class="cl-note-time">08:40</span>
+            </a>
+            <a class="cl-note" href="canvas.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+              <span class="cl-note-t">曲边梯形面积 · 几何意义</span>
+              <span class="cl-note-time">21:15</span>
+            </a>
+            <a class="cl-note" href="canvas.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 12h3M12 12V7h3M12 12v5h3"/></svg>
+              <span class="cl-note-t">换元时上下限跟着换</span>
+              <span class="cl-note-time">32:10</span>
+            </a>
+          </nav>
+          <a class="link-strong cl-r-link" href="canvas.html">
+            <span>新建本讲笔记</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+
+          <div class="cl-sep"></div>
+
+          <div class="cl-r-head">
+            <div class="cl-r-title"><b>这一讲的截图</b><span class="tag">42 张</span></div>
+          </div>
+          <div class="cl-thumbs">
+            <a class="cl-thumb" href="shots.html" aria-label="截图 08:40">
+              <svg viewBox="0 0 174 98" aria-hidden="true">
+                <line class="th-axis" x1="16" y1="80" x2="160" y2="80"/>
+                <line class="th-axis" x1="20" y1="84" x2="20" y2="14"/>
+                <path class="th-fill" d="M20 80 L20 64 C40 60 62 50 80 40 S124 22 146 16 L146 80 Z"/>
+                <path class="th-curve" d="M20 80 C40 62 62 50 80 40 S124 22 146 16"/>
+              </svg>
+              <span class="cl-thumb-time">08:40</span>
+            </a>
+            <a class="cl-thumb" href="shots.html" aria-label="截图 21:15">
+              <svg viewBox="0 0 174 98" aria-hidden="true">
+                <line class="th-axis" x1="16" y1="80" x2="160" y2="80"/>
+                <line class="th-axis" x1="20" y1="84" x2="20" y2="14"/>
+                <line class="th-line" x1="20" y1="76" x2="146" y2="26"/>
+                <path class="th-curve" d="M20 78 C52 74 88 54 146 22"/>
+                <circle class="th-dot" cx="92" cy="56" r="3"/>
+              </svg>
+              <span class="cl-thumb-time">21:15</span>
+            </a>
+            <a class="cl-thumb cur" href="shots.html" aria-label="截图 32:10">
+              <svg viewBox="0 0 174 98" aria-hidden="true">
+                <line class="th-axis" x1="16" y1="80" x2="160" y2="80"/>
+                <line class="th-axis" x1="20" y1="84" x2="20" y2="14"/>
+                <g class="th-fill">
+                  <rect x="20" y="73" width="14" height="7"/>
+                  <rect x="34" y="68" width="14" height="12"/>
+                  <rect x="48" y="62" width="14" height="18"/>
+                  <rect x="62" y="54" width="14" height="26"/>
+                  <rect x="76" y="44" width="14" height="36"/>
+                  <rect x="90" y="32" width="14" height="48"/>
+                  <rect x="104" y="20" width="14" height="60"/>
+                  <rect x="118" y="8" width="14" height="72"/>
+                </g>
+                <path class="th-curve" d="M20 80 C50 72 84 54 132 8"/>
+              </svg>
+              <span class="cl-thumb-time">32:10</span>
+            </a>
+            <a class="cl-thumb" href="shots.html" aria-label="截图 41:05">
+              <svg viewBox="0 0 174 98" aria-hidden="true">
+                <line class="th-axis" x1="16" y1="80" x2="160" y2="80"/>
+                <line class="th-axis" x1="20" y1="84" x2="20" y2="14"/>
+                <path class="th-fill" d="M20 80 L20 66 L50 66 L50 54 L84 54 L84 38 L120 38 L120 22 L148 22 L148 80 Z"/>
+                <path class="th-curve" d="M20 80 C48 64 84 48 146 14"/>
+                <line class="th-line" x1="84" y1="38" x2="84" y2="80" stroke-dasharray="3 3"/>
+              </svg>
+              <span class="cl-thumb-time">41:05</span>
+            </a>
+          </div>
+          <a class="link-strong cl-r-link" href="shots.html">
+            <span>全部 42 张</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </aside>
+      </div>
+
+      <!-- ============================ 遮罩 + 提问抽屉 ============================ -->
+      <div class="ac-scrim" aria-hidden="true"></div>
+
+      <aside class="ac-drawer" aria-label="提问抽屉 · 来自课堂 32:10">
+        <!-- 头行 57：来自：课堂 · 32:10 + 关闭 -->
+        <header class="ac-head">
+          <span class="ac-ava" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          </span>
+          <div class="ac-src"><span class="ac-src-k">来自：</span><a class="ac-src-v" href="classroom.html">课堂 · <span class="mono">32:10</span></a></div>
+          <a class="ac-close" href="classroom.html" aria-label="关闭 · 返回课堂">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </a>
+        </header>
+
+        <!-- 截帧条 76：32:10 缩略图 + 播放器读数 + 进度（点开 → 截图库） -->
+        <div class="ac-strip">
+          <a class="ac-frame" href="shots.html" aria-label="截图库 · 32:10 截帧">
+            <span class="ac-frame-thumb" aria-hidden="true">
+              <svg viewBox="0 0 96 54">
+                <line class="ac-th-axis" x1="8" y1="46" x2="88" y2="46"/>
+                <line class="ac-th-axis" x1="10" y1="48" x2="10" y2="6"/>
+                <g class="ac-th-fill">
+                  <rect x="10" y="43.2" width="9" height="2.8"/>
+                  <rect x="19.5" y="41.25" width="9" height="4.75"/>
+                  <rect x="29" y="38.4" width="9" height="7.6"/>
+                  <rect x="38.5" y="34.8" width="9" height="11.2"/>
+                  <rect x="48" y="29.95" width="9" height="16.05"/>
+                  <rect x="57.5" y="23.95" width="9" height="22.05"/>
+                  <rect x="67" y="16.75" width="9" height="29.25"/>
+                  <rect x="76.5" y="8" width="9" height="38"/>
+                </g>
+                <polyline class="ac-th-curve" points="10,46 19.4,44.6 28.9,42.5 38.3,39.6 47.75,35.8 57.2,30.8 66.6,24.6 76.1,17.1 85.5,8"/>
+                <circle class="ac-th-dot" cx="85.5" cy="8" r="2"/>
+              </svg>
+            </span>
+            <span class="ac-frame-r">
+              <span class="ac-frame-time"><b>32:10</b> / 48:20</span>
+              <span class="ac-prog" aria-hidden="true"><i></i><b></b></span>
+            </span>
+            <svg class="ac-frame-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <!-- 对话区 -->
+        <div class="ac-thread">
+          <div class="ac-date"><i></i><span>今天 · 2026-12-17 周四</span><i></i></div>
+
+          <div class="ac-bubble">这一段和定积分定义什么关系</div>
+
+          <div class="ac-msg">
+            <span class="ac-ava ac-ava-sm" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            </span>
+            <div class="ac-reply">
+              <div class="ac-lead">这一段是在把定积分的定义，落成 8 个右端点矩形。</div>
+              <div class="ac-steps">
+                <div class="ac-step"><b>分割</b> · [0, 1] 等分 8 份，Δx = 1/8</div>
+                <div class="ac-step"><b>近似</b> · 第 i 份取右端点 ξᵢ = i/8，高 f(ξᵢ)</div>
+                <div class="ac-step"><b>求和</b> · S₈ = Σ f(ξᵢ)·Δx = 11.6875</div>
+                <div class="ac-step"><b>取极限</b> · n → ∞，Sₙ → ∫₀¹ (2x+1)³ dx = 10</div>
+              </div>
+              <a class="ac-cite" href="shots.html">
+                <span class="ac-cite-thumb" aria-hidden="true">
+                  <svg viewBox="0 0 96 54">
+                    <line class="ac-th-axis" x1="8" y1="46" x2="88" y2="46"/>
+                    <line class="ac-th-axis" x1="10" y1="48" x2="10" y2="6"/>
+                    <g class="ac-th-fill">
+                      <rect x="10" y="43.2" width="9" height="2.8"/>
+                      <rect x="19.5" y="41.25" width="9" height="4.75"/>
+                      <rect x="29" y="38.4" width="9" height="7.6"/>
+                      <rect x="38.5" y="34.8" width="9" height="11.2"/>
+                      <rect x="48" y="29.95" width="9" height="16.05"/>
+                      <rect x="57.5" y="23.95" width="9" height="22.05"/>
+                      <rect x="67" y="16.75" width="9" height="29.25"/>
+                      <rect x="76.5" y="8" width="9" height="38"/>
+                    </g>
+                    <polyline class="ac-th-curve" points="10,46 19.4,44.6 28.9,42.5 38.3,39.6 47.75,35.8 57.2,30.8 66.6,24.6 76.1,17.1 85.5,8"/>
+                    <circle class="ac-th-dot" cx="85.5" cy="8" r="2"/>
+                  </svg>
+                </span>
+                <span class="ac-cite-tx">
+                  <b>课堂<span class="mono">32:10</span> 截帧</b>
+                  <em>右端点 · n = 8</em>
+                </span>
+                <svg class="ac-cite-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <div class="ac-end"><b>右端点取高：</b>S₈ 比精确值 10 多 1.6875。</div>
+            </div>
+          </div>
+
+          <nav class="ac-sugg" aria-label="继续问">
+            <button class="ac-chip" type="button">取左端点会怎样</button>
+            <button class="ac-chip" type="button">n = 8 为什么还差 1.6875</button>
+            <button class="ac-chip" type="button">换元后上下限怎么换</button>
+            <a class="ac-chip" href="notes.html">
+              <span>看这一讲的笔记</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 底区：上下文胶囊 + 麦克风 + 输入框 + 发送 + 返回课堂 / 截图库 / 整屏对话 -->
+        <footer class="ac-foot">
+          <div class="ac-ctx-row">
+            <span class="ac-ctx"><i aria-hidden="true"></i>第 4 讲 · 定积分 · 第 1 章</span>
+          </div>
+
+          <div class="ac-composer">
+            <button class="ac-mic" type="button" aria-label="语音输入">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+            </button>
+            <i class="ac-caret" aria-hidden="true"></i>
+            <span class="ac-sp"></span>
+            <button class="ac-send" type="button" aria-label="发送">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="ac-nav">
+            <a class="ac-back" href="classroom.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>返回课堂</span>
+            </a>
+            <div class="ac-nav-r">
+              <a class="ac-shot" href="shots.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M8.5 6l1.2-2h4.6l1.2 2"/></svg>
+                <span>截图库</span>
+                <span class="ac-count">42 张</span>
+              </a>
+              <a class="ac-full" href="today.html">
+                <span>整屏对话</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </div>
+        </footer>
+      </aside>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

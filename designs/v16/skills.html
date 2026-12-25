@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 技能中心</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* skills · 有壳：页头 36 + 两栏 340 | 16 | 804（高 756）；主对象 = 右栏技能正文面板 */
+    .page-head { height: 36px; }
+
+    /* ---------- 页头：标题 + 计数胶囊 ---------- */
+    .sk-title-row { height: 42px; display: flex; align-items: center; gap: 10px; }
+    .sk-count {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 28px; padding: 0 11px; flex: none;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .02em;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 两栏网格 340 | 16 | 804 = 1160，高 710 ---------- */
+    .sk-grid { width: 1160px; height: 756px; display: grid; grid-template-columns: 340px 804px; column-gap: 16px; }
+
+    /* ---------- 左 340：技能卡 grill-me（画布紫糖果面 + 2px 墨线 + 切角 + 4px 硬投影） ---------- */
+    .sk-card {
+      position: relative; width: 340px; height: 756px; overflow: hidden;
+      padding: 20px 18px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .sk-card:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--accent); }
+    .sk-card:focus-visible { box-shadow: var(--focus-ring); }
+
+    .sk-card-top { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .sk-tile {
+      width: 48px; height: 48px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent);
+      color: var(--ink);
+    }
+    .sk-tile .ico { width: 24px; height: 24px; }
+    .sk-badges { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sk-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 26px; padding: 0 8px; flex: none;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 800;
+      color: var(--ink); white-space: nowrap;
+    }
+    .sk-badge .ico { width: 12px; height: 12px; color: var(--accent-strong); }
+
+    .sk-name {
+      margin-top: 16px; flex: none;
+      font-size: 36px; line-height: 1.15; font-weight: 900; letter-spacing: -.02em;
+      color: var(--c-violet-d); white-space: nowrap;
+    }
+    .sk-desc {
+      margin-top: 8px; flex: none;
+      font-size: 14px; line-height: 1.65; font-weight: 600; color: var(--c-violet-d);
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .sk-rule { margin: 16px 0; height: 1px; flex: none; background: var(--c-line); }
+
+    .sk-when-label {
+      height: 16px; flex: none; display: flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .06em; color: var(--c-violet-d);
+    }
+    .sk-when-label i { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex: none; }
+    .sk-when {
+      margin-top: 8px; flex: none;
+      padding: 10px 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .sk-when-p { font-size: 14px; line-height: 1.6; font-weight: 700; color: var(--ink); }
+    .sk-triggers { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px 6px; }
+    .sk-triggers span {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 7px;
+      border-radius: 6px; background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+
+    /* 头字段：真实 frontmatter 两个布尔开关（代码字段，非说明） */
+    .sk-fields-label {
+      margin-top: 16px; height: 16px; flex: none; display: flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .06em; color: var(--c-violet-d);
+    }
+    .sk-fields-label i { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex: none; }
+    .sk-fields {
+      margin-top: 8px; flex: none;
+      padding: 8px 10px;
+      border-radius: var(--r-tile);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .sk-field { height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sk-field-k { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--c-violet-d); white-space: nowrap; }
+    .sk-field-v {
+      display: inline-flex; align-items: center; height: 22px; padding: 0 7px; flex: none;
+      border-radius: 6px; background: var(--surface); color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+
+    /* 卡面留白里的淡闪电水印（纯图形） */
+    .sk-mark {
+      margin-top: auto; margin-bottom: 6px; align-self: flex-end; flex: none;
+      color: var(--c-violet-d); opacity: .18;
+    }
+    .sk-mark svg { width: 84px; height: 84px; display: block; }
+
+    .sk-meta {
+      flex: none; padding-top: 12px;
+      border-top: 1px solid var(--c-line);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .sk-meta-row { height: 26px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sk-meta-k { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--c-violet-d); white-space: nowrap; }
+    .sk-meta-v {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--c-violet-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .sk-meta-v.sk-path {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 7px;
+      border-radius: 6px; background: var(--surface); color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+    }
+
+    /* ---------- 右 804：技能正文主面板（奶白 + 2px 墨线 + 切角 + 4px 硬投影） ---------- */
+    .sk-doc {
+      width: 804px; height: 756px;
+      padding: 12px 18px 14px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .sk-doc-head {
+      flex: none; display: flex; align-items: center; gap: 8px;
+      padding-bottom: 8px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sk-doc-ico {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--ink);
+    }
+    .sk-doc-ico .ico { width: 16px; height: 16px; }
+    .sk-doc-name {
+      font-size: 24px; line-height: 30px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .sk-doc-tag {
+      margin-left: 2px; height: 22px; padding: 0 7px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 6px; background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+    }
+    .sk-facts { margin-left: auto; display: flex; align-items: center; gap: 14px; height: 30px; }
+    .sk-fact { display: inline-flex; align-items: baseline; gap: 4px; height: 26px; line-height: 26px; white-space: nowrap; }
+    .sk-fact em { font-style: normal; font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .sk-fact b { font-size: 20px; line-height: 24px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .sk-fact span { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .sk-fact + .sk-fact { padding-left: 14px; border-left: 1px solid var(--line); }
+
+    /* ---------- 正文 Markdown 渲染 ---------- */
+    .sk-md { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .sk-md-top { flex: none; }
+    .sk-h1 { font-size: 20px; line-height: 26px; font-weight: 900; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sk-uline { display: block; margin-top: 5px; width: 48px; height: 6px; border-radius: 3px; background: var(--accent); }
+    .sk-lead { margin-top: 8px; font-size: 14px; line-height: 1.65; font-weight: 500; color: var(--ink-2); }
+    .sk-lead strong, .sk-p strong, .sk-step-tx strong, .sk-tree-foot strong { font-weight: 800; color: var(--ink); }
+
+    .sk-md-grid {
+      margin-top: 12px; flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 448px 304px; column-gap: 16px; row-gap: 12px;
+      align-content: start;
+    }
+    .sk-how { grid-column: 1; grid-row: 1; min-width: 0; }
+    .sk-tree { grid-column: 2; grid-row: 1; min-width: 0; }
+    .sk-after { grid-column: 1; grid-row: 2; min-width: 0; }
+    .sk-donts { grid-column: 2; grid-row: 2; min-width: 0; }
+
+    .sk-h2 {
+      height: 24px; display: flex; align-items: center; gap: 8px;
+      font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .sk-h2 > i { width: 4px; height: 16px; border-radius: 2px; background: var(--accent); flex: none; }
+    .sk-p { font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+    .sk-p + .sk-p { margin-top: 4px; }
+    .sk-how .sk-h2 { margin-bottom: 4px; }
+
+    /* 例子引用块：中性内块 + 3px 甜橙竖条 */
+    .sk-quote {
+      margin-top: 6px; padding: 8px 12px;
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .sk-quote-q { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .sk-quote-list { margin-top: 4px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    .sk-quote-list li {
+      display: flex; align-items: center; gap: 7px;
+      height: 19px; font-size: 13px; line-height: 19px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+    }
+    .sk-quote-list li::before { content: ""; width: 6px; height: 2px; border-radius: 1px; background: var(--accent); flex: none; }
+    .sk-quote-note { margin-top: 3px; height: 18px; font-size: 12px; line-height: 18px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .sk-how .sk-p:last-child { margin-top: 6px; }
+
+    /* 右列两张白卡：决策树 / 不要做的事 */
+    .sk-tree, .sk-donts {
+      padding: 10px 12px 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .sk-card-h { height: 22px; display: flex; align-items: center; gap: 8px; }
+    .sk-card-h .sk-h2 { flex: 1; min-width: 0; }
+    .sk-card-h .tag { flex: none; height: 20px; }
+
+    .sk-tree-lead { margin-top: 4px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+    .sk-branches { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .sk-branch { display: flex; align-items: flex-start; gap: 8px; }
+    .sk-bnum {
+      width: 20px; height: 20px; flex: none; margin-top: 1px;
+      display: grid; place-items: center;
+      border-radius: 6px 6px 2px 6px;
+      background: var(--accent-strong); color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .sk-btx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .sk-btx b { height: 19px; font-size: 14px; line-height: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sk-btx em { height: 16px; display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+    .sk-btx em i { width: 8px; height: 2px; border-radius: 1px; background: var(--accent); flex: none; }
+    .sk-tree-foot { margin-top: 6px; height: 18px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+
+    /* 答完之后：三步编号 */
+    .sk-steps { margin-top: 4px; display: flex; flex-direction: column; gap: 5px; }
+    .sk-step { position: relative; display: flex; align-items: flex-start; gap: 8px; }
+    .sk-step:not(:last-child)::after {
+      content: ""; position: absolute; left: 9px; top: 22px; bottom: -5px; width: 2px;
+      border-radius: 1px; background: var(--line);
+    }
+    .sk-step-tx { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.65; letter-spacing: -.01em; color: var(--ink-2); }
+
+    /* 不要做的事：红叉图标 + 5 条 */
+    .sk-dont-list { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+    .sk-dont { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.55; font-weight: 600; color: var(--ink-2); }
+    .sk-dont .ico { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--danger); }
+  </style>
+</head>
+<body data-face="skills" data-crumb="今日" data-leaf="技能中心">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>技能中心</b></div>
+          <div class="ph-meta">skills/ · 1 个技能 · 2699 字节</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="sk-grid">
+        <!-- 左 340：技能卡 grill-me（当前选中） -->
+        <a class="sk-card" href="skills.html" aria-current="true">
+          <div class="sk-card-top">
+            <span class="sk-tile" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>
+            </span>
+            <span class="sk-badges">
+              <span class="sk-badge">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                <span>模型可用</span>
+              </span>
+              <span class="sk-badge">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                <span>可手动调用</span>
+              </span>
+            </span>
+          </div>
+
+          <h2 class="sk-name">grill-me</h2>
+          <p class="sk-desc">需要把模糊的学习目标问清楚时使用。一次只问一个问题、每题给 2-4 个具体选项，直到决策树每个分支都解决，最后给出决策摘要。用户说「帮我定计划」「我要学 XX」「我想提升 XX」但信息不足时加载它。</p>
+
+          <i class="sk-rule" aria-hidden="true"></i>
+
+          <div class="sk-when-label"><i aria-hidden="true"></i>什么时候用</div>
+          <div class="sk-when">
+            <p class="sk-when-p">用户表达学习意图但缺少关键信息（目标、截止、每天时长、当前水平）时</p>
+            <div class="sk-triggers">
+              <span>帮我定计划</span>
+              <span>我要学 XX</span>
+              <span>我想提升 XX</span>
+            </div>
+          </div>
+
+          <div class="sk-fields-label"><i aria-hidden="true"></i>字段</div>
+          <div class="sk-fields">
+            <div class="sk-field"><span class="sk-field-k">user-invocable</span><span class="sk-field-v">true</span></div>
+            <div class="sk-field"><span class="sk-field-k">disable-model-invocation</span><span class="sk-field-v">false</span></div>
+          </div>
+
+          <span class="sk-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>
+          </span>
+
+          <div class="sk-meta">
+            <div class="sk-meta-row">
+              <span class="sk-meta-k">文件</span>
+              <span class="sk-meta-v sk-path">skills/grill-me/SKILL.md</span>
+            </div>
+            <div class="sk-meta-row">
+              <span class="sk-meta-k">大小</span>
+              <span class="sk-meta-v">2699 字节</span>
+            </div>
+            <div class="sk-meta-row">
+              <span class="sk-meta-k">正文</span>
+              <span class="sk-meta-v">688 字 · 4 节</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- 右 804：技能正文主面板 -->
+        <article class="sk-doc" aria-label="技能正文 · grill-me">
+          <header class="sk-doc-head">
+            <span class="sk-doc-ico" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>
+            </span>
+            <h2 class="sk-doc-name">grill-me</h2>
+            <span class="sk-doc-tag">SKILL.md</span>
+            <div class="sk-facts">
+              <span class="sk-fact"><em>大小</em><b>2699</b><span>字节</span></span>
+              <span class="sk-fact"><em>字数</em><b>688</b><span>字</span></span>
+            </div>
+          </header>
+
+          <div class="sk-md">
+            <div class="sk-md-top">
+              <h1 class="sk-h1">grill-me · 把模糊的目标问清楚</h1>
+              <i class="sk-uline" aria-hidden="true"></i>
+              <p class="sk-lead">你的任务不是「给他一个计划」，而是<strong>先弄清他到底要什么</strong>。一个没问清需求的计划，写得再漂亮也是浪费他的时间。</p>
+            </div>
+
+            <div class="sk-md-grid">
+              <!-- ## 怎么问 -->
+              <section class="sk-how">
+                <h3 class="sk-h2"><i aria-hidden="true"></i>怎么问</h3>
+                <p class="sk-p"><strong>一次只问一个问题，等他答完再问下一个。</strong>不要一口气抛出五个问题——那不是在帮他思考，是在给他填表。</p>
+                <p class="sk-p"><strong>每个问题给 2–4 个具体选项。</strong>选项要贴近他真实可能的选择，不要「是 / 否」这种毫无信息量的。例子：</p>
+                <blockquote class="sk-quote">
+                  <div class="sk-quote-q">你这次学 C 语言，主要是为了什么？</div>
+                  <ul class="sk-quote-list">
+                    <li>应付考试（有明确考纲和日期）</li>
+                    <li>自己能看懂代码就够了（没有截止）</li>
+                    <li>想做出一个小东西（比如爬虫、小工具）</li>
+                    <li>打基础，以后深入学习</li>
+                  </ul>
+                  <div class="sk-quote-note">他永远可以选「其它」自己写。</div>
+                </blockquote>
+                <p class="sk-p"><strong>能从本机数据查到的，不要问他。</strong>先查：已有科目、已有课程、考试日期、每天时长、历史进度。只有查不到、又必须知道的，才问。</p>
+              </section>
+
+              <!-- ## 决策树该问哪些分支 -->
+              <section class="sk-tree">
+                <div class="sk-card-h">
+                  <h3 class="sk-h2"><i aria-hidden="true"></i>决策树该问哪些分支</h3>
+                  <span class="tag">6 个分支</span>
+                </div>
+                <p class="sk-tree-lead">按这个顺序走，前一个没答清楚不要跳到后面的：</p>
+                <div class="sk-branches">
+                  <div class="sk-branch">
+                    <span class="sk-bnum">1</span>
+                    <div class="sk-btx"><b>目标是什么</b><em><i aria-hidden="true"></i>应试 / 兴趣 / 做项目 / 打基础</em></div>
+                  </div>
+                  <div class="sk-branch">
+                    <span class="sk-bnum">2</span>
+                    <div class="sk-btx"><b>有没有截止</b><em><i aria-hidden="true"></i>哪天考 / 哪天要交 / 没有截止</em></div>
+                  </div>
+                  <div class="sk-branch">
+                    <span class="sk-bnum">3</span>
+                    <div class="sk-btx"><b>每天能花多久</b><em><i aria-hidden="true"></i>30 分钟 / 1 小时 / 2 小时 / 更多</em></div>
+                  </div>
+                  <div class="sk-branch">
+                    <span class="sk-bnum">4</span>
+                    <div class="sk-btx"><b>现在什么水平</b><em><i aria-hidden="true"></i>完全零基础 / 学过一点 / 有基础只想补</em></div>
+                  </div>
+                  <div class="sk-branch">
+                    <span class="sk-bnum">5</span>
+                    <div class="sk-btx"><b>用什么材料</b><em><i aria-hidden="true"></i>让 AI 找 / 自己已有 / 让我列几个你选</em></div>
+                  </div>
+                  <div class="sk-branch">
+                    <span class="sk-bnum">6</span>
+                    <div class="sk-btx"><b>怎么算学完</b><em><i aria-hidden="true"></i>刷完题 / 能讲出来 / 能做出东西</em></div>
+                  </div>
+                </div>
+                <p class="sk-tree-foot">不是每个分支都必须问。<strong>已经明确的不再问。</strong></p>
+              </section>
+
+              <!-- ## 答完之后 -->
+              <section class="sk-after">
+                <h3 class="sk-h2"><i aria-hidden="true"></i>答完之后</h3>
+                <div class="sk-steps">
+                  <div class="sk-step">
+                    <span class="sk-bnum">1</span>
+                    <p class="sk-step-tx">先给<strong>一句话确认</strong>：「所以你要的是：三个月内把 C 语言基础过完，每天一小时，能自己写出小工具。」</p>
+                  </div>
+                  <div class="sk-step">
+                    <span class="sk-bnum">2</span>
+                    <p class="sk-step-tx">再给<strong>决策摘要</strong>：把每一问的答案列成表</p>
+                  </div>
+                  <div class="sk-step">
+                    <span class="sk-bnum">3</span>
+                    <p class="sk-step-tx">最后才给计划草案，并明确问「这样可以吗，要我按这个排到每天吗」</p>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ## 不要做的事 -->
+              <section class="sk-donts">
+                <div class="sk-card-h">
+                  <h3 class="sk-h2"><i aria-hidden="true"></i>不要做的事</h3>
+                  <span class="tag">5 条</span>
+                </div>
+                <div class="sk-dont-list">
+                  <div class="sk-dont">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    <span>不要在他还没答完就开始排计划</span>
+                  </div>
+                  <div class="sk-dont">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    <span>不要给「建议你也顺便学一下 XX」这种他没要的东西</span>
+                  </div>
+                  <div class="sk-dont">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    <span>不要在问题里塞三四个子问题</span>
+                  </div>
+                  <div class="sk-dont">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    <span>不要问「你想不想努力学习」</span>
+                  </div>
+                  <div class="sk-dont">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                    <span>不要编一个默认值替他决定（比如默认每天一小时）</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

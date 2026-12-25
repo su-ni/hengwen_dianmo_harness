@@ -1,0 +1,11 @@
+[
+  {
+    "id": "coriolis",
+    "ok": true,
+    "checks": {
+      "passed": 7,
+      "total": 7
+    },
+    "pngBytes": 200411
+  }
+]

@@ -1,0 +1,79 @@
+<main class="prr-main">
+      <header class="prr-top">
+        <a class="btn btn-sec prr-exit" href="practice.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>退出</span>
+        </a>
+        <div class="prr-title">练习</div>
+        <div class="prr-right">
+          <span class="prr-progress" id="prr-progress">—</span>
+          <a class="btn btn-sec prr-ask" href="askpractice.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            <span>问助手</span>
+          </a>
+        </div>
+      </header>
+
+      <div class="prr-center">
+        <section class="prr-card" id="prr-card" aria-label="第 3 题 · 单项选择">
+          <div class="prr-card-head">
+            <span class="prr-tag" id="prr-tag">题目</span>
+            <span class="prr-src" id="prr-src"></span>
+          </div>
+
+          <div class="prr-material" id="prr-material" hidden>
+            <div class="prr-material-head">
+              <b>题目材料</b><span>完整原文</span>
+              <button class="prr-mat-toggle" id="prr-mat-toggle" type="button" hidden>看译文</button>
+              <button class="prr-mat-tr" id="prr-mat-tr" type="button">翻译</button>
+            </div>
+            <div class="prr-material-body" id="prr-material-body"></div>
+            <div class="prr-material-trans v16-md" id="prr-material-trans" hidden></div>
+          </div>
+
+          <div class="prr-qcol" id="prr-qcol">
+          <div class="prr-stem" id="prr-stem">—</div>
+          <i class="prr-uline" aria-hidden="true"></i>
+
+          <div class="prr-opts" id="prr-opts" role="group" aria-label="选项">
+            <button class="prr-opt" type="button" data-k=""><span class="prr-opt-k">—</span><span class="prr-opt-v">题目加载中</span></button>
+          </div>
+
+          <div class="prr-verdict" id="prr-verdict" aria-live="polite">
+            <span class="prr-vico" id="prr-vico" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+            </span>
+            <span class="prr-vtext" id="prr-vtext">未作答</span>
+            <span class="prr-vsub" id="prr-vsub">—</span>
+          </div>
+
+          <div class="prr-foot">
+            <div class="prr-causes" id="prr-causes" hidden>
+              <button class="prr-cause" type="button" data-c="算错"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>算错</span></button>
+              <button class="prr-cause" type="button" data-c="没记住"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>没记住</span></button>
+              <button class="prr-cause" type="button" data-c="看错题干"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>看错题干</span></button>
+              <button class="prr-cause" type="button" data-c="公式不熟"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span>公式不熟</span></button>
+            </div>
+            <a class="btn btn-primary prr-explain" href="explain.html">
+              <span>看讲解</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          </div>
+        </section>
+
+        <nav class="prr-nav" aria-label="切题">
+          <button class="btn btn-sec" type="button" id="prr-prev">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>上一题</span>
+          </button>
+          <div class="prr-track" id="prr-track" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <button class="btn btn-sec" type="button" id="prr-next">
+            <span>下一题</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </nav>
+      </div>
+    </main>

@@ -1,0 +1,241 @@
+/* haloflux · 无壳整屏响应式
+   思路：.hf 撑满视口；顶带 / 底部 8 面板随视口高度用 clamp 伸缩；中间 .hf-stage 绝对吃满剩余高度且自身背景、光场、点阵铺满整块舞台。
+   舞台内部原按 1392×566 坐标绘制：用 typed arithmetic 计算统一缩放 k=min(W/1392, H/566) 与居中偏移 (ox,oy)，
+   对 SVG 艺术层与 12 数据块 / 环心 / 节点标签 / 记忆行卡逐个「坐标换算 + 整体 scale(k)」——松果圆环不拉伸，光场始终居中铺满。 */
+.v16-root .hf {
+  --hf-px: clamp(16px, 2vw, 24px);
+  --hf-pt: clamp(12px, 2vh, 20px);
+  --hf-pb: clamp(8px, 1.2vh, 16px);
+  --hf-top: clamp(48px, 7.2vh, 64px);
+  --hf-gap: clamp(8px, 1.2vh, 12px);
+  --hf-panels: clamp(168px, 23vh, 210px);
+  width: 100%; height: 100%;
+  padding: var(--hf-pt) var(--hf-px) var(--hf-pb);
+  display: flex; flex-direction: column;
+}
+
+/* 顶带 */
+.v16-root .hf-top { height: var(--hf-top); flex: none; }
+.v16-root .hf-kpis { height: 100%; }
+.v16-root .hf-kpi { padding: clamp(4px, 1vh, 8px) clamp(12px, 1.3vw, 18px) clamp(4px, .9vh, 7px); }
+.v16-root .hf-kpi-v { font-size: clamp(18px, 2.6vh, 22px); line-height: clamp(20px, 2.8vh, 24px); }
+
+/* 主舞台：吃满剩余高度 */
+.v16-root .hf-stage {
+  --sw: calc(100vw - 2 * var(--hf-px));
+  --sh: calc(100vh - var(--hf-pt) - var(--hf-pb) - var(--hf-top) - 2 * var(--hf-gap) - var(--hf-panels));
+  --kx: calc(var(--sw) / 1392px);
+  --ky: calc(var(--sh) / 566px);
+  --k: min(var(--kx), var(--ky));
+  --ox: calc((var(--sw) - 1392px * var(--k)) / 2);
+  --oy: calc((var(--sh) - 566px * var(--k)) / 2);
+  margin-top: var(--hf-gap);
+  width: 100%; height: auto; flex: 1 1 0; min-height: 0;
+}
+.v16-root .hf-shead { height: clamp(46px, 6.2vh, 56px); }
+
+/* 艺术层与所有 1392×566 坐标系内的绝对定位件 */
+.v16-root .hf-art {
+  left: 0; top: 0; right: auto; bottom: auto;
+  width: 1392px; height: 566px;
+  transform-origin: 0 0;
+  transform: translate(var(--ox), var(--oy)) scale(var(--k));
+}
+.v16-root .hf-stage > .hf-tile,
+.v16-root .hf-stage > .hf-core,
+.v16-root .hf-stage > .hf-lbl,
+.v16-root .hf-stage > .hf-memrow,
+.v16-root .hf-stage > .hf-memcard {
+  transform-origin: 0 0;
+  transform: scale(var(--k));
+}
+
+/* 12 个数据块（按 DOM 顺序还原原内联 left/top） */
+.v16-root .hf-stage > :nth-child(4) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 101px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(5) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(6) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(7) { left: calc(var(--ox) + 568px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(8) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(9) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(10) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 477px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(11) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(12) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(13) { left: calc(var(--ox) + 192px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(14) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(15) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
+
+/* 环心（16） */
+.v16-root .hf-stage > :nth-child(16) { left: calc(var(--ox) + 304px * var(--k)) !important; top: calc(var(--oy) + 251px * var(--k)) !important; }
+
+/* 8 个节点标签（17–24） */
+.v16-root .hf-stage > :nth-child(17) { left: calc(var(--ox) + 766px * var(--k)) !important; top: calc(var(--oy) + 128px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(18) { left: calc(var(--ox) + 960px * var(--k)) !important; top: calc(var(--oy) + 86px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(19) { left: calc(var(--ox) + 1148px * var(--k)) !important; top: calc(var(--oy) + 113px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(20) { left: calc(var(--ox) + 1166px * var(--k)) !important; top: calc(var(--oy) + 191px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(21) { left: calc(var(--ox) + 874px * var(--k)) !important; top: calc(var(--oy) + 220px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(22) { left: calc(var(--ox) + 1238px * var(--k)) !important; top: calc(var(--oy) + 340px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(23) { left: calc(var(--ox) + 818px * var(--k)) !important; top: calc(var(--oy) + 487px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(24) { left: calc(var(--ox) + 1078px * var(--k)) !important; top: calc(var(--oy) + 277px * var(--k)) !important; }
+
+/* 记忆行（25）与记忆卡（26） */
+.v16-root .hf-stage > :nth-child(25) { left: calc(var(--ox) + 724px * var(--k)) !important; top: calc(var(--oy) + 372px * var(--k)) !important; }
+.v16-root .hf-stage > :nth-child(26) { left: calc(var(--ox) + 1016px * var(--k)) !important; top: calc(var(--oy) + 436px * var(--k)) !important; }
+
+/* 底部 8 面板 */
+.v16-root .hf-panels {
+  margin-top: var(--hf-gap);
+  width: 100%; height: var(--hf-panels); flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: clamp(6px, 1vh, 10px) clamp(8px, .8vw, 12px);
+}
+.v16-root .hf-p { min-width: 0; min-height: 0; padding: clamp(5px, .9vh, 9px) clamp(8px, .8vw, 12px) clamp(4px, .8vh, 8px); }
+.v16-root .hf-ph { height: clamp(17px, 2.1vh, 22px); gap: clamp(5px, .5vw, 7px); }
+.v16-root .hf-pi { width: clamp(17px, 2.1vh, 22px); height: clamp(17px, 2.1vh, 22px); }
+.v16-root .hf-pi svg { width: 11px; height: 11px; }
+.v16-root .hf-pt { font-size: clamp(12px, 1.5vh, 14px); line-height: clamp(16px, 2vh, 20px); }
+.v16-root .hf-pb { margin-top: clamp(2px, .5vh, 5px); height: auto; flex: 1; min-height: 0; }
+.v16-root .hf-fig { width: 100%; height: 100%; }
+.v16-root .hf-calls, .v16-root .hf-meth { height: 100%; }
+.v16-root .hf-srcs { height: 100%; align-content: center; }
+.v16-root .hf-agents { height: 100%; }
+.v16-root .hf-layers { height: 100%; justify-content: center; }
+
+/* ---------- 矮窗口（1536×730 / 1366×768） ---------- */
+@media (max-height: 850px) {
+  .v16-root .hf-top { gap: 10px; }
+  .v16-root .hf-left { gap: 9px; }
+  .v16-root .hf-back { height: 36px; padding: 0 10px 0 8px; }
+  .v16-root .hf-ws { height: 30px; }
+  .v16-root .hf-kpi { padding: 4px 12px 3px; gap: 0; }
+  .v16-root .hf-kpi-k { line-height: 13px; }
+  .v16-root .hf-kpi-v { font-size: 18px; line-height: 20px; }
+  .v16-root .hf-kpi-v .hf-of { font-size: 12px; line-height: 16px; }
+  .v16-root .hf-shead { padding: 8px 14px 0 16px; gap: 10px; }
+  .v16-root .hf-title { font-size: 22px; line-height: 28px; }
+  .v16-root .hf-modes { height: 32px; }
+  .v16-root .hf-mode { height: 26px; padding: 0 10px; font-size: 13px; }
+
+  .v16-root .hf-p { padding: 5px 8px 4px; }
+  .v16-root .hf-ph { height: 17px; gap: 5px; }
+  .v16-root .hf-pi { width: 17px; height: 17px; }
+  .v16-root .hf-pi svg { width: 10px; height: 10px; }
+  .v16-root .hf-pt { font-size: 12px; line-height: 16px; }
+  .v16-root .hf-pm { font-size: 12px; line-height: 14px; }
+  .v16-root .hf-pb { margin-top: 2px; }
+
+  .v16-root .hf-call, .v16-root .hf-mrow { height: 12px; font-size: 12px; line-height: 12px; padding-left: 5px; margin-left: -5px; }
+  .v16-root .hf-seq { font-size: 12px; line-height: 12px; }
+  .v16-root .hf-verb { font-size: 12px; line-height: 12px; }
+  .v16-root .hf-tool, .v16-root .hf-ms, .v16-root .hf-mtool, .v16-root .hf-mms { font-size: 12px; line-height: 12px; }
+  .v16-root .hf-caret { height: 9px; }
+  .v16-root .hf-srcs { gap: 4px; }
+  .v16-root .hf-src { gap: 1px; }
+  .v16-root .hf-agents { grid-template-rows: repeat(3, 13px); row-gap: 2px; }
+  .v16-root .hf-ag { height: 13px; }
+  .v16-root .hf-ag-k, .v16-root .hf-ag-st { font-size: 12px; line-height: 13px; }
+  .v16-root .hf-lbar { height: 7px; }
+  .v16-root .hf-lbar i { height: 7px; }
+  .v16-root .hf-lleg { margin-top: 4px; height: 14px; font-size: 12px; line-height: 14px; }
+  .v16-root .hf-lvec { margin-top: 2px; height: 14px; font-size: 12px; line-height: 14px; }
+}
+
+/* ---------- 交互态：轻提示 / 模式切换 / 块与面板选中 / 权重刻度 / 来源开关 ---------- */
+.v16-root .v16-note {
+  position: fixed; right: 24px; bottom: 24px; z-index: 9999;
+  max-width: min(360px, calc(100vw - 48px));
+  padding: 9px 14px; border-radius: 10px 10px 4px 10px;
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: var(--sh-btn), var(--sh-3);
+  font-size: 13px; line-height: 18px; font-weight: 700;
+  white-space: normal; pointer-events: none;
+  opacity: 0; transform: translateY(6px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.v16-root .v16-note.on { opacity: 1; transform: none; }
+
+.v16-root .hf-stage .hf-art { transition: opacity .2s ease; }
+.v16-root .hf-tile, .v16-root .hf-lbl { transition: opacity .2s ease, box-shadow .15s ease; }
+.v16-root .hf.is-memory .hf-art { opacity: .22; }
+.v16-root .hf.is-memory .hf-lbl { opacity: .35; }
+.v16-root .hf.is-memory .hf-tile { opacity: .55; }
+.v16-root .hf.is-memory .hf-memrow,
+.v16-root .hf.is-memory .hf-memcard,
+.v16-root .hf.is-memory .hf-p[aria-label="记忆来源"] {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  z-index: 8;
+}
+
+.v16-root .hf-tile { cursor: pointer; }
+.v16-root .hf-tile.is-pick {
+  z-index: 7;
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.v16-root .hf-lbl { cursor: pointer; }
+.v16-root .hf-lbl.is-pick, .v16-root .hf-lbl.is-hot.is-pick {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.v16-root .hf-memrow, .v16-root .hf-memcard { cursor: pointer; }
+.v16-root .hf-memrow.is-pick, .v16-root .hf-memcard.is-pick {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.v16-root .hf-ticks { cursor: pointer; border-radius: 4px; }
+.v16-root .hf-ticks:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--line-2); }
+.v16-root .hf-ticks:focus-visible { box-shadow: var(--focus-ring); }
+.v16-root .hf-ticks i { cursor: pointer; }
+
+.v16-root .hf-p { cursor: pointer; transition: box-shadow .15s ease; }
+.v16-root .hf-p.is-pick {
+  box-shadow: inset 0 0 0 2px var(--line-ink), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+.v16-root .hf-call, .v16-root .hf-mrow, .v16-root .hf-ag { cursor: pointer; transition: background .12s ease, box-shadow .12s ease; }
+.v16-root .hf-call:hover, .v16-root .hf-mrow:hover, .v16-root .hf-ag:hover { background: var(--hover); }
+.v16-root .hf-call.is-pick, .v16-root .hf-mrow.is-pick, .v16-root .hf-ag.is-pick {
+  background: var(--surface-3);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.v16-root .hf-blks i { cursor: pointer; transition: background .12s ease, box-shadow .12s ease; }
+.v16-root .hf-blks i:hover { box-shadow: inset 0 0 0 1px var(--line-ink); }
+.v16-root .hf-blks i:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+
+@media (max-height: 850px) {
+  .v16-root .v16-note { right: 16px; bottom: 16px; }
+}
+
+/* ---------- 窄窗 / 半屏（≤1100）：内容高于视口时整层可纵向滚动（不再被 #mv-full 裁掉底部记忆源/样本缓冲） ---------- */
+@media (max-width: 1100px) {
+  .mv-layer[data-mv-file="haloflux.html"] { overflow-y: auto; overflow-x: hidden; }
+}
+
+/* 很窄（≤900）：顶带折行（品牌/面包屑一行、5 KPI 一行），避免与 KPI 互相盖住 */
+@media (max-width: 900px) {
+  .v16-root .hf-top { height: auto !important; flex-wrap: wrap; row-gap: 6px; align-items: center; }
+  .v16-root .hf-left { flex-wrap: wrap; row-gap: 6px; min-width: 0; max-width: 100%; }
+  .v16-root .hf-ws { display: none; }
+  .v16-root .hf-kpis { width: 100%; height: 42px; flex: none; }
+  .v16-root .hf-kpi { padding: 4px 8px 3px; }
+  .v16-root .hf-kpi-k { font-size: 11px; }
+  .v16-root .hf-kpi-v { font-size: 16px; line-height: 18px; }
+  .v16-root .hf-stage { min-height: 330px !important; }
+}
+
+/* ---------- 窄窗：舞台按实际高度（420 / 330）换算缩放，避免记忆标签与卡片被舞台底边裁切 ---------- */
+@media (max-width: 1100px) {
+  .mv-layer[data-mv-file="haloflux.html"] .hf-stage { --sh: 420px; }
+}
+@media (max-width: 900px) {
+  .mv-layer[data-mv-file="haloflux.html"] .hf-stage { --sh: 330px; min-height: 330px !important; }
+  .mv-layer[data-mv-file="haloflux.html"] .hf { padding-bottom: 14px; }
+}
+
+/* ---------- 真实数据接线补充：无数据源占位 / 顶部错误条 ---------- */
+.v16-root .hf-nodata {
+  height: 56px; display: grid; place-items: center;
+  border-radius: 10px; background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3);
+}
+.v16-root .hf-data-err { margin: 8px 0 6px; }
+.v16-root .hf-memrow[data-v16-empty="1"] .hf-memrow-t { color: var(--ink-3); font-weight: 600; }
+.v16-root .hf-ticks[aria-disabled="true"] { opacity: .5; cursor: default; }

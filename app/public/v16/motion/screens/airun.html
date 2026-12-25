@@ -1,0 +1,164 @@
+<div class="ar">
+      <!-- 左栏 280：品牌 / 距考卡 / 新会话 / 全局菜单 / 会话 / 工作区 / 页脚（真实值由 airun.ts 填充） -->
+      <aside class="ar-side">
+        <a class="ar-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="ar-brand-tx">
+            <span class="ar-brand-name">衡文点墨</span>
+            <span class="ar-brand-tag">HARNESS</span>
+          </span>
+        </a>
+
+        <div class="ar-exam">
+          <div class="ar-exam-top"><span>距考</span><span>未设</span></div>
+          <div class="ar-exam-num"><b>—</b><span>天</span></div>
+          <i class="ar-exam-line"></i>
+        </div>
+
+        <a class="ar-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+
+        <nav class="ar-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+
+        <div class="ar-group"><span>会话</span><b>0</b></div>
+        <nav class="ar-sess" aria-label="会话">
+          <a href="home.html"><span>还没有会话</span></a>
+        </nav>
+
+        <div class="ar-group"><span>工作区</span><b>0</b></div>
+        <a class="ar-ws" href="today.html">
+          <span class="ar-ws-ava">—</span>
+          <span class="ar-ws-tx">
+            <b>—</b>
+            <em>—</em>
+          </span>
+          <svg class="ico ico-16 ar-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="ar-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+
+      </aside>
+
+      <!-- 右区：整屏对话，800 列居中（内容由 airun.ts 按 V16Data.agent 快照渲染） -->
+      <main class="ar-main">
+        <div class="ar-top">
+          <nav class="ar-crumb" aria-label="当前位置">
+            <a href="home.html">首页</a><i>/</i><b>AI 执行 · 思考搜课</b>
+          </nav>
+          <a class="btn btn-sec ar-back" href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 首页</span>
+          </a>
+        </div>
+
+        <div class="ar-body">
+          <div class="ar-thread">
+            <!-- 助手头行 -->
+            <div class="ar-head">
+              <span class="ar-ava" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              </span>
+              <span class="ar-name">研学台助手</span>
+              <span class="ar-date">今天</span>
+            </div>
+
+            <!-- 以下为初始占位：apply 会按真实快照重建 -->
+            <div class="ar-bubble">…</div>
+
+            <div class="ar-prog" role="status">
+              <span class="ar-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>第 <b>—</b> 轮 · 已查 <b>—</b> 条 · <b>—</b>s</span>
+            </div>
+
+            <section class="ar-think" aria-label="正在想">
+              <div class="ar-think-head">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                <b>正在想</b>
+                <span class="ar-think-tok mono">—</span>
+                <button class="ar-collapse" type="button">
+                  <span>收起</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+                </button>
+              </div>
+              <p class="ar-think-body">—</p>
+            </section>
+
+            <div class="ar-tool">
+              <i class="dot" aria-hidden="true"></i>
+              <span class="ar-tool-name">—</span>
+              <span class="ar-tool-arg mono"></span>
+              <span class="ar-tool-ms mono">—</span>
+              <button class="ar-collapse" type="button">
+                <span>收起</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+              </button>
+            </div>
+
+            <section class="ar-res" aria-label="搜到的课">
+              <div class="ar-res-head">
+                <span class="ar-res-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+                </span>
+                <h2 class="ar-res-t">
+                  <span class="ar-res-main">搜到的课</span>
+                  <span class="ar-res-kw"></span>
+                  <span class="ar-res-n">0 门</span>
+                </h2>
+                <button class="btn btn-primary ar-all" type="button" disabled>
+                  <span>全部入库</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+
+              <div class="ar-grid">
+                <article class="ar-card ar-card-empty"><span>正在读取…</span></article>
+              </div>
+            </section>
+          </div>
+
+          <!-- 底部状态条 -->
+          <div class="ar-stat">
+            <a class="ar-svc" href="aioffline.html">
+              <i class="dot" aria-hidden="true"></i>
+              <span>本机服务</span>
+              <span class="ar-svc-addr">—</span>
+            </a>
+            <span><b>0 轮 0 步</b> · — tok/s</span>
+            <i class="ar-stat-sep" aria-hidden="true"></i>
+            <span>空闲</span>
+            <span class="ar-stat-r">
+              <svg class="ar-ring" viewBox="0 0 18 18" aria-hidden="true">
+                <circle class="trk" cx="9" cy="9" r="7"/>
+                <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="0 43.98"/>
+              </svg>
+              <span>上下文 <b>—</b></span>
+            </span>
+          </div>
+
+          <!-- 输入坞：红色圆钮 跑着=停 / 空闲=发 -->
+          <div class="ar-composer">
+            <a class="ar-add" href="home.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="ar-field"><i class="ar-caret-in"></i></div>
+            <div class="ar-tools">
+              <button class="ar-toolbtn ar-tool-at" type="button" data-v16-tool="at">@</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="mode">模式</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="perm">权限</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="model">模型</button>
+              <button class="ar-toolbtn" type="button" data-v16-tool="mic" aria-label="麦克风">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <button class="ar-stop" type="button" aria-label="发送" title="发送">发</button>
+          </div>
+        </div>
+      </main>
+    </div>

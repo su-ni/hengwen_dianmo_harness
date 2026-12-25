@@ -1,0 +1,33 @@
+/* onboard 响应式覆盖：无壳首启引导。
+   背景 iframe 对齐铺满整个视口；居中 456 引导卡按视口居中，极矮时允许卡内滚动。 */
+.ob-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100% !important;
+  height: 100% !important;
+}
+.ob-scrim { inset: 0; }
+.ob-card {
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 76px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* ---------- 交互新状态：当前步高亮 / 可用上一步 ---------- */
+.ob-step { cursor: pointer; }
+.ob-step.v16-on .ob-num { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }
+.ob-prev:disabled { opacity: .55; cursor: default; }
+.ob-prev:not(:disabled) { color: var(--ink); cursor: pointer; }
+.ob-prev:not(:disabled):hover { background: var(--surface-3); }
+.ob-skip.v16-busy, .ob-start.v16-busy { opacity: .6; pointer-events: none; }
+.ob-demo-note {
+  margin-top: 4px;
+  font-family: var(--mono); font-size: 10px; line-height: 14px; font-weight: 700;
+  letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+}

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · AI 停止</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* aistop · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 整屏对话（按停后的半截一轮） */
+    .as { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / airun / aioffline 同构） ========== */
+    .as-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .as-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .as-brand-tx { display: flex; flex-direction: column; }
+    .as-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .as-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 数字 + 橙线 */
+    .as-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .as-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .as-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .as-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .as-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .as-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .as-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .as-new:hover { background: var(--surface-3); }
+
+    .as-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .as-menu a:hover { color: var(--ink); }
+
+    .as-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .as-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .as-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .as-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .as-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .as-sess a:hover { background: var(--hover); color: var(--ink); }
+    .as-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .as-sess a.on .ico { color: var(--accent); }
+    .as-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    .as-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .as-ws:hover { background: var(--surface-3); }
+    .as-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .as-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .as-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .as-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .as-ws-arr { color: var(--accent); }
+
+    .as-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .as-newws .ico { color: var(--ink-3); }
+    .as-newws:hover { color: var(--ink); }
+    .as-newws:hover .ico { color: var(--ink); }
+
+    .as-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .as-foot-row { height: 16px; display: flex; align-items: center; }
+    .as-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .as-foot-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .as-foot-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 20px 点阵 ========== */
+    .as-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .as-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .as-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .as-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .as-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .as-crumb a { color: var(--ink-2); }
+    .as-crumb a:hover { color: var(--ink); }
+    .as-crumb i { font-style: normal; color: var(--line-2); }
+    .as-crumb b { font-weight: 700; color: var(--ink); }
+    .as-back { height: 34px; padding: 0 12px; }
+    .as-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列垂直居中 ---------- */
+    .as-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .as-thread {
+      width: 800px; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    /* 助手头行 32 */
+    .as-head { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .as-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .as-ava .ico { width: 16px; height: 16px; }
+    .as-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .as-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .as-bubble {
+      position: relative;
+      margin-top: 12px; flex: none;
+      align-self: flex-end;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .as-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* ---------- 工具行 36：灰点 · 排今天的计划 · 已停止 ---------- */
+    .as-tool {
+      margin-top: 10px; width: 100%; height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      white-space: nowrap;
+    }
+    .as-dot-gray {
+      width: 7px; height: 7px; flex: none; border-radius: 50%;
+      background: var(--ink-3);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-3) 16%, var(--surface-2));
+    }
+    .as-tool-name { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink); }
+    .as-tool-arg { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0; color: var(--ink-3); }
+    .as-tool-state {
+      margin-left: auto; flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3);
+    }
+    .as-sq { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 1.5px; background: var(--ink-3); }
+
+    /* ---------- 半截回答主卡 800：奶白 + 2px 墨线 + 切角 + 4px 硬影 ---------- */
+    .as-answer {
+      margin-top: 10px; width: 800px; flex: none;
+      padding: 16px 22px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .as-answer-head { height: 28px; display: flex; align-items: center; gap: 8px; }
+    .as-ai-ico {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .as-ai-ico .ico { width: 15px; height: 15px; }
+    .as-lesson {
+      display: inline-flex; align-items: center;
+      height: 26px; padding: 0 10px;
+      border-radius: 9px 9px 3px 9px;
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: -.01em; white-space: nowrap;
+    }
+    .as-time {
+      display: inline-flex; align-items: center;
+      height: 22px; padding: 0 7px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    /* 半截进度：4 格亮 2 格 —— 形状说话 */
+    .as-segs { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+    .as-segs i { width: 18px; height: 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-2); }
+    .as-segs i.on { background: var(--ink-3); box-shadow: none; }
+
+    .as-answer-body {
+      margin-top: 10px;
+      font-size: 14px; line-height: 25px; font-weight: 500;
+      letter-spacing: .005em; color: var(--ink);
+    }
+
+    /* 断口：灰标（已停下）+ 虚线刀口 */
+    .as-cut { margin-top: 10px; height: 24px; display: flex; align-items: center; gap: 10px; }
+    .as-stopped {
+      flex: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 24px; padding: 0 9px;
+      border-radius: 7px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: .01em;
+      color: var(--ink-3); white-space: nowrap;
+    }
+    .as-stopped i { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 1.5px; background: var(--ink-3); }
+    .as-cut-line { flex: 1; min-width: 0; height: 0; border-top: 1px dashed var(--line-2); }
+
+    /* ---------- 黄底卡 800×72：这一轮它停在半路了 + 重新发送 / 接着干 ---------- */
+    .as-halt {
+      margin-top: 12px; width: 800px; height: 72px; flex: none;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px 0 16px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .as-halt-ico {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .as-halt-ico .ico { width: 18px; height: 18px; }
+    .as-halt-txt { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .as-halt-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+    .as-retry { height: 36px; padding: 0 14px; }
+    .as-go { height: 36px; padding: 0 14px; }
+    .as-go .ico { width: 14px; height: 14px; }
+
+    /* ---------- 底部状态条 800×24：本机服务 / 已停止 · 0 tok/s / 讲次 / 上下文环 ---------- */
+    .as-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .as-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .as-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .as-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .as-state { display: inline-flex; align-items: center; gap: 6px; }
+    .as-stat b { font-weight: 700; color: var(--ink-2); }
+    .as-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .as-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .as-ring { width: 18px; height: 18px; flex: none; }
+    .as-ring circle { fill: none; stroke-width: 3; }
+    .as-ring .trk { stroke: var(--line-2); }
+    .as-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：发送键换回深橙发送方钮 → airun ---------- */
+    .as-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .as-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .as-add:hover { background: var(--surface-3); }
+    .as-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .as-caret-in { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .as-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .as-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .as-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .as-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .as-toolbtn .ico { width: 16px; height: 16px; }
+    .as-send {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .as-send:hover { background: var(--accent-strong-2); }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <div class="as">
+      <aside class="as-side">
+        <a class="as-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="as-brand-tx">
+            <span class="as-brand-name">衡文点墨</span>
+            <span class="as-brand-tag">HARNESS</span>
+          </span>
+        </a>
+        <div class="as-exam">
+          <div class="as-exam-top"><span>距考</span><span>未设</span></div>
+          <div class="as-exam-num"><b>—</b><span>天</span></div>
+          <i class="as-exam-line"></i>
+        </div>
+        <a class="as-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+        <nav class="as-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+        <div class="as-group"><span>会话</span><b>0</b></div>
+        <nav class="as-sess" aria-label="会话">
+          <a href="home.html"><span>还没有会话</span></a>
+        </nav>
+        <div class="as-group"><span>工作区</span><b>0</b></div>
+        <a class="as-ws" href="today.html">
+          <span class="as-ws-ava">—</span>
+          <span class="as-ws-tx">
+            <b>—</b>
+            <em>—</em>
+          </span>
+          <svg class="ico ico-16 as-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="as-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+      </aside>
+      <main class="as-main">
+        <div class="as-top">
+          <nav class="as-crumb" aria-label="当前位置">
+            <a href="home.html">首页</a><i>/</i><b>AI 停止</b>
+          </nav>
+          <a class="btn btn-sec as-back" href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 首页</span>
+          </a>
+        </div>
+        <div class="as-body">
+          <div class="as-thread">
+            <div class="as-head">
+              <span class="as-ava" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              </span>
+              <span class="as-name">研学台助手</span>
+              <span class="as-date">今天</span>
+            </div>
+            <div class="as-bubble">…</div>
+            <div class="as-tool" role="status" hidden>
+              <i class="as-dot-gray" aria-hidden="true"></i>
+              <span class="as-tool-name">—</span>
+              <span class="as-tool-arg mono"></span>
+              <span class="as-tool-state"><i class="as-sq" aria-hidden="true"></i><span>—</span></span>
+            </div>
+            <section class="as-answer" aria-label="半截回答" hidden>
+              <div class="as-answer-head">
+                <span class="as-ai-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                </span>
+                <span class="as-lesson">—</span>
+                <span class="as-time mono">—</span>
+                <span class="as-segs" aria-hidden="true" data-v16-demo="decor"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+              </div>
+              <p class="as-answer-body">—</p>
+              <div class="as-cut">
+                <span class="as-stopped"><i aria-hidden="true"></i>（已停下）</span>
+                <span class="as-cut-line" aria-hidden="true"></span>
+              </div>
+            </section>
+            <section class="as-halt" aria-label="这一轮它停在半路了" hidden>
+              <span class="as-halt-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 21.4 19.6H2.6z"/><path d="M12 9.6v4.6"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <p class="as-halt-txt">这一轮它停在半路了</p>
+              <div class="as-halt-acts">
+                <button class="btn btn-sec as-retry" type="button" data-v16-act="retry">重新发送</button>
+                <button class="btn btn-primary as-go" type="button" data-v16-act="resume">
+                  <span>接着干</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </section>
+          </div>
+          <div class="as-stat">
+            <a class="as-svc" href="aioffline.html">
+              <i class="dot" aria-hidden="true"></i>
+              <span>本机服务</span>
+              <span class="as-svc-addr">—</span>
+            </a>
+            <span class="as-state"><i class="as-sq" aria-hidden="true"></i><b>—</b> · — tok/s</span>
+            <i class="as-stat-sep" aria-hidden="true"></i>
+            <span>—</span>
+            <span class="as-stat-r">
+              <svg class="as-ring" viewBox="0 0 18 18" aria-hidden="true">
+                <circle class="trk" cx="9" cy="9" r="7"/>
+                <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="0 43.98"/>
+              </svg>
+              <span>上下文 <b>—</b></span>
+            </span>
+          </div>
+          <div class="as-composer">
+            <a class="as-add" href="home.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="as-field"><i class="as-caret-in"></i></div>
+            <div class="as-tools">
+              <button class="as-toolbtn as-tool-at" type="button">@</button>
+              <button class="as-toolbtn" type="button">模式</button>
+              <button class="as-toolbtn" type="button">权限</button>
+              <button class="as-toolbtn" type="button">模型</button>
+              <button class="as-toolbtn" type="button" aria-label="麦克风">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <button class="as-send" type="button" aria-label="发送">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

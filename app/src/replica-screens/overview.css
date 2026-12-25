@@ -1,0 +1,64 @@
+/* 总览 · 12 格工具拼贴 —— v7 L3 的拼贴工作台 */
+.ov-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+  grid-template-rows:minmax(0,1.38fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ov-tile{border-radius:24px;padding:16px 18px 15px;display:flex;flex-direction:column;overflow:hidden;
+  position:relative;box-shadow:var(--sh),inset 0 0 0 1px rgba(25,25,25,.045);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.ov-tile:hover{transform:translateY(-3px);box-shadow:var(--sh-h),inset 0 0 0 1px rgba(25,25,25,.06)}
+.ov-head{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;flex:none;color:var(--ink)}
+.ov-ico{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.74);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1px rgba(25,25,25,.05);flex:none}
+.ov-ico svg{width:15px;height:15px}
+.ov-arrow{margin-left:auto;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.74);
+  display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(25,25,25,.05);color:var(--ink);transition:.2s}
+.ov-arrow svg{width:13px;height:13px}
+.ov-tile:hover .ov-arrow{background:var(--ink);color:#fff;transform:rotate(45deg)}
+.ov-cap{font-size:12px;font-weight:600;color:rgba(25,25,25,.55);margin-top:auto}
+
+.ov-cr{grid-column:span 5}
+.ov-pr{grid-column:span 4}
+.ov-vc{grid-column:span 3}
+.ov-sm{grid-column:span 3}
+.ov-cr h2{font-family:var(--serif);font-size:30px;line-height:1.15;letter-spacing:.2px;margin-top:15px}
+.ov-cr .sub{font-size:13px;font-weight:600;color:var(--sky-d);margin-top:4px}
+.ov-cr .bar{margin-top:auto;display:flex;align-items:center;gap:10px}
+.ov-cr .bar i{display:block;height:6px;border-radius:99px;background:var(--ink);width:66%}
+.ov-cr .bar span{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink2)}
+.ov-cr .foot{margin-top:10px;font-size:12px;font-weight:700;color:var(--ink2)}
+.ov-q{margin-top:14px;font-size:19px;font-weight:800;line-height:1.35;letter-spacing:.1px}
+.ov-four{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:auto}
+.ov-four span{background:rgba(255,255,255,.7);border-radius:9px;padding:5px 2px;text-align:center;
+  font-size:11.5px;font-weight:700;line-height:1.2}
+.ov-four i{display:block;font-style:normal;font-family:var(--serif);font-size:12px;color:rgba(25,25,25,.42)}
+.ov-word{font-family:var(--serif);font-size:32px;font-weight:700;margin-top:13px;line-height:1.05}
+.ov-ph{font-family:var(--mono);font-size:11.5px;color:var(--pink-d);font-weight:600;margin-top:5px}
+.ov-ph span{font-family:var(--sans);color:var(--ink2);margin-left:4px}
+.ov-big{font-family:var(--serif);font-size:34px;font-weight:700;line-height:1;margin-top:10px}
+.ov-note{font-size:12px;font-weight:600;color:var(--ink2);margin-top:3px}
+.ov-list{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.ov-list span{font-size:12px;font-weight:700;display:flex;justify-content:space-between;color:var(--ink2)}
+.ov-list b{color:var(--ink)}
+.ov-canvas{margin-top:8px;flex:1;min-height:0}
+.ov-canvas svg{width:100%;height:100%;display:block}
+.ov-ring{width:62px;height:62px;border-radius:50%;margin-top:10px;position:relative;display:grid;place-items:center;
+  background:conic-gradient(from 220deg,#D7F2E4,#FFF0C2 28%,#FCE4E4 52%,#DCE9FF 76%,#D7F2E4);
+  box-shadow:0 12px 26px -12px rgba(25,25,25,.24)}
+.ov-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}
+.ov-ring b{position:relative;z-index:1;font-size:19px;font-weight:800}
+.ov-bars{display:flex;align-items:flex-end;gap:5px;height:52px;margin-top:12px}
+.ov-bars i{flex:1;border-radius:5px 5px 3px 3px;background:rgba(25,25,25,.12)}
+.ov-bars i:nth-child(5){background:var(--ink)}
+.ov-mini-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;margin-top:8px}
+.ov-mini-row b{font-family:var(--mono);font-size:11px}
+.ov-shot-row{display:flex;gap:6px;margin-top:11px}
+.ov-shot-row i{flex:1;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--sky),var(--mint));display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:10px;color:rgba(25,25,25,.45)}
+.ov-wk{display:flex;gap:4px;margin-top:12px}
+.ov-wk i{flex:1;height:30px;border-radius:7px;background:rgba(25,25,25,.06);display:grid;place-items:center;font-style:normal;font-size:10px;color:var(--ink2)}
+.ov-wk i.on{background:var(--ink);color:#fff}
+.ov-wk i.done{background:var(--mint);color:var(--mint-d)}
+.ov-ask{display:flex;align-items:center;gap:10px;margin-top:1px;padding:12px 18px;border-radius:18px;
+  background:#fff;box-shadow:var(--sh),inset 0 0 0 1px rgba(25,25,25,.045);flex:none}
+.ov-ask b{font-size:13.5px;font-weight:800}
+.ov-ask span{font-size:12.5px;color:var(--ink2);font-weight:600}
+.ov-ask .go{margin-left:auto}
+

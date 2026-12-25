@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 笔记（这一门课）</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* notes · 有壳：页头 36 + 顶条 44 + 主对象 章节笔记板 1160×700 */
+    .page-head { height: 36px; }
+
+    /* ---------- 顶条 44：分段胶囊「这一门课 / 全部课」+ 科目色点与计数 + 刷新 / 去课堂记一条 ---------- */
+    .nd-bar { width: 1160px; height: 44px; flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .nd-segs {
+      height: 44px; flex: none;
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .nd-seg {
+      height: 36px; padding: 0 14px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      font-size: 14px; line-height: 20px; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .nd-seg:hover { background: var(--surface-3); color: var(--ink); }
+    .nd-seg.on { background: var(--line-ink); color: var(--accent-ink); font-weight: 800; box-shadow: 2px 2px 0 var(--accent); }
+    .nd-seg.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+
+    .nd-vr { width: 1px; height: 24px; flex: none; margin: 0 2px; background: var(--line-2); }
+    .nd-subj { flex: none; display: flex; align-items: center; gap: 8px; }
+    .nd-sdot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--c-blue-d); box-shadow: 0 0 0 3px var(--c-blue-1); }
+    .nd-subj-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .nd-subj-n {
+      height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap;
+    }
+
+    .nd-acts { margin-left: auto; flex: none; display: flex; align-items: center; gap: 8px; }
+    .nd-refresh { height: 40px; padding: 0 14px; }
+    .nd-refresh .ico { width: 16px; height: 16px; }
+    .nd-addnote { height: 40px; padding: 0 15px 0 16px; }
+    .nd-addnote .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主对象：章节笔记板 1160×654（奶白 + 2px 墨线 + 右下切角 + 4px 硬投影） ---------- */
+    .nd-board {
+      width: 1160px; height: 700px; flex: none;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+
+    /* 章节抬头通用件：章号方牌 + 第 N 章 / 章名 + 条数 */
+    .nd-ch-no {
+      width: 44px; height: 44px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 16px; line-height: 1; font-weight: 800;
+      letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .nd-ch-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .nd-ch-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .nd-ch-t {
+      font-size: var(--fs-lg); line-height: 26px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .nd-ch-n {
+      flex: none; height: 26px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+    }
+
+    /* 第 1、2 章：未记笔记的章，并列两格 */
+    .nd-offrow { height: 96px; flex: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+    .nd-off {
+      height: 96px; min-width: 0;
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 18px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+    }
+    .nd-off .nd-ch-n { margin-left: auto; }
+
+    /* 第 3 章 定积分：课堂蓝糖果面（与高等数学 / 课堂同色） */
+    .nd-chap {
+      flex: 1; min-height: 0;
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .nd-chap-head { min-height: 44px; flex: none; display: flex; align-items: center; gap: 12px; }
+    .nd-uline { display: block; width: 26px; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--accent); flex: none; }
+    .nd-chap-head .nd-ch-no { background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-blue-d); }
+    .nd-chap-head .nd-ch-k { color: var(--c-blue-d); }
+    .nd-chap-head .nd-ch-t { color: var(--c-blue-d); }
+    .nd-chap-head .nd-ch-n { margin-left: 2px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--c-blue-d); }
+
+    /* 讲次入口：第 4 讲 · 定积分 → 课堂 */
+    .nd-lec {
+      margin-left: auto; flex: none;
+      height: 34px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      color: var(--ink); white-space: nowrap;
+    }
+    .nd-lec .ico { width: 14px; height: 14px; }
+    .nd-lec:hover { background: var(--surface-3); box-shadow: 3px 3px 0 var(--line-ink); }
+
+    /* 笔记条目 ×3：奶白卡 + 2px 墨线 + 右下切角 */
+    .nd-notes { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, 1fr); gap: 10px; }
+    .nd-note {
+      min-height: 0;
+      display: flex; flex-direction: column; justify-content: center; gap: 8px;
+      padding: 0 18px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: 12px 12px 4px 12px;
+      box-shadow: var(--sh-btn-sm);
+    }
+    .nd-note:hover { background: var(--surface-3); box-shadow: 3px 3px 0 var(--line-ink); }
+
+    .nd-note-meta { height: 24px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .nd-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c-blue-d); }
+    .nd-note-lect {
+      font-size: var(--fs-md); line-height: 22px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .nd-pos {
+      height: 24px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .nd-pos svg { width: 8px; height: 9px; flex: none; color: var(--accent); }
+    .nd-when {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .nd-go { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+    .nd-note:hover .nd-go { color: var(--accent); }
+    .nd-note-body {
+      font-size: var(--fs-lg); line-height: 28px; font-weight: 700; letter-spacing: -.005em;
+      color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body data-face="notes" data-crumb="笔记" data-leaf="这一门课">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="notesall.html">笔记（全部课）</a><i>/</i><b>高等数学</b></div>
+          <div class="ph-meta">28 讲 · 专升本 · 第 4 讲 · 定积分 · 已看到 32:10</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="notesall.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回笔记（全部课）</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 顶条：分段胶囊 + 科目色点与计数 + 刷新 / 去课堂记一条 -->
+      <div class="nd-bar">
+        <nav class="nd-segs" aria-label="笔记范围">
+          <a class="nd-seg on" href="notes.html" aria-current="page">这一门课</a>
+          <a class="nd-seg" href="notesall.html">全部课</a>
+        </nav>
+        <i class="nd-vr" aria-hidden="true"></i>
+        <div class="nd-subj">
+          <i class="nd-sdot" aria-hidden="true"></i>
+          <span class="nd-subj-name">高等数学</span>
+          <span class="nd-subj-n">3 条 · 按章归位</span>
+        </div>
+        <div class="nd-acts">
+          <a class="btn btn-sec nd-refresh" href="notes.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span>刷新</span>
+          </a>
+          <a class="btn btn-primary nd-addnote" href="classroom.html">
+            <span>去课堂记一条</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- 主对象：高等数学这一门课的笔记，按章归位 -->
+      <section class="nd-board" aria-label="高等数学的笔记，按章归位">
+
+        <!-- 第 1 章 · 第 2 章：尚未记笔记 -->
+        <div class="nd-offrow">
+          <article class="nd-off" aria-label="第 1 章 函数与极限">
+            <span class="nd-ch-no">01</span>
+            <div class="nd-ch-tx">
+              <span class="nd-ch-k">第 1 章</span>
+              <h2 class="nd-ch-t">函数与极限</h2>
+            </div>
+            <span class="nd-ch-n">0 条</span>
+          </article>
+          <article class="nd-off" aria-label="第 2 章 导数">
+            <span class="nd-ch-no">02</span>
+            <div class="nd-ch-tx">
+              <span class="nd-ch-k">第 2 章</span>
+              <h2 class="nd-ch-t">导数</h2>
+            </div>
+            <span class="nd-ch-n">0 条</span>
+          </article>
+        </div>
+
+        <!-- 第 3 章 定积分 · 3 条 -->
+        <section class="nd-chap" aria-label="第 3 章 定积分">
+          <div class="nd-chap-head">
+            <span class="nd-ch-no">03</span>
+            <div class="nd-ch-tx">
+              <span class="nd-ch-k">第 3 章</span>
+              <h2 class="nd-ch-t">定积分</h2>
+              <i class="nd-uline" aria-hidden="true"></i>
+            </div>
+            <span class="nd-ch-n">3 条</span>
+            <a class="nd-lec" href="classroom.html">
+              <span>第 4 讲 · 定积分</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <div class="nd-notes">
+            <a class="nd-note" href="classroom.html">
+              <div class="nd-note-meta">
+                <i class="nd-dot" aria-hidden="true"></i>
+                <span class="nd-note-lect">第 4 讲 · 定积分</span>
+                <span class="nd-pos"><svg viewBox="0 0 8 9" aria-hidden="true"><path d="M1 1v7l6-3.5z" fill="currentColor"/></svg>32:10</span>
+                <span class="nd-when">12-17 14:20</span>
+                <svg class="nd-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+              <div class="nd-note-body">定积分：分割、近似、求和、取极限</div>
+            </a>
+            <a class="nd-note" href="classroom.html">
+              <div class="nd-note-meta">
+                <i class="nd-dot" aria-hidden="true"></i>
+                <span class="nd-note-lect">第 4 讲 · 定积分</span>
+                <span class="nd-pos"><svg viewBox="0 0 8 9" aria-hidden="true"><path d="M1 1v7l6-3.5z" fill="currentColor"/></svg>32:10</span>
+                <span class="nd-when">12-17 14:35</span>
+                <svg class="nd-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+              <div class="nd-note-body">换元积分法：令 u = 2x+1，du = 2dx，上下限跟着换</div>
+            </a>
+            <a class="nd-note" href="classroom.html">
+              <div class="nd-note-meta">
+                <i class="nd-dot" aria-hidden="true"></i>
+                <span class="nd-note-lect">第 4 讲 · 定积分</span>
+                <span class="nd-pos"><svg viewBox="0 0 8 9" aria-hidden="true"><path d="M1 1v7l6-3.5z" fill="currentColor"/></svg>32:10</span>
+                <span class="nd-when">12-17 14:48</span>
+                <svg class="nd-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </div>
+              <div class="nd-note-body">分部积分法：∫ u dv = u v − ∫ v du</div>
+            </a>
+          </div>
+        </section>
+
+      </section>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

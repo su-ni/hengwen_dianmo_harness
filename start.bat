@@ -39,7 +39,7 @@ if errorlevel 1 (
 
 echo.
 echo   衡文点墨 · 正在启动本机服务
-echo   地址：http://127.0.0.1:8770/app/
+echo   地址：http://127.0.0.1:8770/app/v16.html
 echo   关掉这个黑窗口 = 关掉服务
 echo.
 %PY% -m server.main

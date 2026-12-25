@@ -1,0 +1,99 @@
+/* 矮窗侧栏压缩（仅壳内边距/行高，不改变导航内容） */
+@media (max-height: 820px) {
+  .side { padding: 10px 12px 8px; overflow: hidden; }
+  .side-brand { height: 36px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 8px; height: 38px; }
+  .side-nav { margin-top: 8px; gap: 3px; }
+  .side-group { gap: 1px; }
+  .side-h { height: 20px; }
+  .side-item { height: 25px; }
+  .side-foot { height: 22px; }
+}
+
+/* notesall 响应式铺满：宽度随主区、时间线板吃掉剩余高度；矮窗压缩行高与间距，内容不被裁 */
+.page-head { height: 36px; }
+
+.nt-bar { width: 100%; min-width: 0; }
+.nt-board { width: 100%; height: auto; flex: 1; min-height: 0; }
+/* 时间线是唯一内部滚动区（登记 scroll/notesall.json）：整页与 stage 不滚。
+   安全居中：放得下时上下留白均分（同原居中），放不下时从顶部排起、可滚到最后一条；
+   右侧/底部各借 4px 板内边距露出卡片硬投影，内容尺寸与原占位一致。 */
+.nt-flow {
+  width: auto; height: calc(100% + 4px);
+  margin: 0 -4px -4px 0; padding-right: 4px; padding-bottom: 4px;
+  overflow-y: auto; overflow-x: hidden;
+  justify-content: flex-start;
+}
+.nt-group:first-child { margin-top: auto; }
+.nt-group:last-child { margin-bottom: auto; }
+.nt-note { height: clamp(56px, 7vh, 72px); }
+
+@media (max-height: 820px) {
+  .nt-board { padding: 10px; }
+  .nt-flow { gap: 8px; }
+  .nt-group { grid-template-columns: 110px minmax(0, 1fr); column-gap: 12px; }
+  .nt-today { padding: 7px 10px; }
+  .nt-notes { gap: 4px; }
+  .nt-note { height: 44px; }
+  .nt-day-t { font-size: 18px; line-height: 24px; }
+}
+
+/* ---------- 交互反馈（notesall）：刷新转动 + 本屏提示条 ---------- */
+.nt-refresh.is-spin .ico { animation: nt-spin .65s linear; }
+@keyframes nt-spin { to { transform: rotate(360deg); } }
+
+.v16-toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 60; max-width: min(560px, calc(100vw - 48px));
+  padding: 9px 16px; border-radius: var(--r-pill);
+  background: var(--line-ink); color: var(--accent-ink);
+  box-shadow: 2px 2px 0 var(--accent), var(--sh-3);
+  font-size: 13px; line-height: 20px; font-weight: 700;
+  text-align: center; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease;
+}
+.v16-toast.is-on { opacity: 1; visibility: visible; }
+
+/* ---------- 窄窗 / 半屏（≤1020）：时间线标签收窄，去掉记录时间列，避免行内文字被卡片裁切 ---------- */
+@media (max-width: 1020px) {
+  .nt-group { grid-template-columns: 104px minmax(0, 1fr); column-gap: 10px; }
+  .nt-note {
+    grid-template-columns: 8px minmax(0, 108px) 46px minmax(0, 1fr) 58px 12px;
+    column-gap: 8px;
+    padding: 0 8px;
+  }
+  .nt-today .nt-note { padding: 0 8px; }
+  .nt-when { display: none; }
+  .nt-course { padding: 0 6px; height: 22px; font-size: 11px; }
+  .nt-code { padding: 0 5px; height: 20px; }
+  .nt-lect { font-size: 13px; line-height: 18px; }
+  .nt-body { font-size: 13px; line-height: 18px; }
+  .nt-day-t { font-size: 18px; line-height: 24px; }
+  .nt-day-m { flex-wrap: wrap; height: auto; row-gap: 2px; }
+}
+
+/* ---------- 真实数据接入补充：空态 / 阅读器操作 / 长科目名收口 ---------- */
+.nt-note { cursor: pointer; }
+.nt-course { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.nt-empty {
+  width: 100%; max-width: 500px; margin: auto; padding: 26px 28px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+  text-align: center;
+}
+.nt-empty::before {
+  content: "";
+  width: 44px; height: 44px; margin-bottom: 4px;
+  border-radius: 12px 12px 5px 12px;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23123D35' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16H5z'/%3E%3Cpath d='M8.5 8h7M8.5 12h7M8.5 16h4'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+}
+.nt-empty-t { font-size: var(--fs-md); line-height: 24px; font-weight: 800; color: var(--ink); }
+.nt-empty-n { font-size: var(--fs-sm); line-height: 20px; font-weight: 600; color: var(--ink-3); }
+.nt-rd-acts { display: flex; align-items: center; gap: 8px; }
+.nt-rd-del.is-armed { background: var(--c-pink-1); color: var(--c-pink-d); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+.nt-note.is-read { opacity: .72; }

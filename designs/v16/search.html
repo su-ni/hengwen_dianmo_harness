@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 搜索</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* search · 有壳（face 空）：顶条 34 + 搜索框 56 + 提示词 32 + 顶句 28 + 三栏 172 | 708 | 256（高 616） */
+
+    /* ---------- 顶条 34：面包屑 + 返回今日 ---------- */
+    .sr-top { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .sr-top .btn { height: 34px; }
+    .sr-top .btn .ico { width: 14px; height: 14px; }
+
+    /* ---------- 居中放大搜索框 720×56 ---------- */
+    .sr-searchrow { margin-top: 8px; height: 56px; flex: none; display: flex; justify-content: center; }
+    .sr-search {
+      width: 720px; height: 56px;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 7px 0 9px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: 18px 18px 6px 18px;
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .sr-mag {
+      width: 36px; height: 36px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .sr-mag .ico { width: 18px; height: 18px; }
+    .sr-q {
+      flex: 1; min-width: 0;
+      display: flex; align-items: center; gap: 3px;
+      font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .sr-caret { width: 2px; height: 22px; flex: none; border-radius: 1px; background: var(--accent); }
+    .sr-x {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-3);
+    }
+    .sr-x:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .sr-x .ico { width: 14px; height: 14px; }
+    .sr-submit {
+      height: 40px; padding: 0 14px 0 16px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      border-radius: 12px 12px 4px 12px;
+      box-shadow: 3px 3px 0 var(--line-ink);
+      font-size: 15px; line-height: 1; font-weight: 800;
+    }
+    .sr-submit:hover { background: var(--accent-strong-2); }
+    .sr-submit .ico { width: 14px; height: 14px; }
+
+    /* ---------- 提示词胶囊 32 ---------- */
+    .sr-pills { margin-top: 10px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .sr-pill {
+      height: 32px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-size: 13px; line-height: 1; font-weight: 600;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .sr-pill .ico { width: 14px; height: 14px; color: var(--accent); }
+    .sr-pill:hover { box-shadow: inset 0 0 0 1px var(--line-ink), var(--sh-1); color: var(--ink); }
+
+    /* ---------- 顶句 28 ---------- */
+    .sr-head { margin-top: 12px; height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; }
+    .sr-h1 { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sr-h1 em { font-style: normal; color: var(--accent-strong); }
+    .sr-h1 b { font-family: var(--mono); font-size: 20px; line-height: 28px; font-weight: 800; color: var(--ink); }
+
+    /* ---------- 三栏 172 | 708 | 256，高 616 ---------- */
+    .sr-grid { margin-top: 8px; width: 1160px; height: 616px; flex: none; display: grid; grid-template-columns: 172px 708px 256px; column-gap: 12px; }
+
+    /* 左栏：按类别看 */
+    .sr-cats { height: 616px; padding: 14px 10px 12px; display: flex; flex-direction: column; }
+    .sr-cats-h {
+      height: 26px; padding: 0 10px; flex: none;
+      display: flex; align-items: center;
+      font-size: 16px; line-height: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink);
+      white-space: nowrap;
+    }
+    .sr-cat-list { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .sr-cat {
+      height: 50px; width: 100%; padding: 0 8px 0 10px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      border-radius: 10px;
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2);
+      text-align: left;
+    }
+    .sr-cat:hover { background: var(--hover); color: var(--ink); }
+    .sr-cdot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--line-2); }
+    .sr-d-blue { background: var(--c-blue-d); }
+    .sr-d-yellow { background: var(--c-yellow-d); }
+    .sr-d-green { background: var(--c-green-d); }
+    .sr-d-pink { background: var(--c-pink-d); }
+    .sr-d-violet { background: var(--c-violet-d); }
+    .sr-d-slate { background: var(--c-slate-d); }
+    .sr-d-halo { background: var(--c-halo-d); }
+    .sr-cat > span { flex: 1; min-width: 0; white-space: nowrap; }
+    .sr-cat > b {
+      height: 20px; min-width: 24px; padding: 0 6px; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
+    }
+    .sr-cat.on {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-weight: 800;
+      border-radius: 10px 10px 4px 10px;
+      box-shadow: 3px 3px 0 var(--accent);
+    }
+    .sr-cat.on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .sr-cat.on .sr-cdot { background: var(--accent-soft); }
+    .sr-cat.on > b { background: var(--accent-soft); box-shadow: none; color: var(--ink); }
+
+    /* 中栏：五路结果主对象（奶白 + 2px 墨线 + 切角 + 4px 硬投影） */
+    .sr-board {
+      width: 708px; height: 616px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .sr-grp + .sr-grp { margin-top: 8px; }
+    .sr-gsum { list-style: none; height: 24px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .sr-gsum::-webkit-details-marker { display: none; }
+    .sr-gsum:focus-visible { border-radius: 6px; }
+    .sr-chev {
+      width: 20px; height: 20px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px var(--c-line);
+    }
+    .sr-chev .ico { width: 12px; height: 12px; }
+    .sr-grp:not([open]) .sr-chev .ico { transform: rotate(-90deg); }
+    .sr-c-blue { background: var(--c-blue-1); color: var(--c-blue-d); }
+    .sr-c-yellow { background: var(--c-yellow-1); color: var(--c-yellow-d); }
+    .sr-c-violet { background: var(--c-violet-1); color: var(--c-violet-d); }
+    .sr-c-slate { background: var(--c-slate-1); color: var(--c-slate-d); }
+    .sr-c-green { background: var(--c-green-1); color: var(--c-green-d); }
+    .sr-gname { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: .01em; color: var(--ink); white-space: nowrap; }
+    .sr-gcount {
+      height: 20px; padding: 0 7px;
+      display: inline-flex; align-items: center;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .sr-gline { flex: 1; height: 1px; background: var(--line); }
+
+    .sr-rows { margin-top: 4px; display: flex; flex-direction: column; gap: 4px; }
+    .sr-row {
+      height: 36px;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) 86px 74px;
+      align-items: center; column-gap: 10px;
+      padding: 0 5px 0 7px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .sr-row:hover { box-shadow: inset 0 0 0 1px var(--line-2); }
+
+    .sr-badge {
+      width: 42px; height: 22px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+    }
+    .sr-b-blue { background: var(--c-blue-1); color: var(--c-blue-d); }
+    .sr-b-yellow { background: var(--c-yellow-1); color: var(--c-yellow-d); }
+    .sr-b-violet { background: var(--c-violet-1); color: var(--c-violet-d); }
+    .sr-b-slate { background: var(--c-slate-1); color: var(--c-slate-d); }
+    .sr-b-green { background: var(--c-green-1); color: var(--c-green-d); }
+    .sr-b-pink { background: var(--c-pink-1); color: var(--c-pink-d); }
+    .sr-b-halo { background: var(--c-halo-1); color: var(--c-halo-d); }
+
+    .sr-main { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+    .sr-t {
+      flex: 0 1 auto; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis;
+      font-size: 14px; line-height: 20px; font-weight: 700; letter-spacing: -.005em;
+      color: var(--ink);
+    }
+    .sr-t mark { background: var(--accent-soft); color: var(--ink); border-radius: 4px; padding: 0 2px; }
+    .sr-src { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .sr-ph { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 0 2px; }
+    .sr-pos { font-style: italic; font-weight: 700; }
+    .sr-en { font-weight: 800; }
+
+    .sr-sim {
+      justify-self: end;
+      height: 22px; padding: 0 7px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap;
+    }
+    .sr-sim b { font-family: var(--mono); font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+    .sr-act {
+      justify-self: end;
+      height: 26px; padding: 0 7px 0 9px;
+      display: inline-flex; align-items: center; gap: 2px;
+      border-radius: 8px 8px 3px 8px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 12px; line-height: 1; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .sr-act .ico { width: 12px; height: 12px; }
+    .sr-act:hover { background: var(--surface-3); }
+    .sr-act-go { background: var(--accent-strong); color: var(--accent-ink); }
+    .sr-act-go:hover { background: var(--accent-strong-2); }
+    .sr-act-off, .sr-act-off:hover {
+      padding: 0 8px;
+      background: var(--surface-3);
+      border: 2px solid var(--line);
+      box-shadow: none;
+      color: var(--ink-3); font-weight: 600; cursor: default;
+    }
+
+    /* 右栏：最近搜过 + 这次搜到了什么 */
+    .sr-side { height: 616px; display: flex; flex-direction: column; gap: 12px; }
+    .sr-recent { height: 364px; padding: 14px; display: flex; flex-direction: column; }
+    .sr-rh { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sr-rh h2 { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .sr-clear {
+      height: 24px; padding: 0 8px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .sr-clear:hover { background: var(--hover); color: var(--ink); }
+    .sr-rlist { margin-top: 10px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .sr-rc {
+      height: 34px; padding: 0 8px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      border-radius: 9px;
+      font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); white-space: nowrap;
+    }
+    .sr-rc .ico { width: 14px; height: 14px; flex: none; color: var(--ink-3); }
+    .sr-rc > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .sr-rc > b { flex: none; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .sr-rc:hover { background: var(--hover); color: var(--ink); }
+    .sr-rc.on {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      border-radius: 10px 10px 4px 10px;
+      color: var(--c-blue-d); font-weight: 800;
+    }
+    .sr-rc.on:hover { background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2)); color: var(--c-blue-d); }
+    .sr-rc.on .ico, .sr-rc.on > b { color: var(--c-blue-d); }
+
+    /* 统计绿糖果面：这次搜到了什么 */
+    .sr-found {
+      height: 240px; padding: 14px;
+      border-radius: var(--r-candy);
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+      display: flex; flex-direction: column;
+    }
+    .sr-found h2 { height: 24px; flex: none; display: flex; align-items: center; font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-green-d); white-space: nowrap; }
+    .sr-flist { margin-top: 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .sr-frow { flex: none; }
+    .sr-fhead { height: 24px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+    .sr-fhead span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-green-d); }
+    .sr-fhead b { font-family: var(--mono); font-size: 20px; line-height: 24px; font-weight: 800; color: var(--c-green-d); font-variant-numeric: tabular-nums; }
+    .sr-fbar { margin-top: 6px; height: 8px; border-radius: 4px; background: var(--c-line); overflow: hidden; }
+    .sr-fbar i { display: block; height: 100%; border-radius: 4px; background: var(--line-ink); }
+    .sr-fw1 { width: 55%; }
+    .sr-fw2 { width: 27%; }
+    .sr-fw3 { width: 18%; }
+  </style>
+</head>
+<body data-face="" data-crumb="搜索">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+
+      <!-- 顶条：面包屑 + 返回今日 -->
+      <div class="sr-top">
+        <div class="crumb"><a href="today.html">今日</a><i>/</i><b>搜索</b></div>
+        <a class="btn btn-sec" href="today.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>返回今日</span>
+        </a>
+      </div>
+
+      <!-- 居中放大搜索框 -->
+      <div class="sr-searchrow">
+        <div class="sr-search" role="search">
+          <span class="sr-mag" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.2-4.2"/></svg>
+          </span>
+          <span class="sr-q"><span>定积分</span><i class="sr-caret" aria-hidden="true"></i></span>
+          <button class="sr-x" type="button" aria-label="清空搜索词">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+          <button class="sr-submit" type="button">
+            <span>搜索</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 提示词胶囊 -->
+      <nav class="sr-pills" aria-label="提示词">
+        <a class="sr-pill" href="search.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          <span>虚拟语气</span>
+        </a>
+        <a class="sr-pill" href="search.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          <span>绝对引用</span>
+        </a>
+        <a class="sr-pill" href="search.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          <span>矛盾的普遍性</span>
+        </a>
+        <a class="sr-pill" href="search.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+          <span>第一台计算机</span>
+        </a>
+      </nav>
+
+      <!-- 顶句 -->
+      <div class="sr-head">
+        <h1 class="sr-h1">「<em>定积分</em>」共 <b>11</b> 条结果</h1>
+      </div>
+
+      <div class="sr-grid">
+        <!-- 左栏：按类别看 -->
+        <aside class="sr-cats card-cream" aria-label="按类别看">
+          <div class="sr-cats-h">按类别看</div>
+          <nav class="sr-cat-list" aria-label="类别">
+            <button class="sr-cat on" type="button"><i class="sr-cdot" aria-hidden="true"></i><span>全部</span><b>11</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-slate" aria-hidden="true"></i><span>页面</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-violet" aria-hidden="true"></i><span>能力</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-pink" aria-hidden="true"></i><span>单词</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-green" aria-hidden="true"></i><span>考点</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-yellow" aria-hidden="true"></i><span>题目</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-blue" aria-hidden="true"></i><span>讲次</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-halo" aria-hidden="true"></i><span>语义</span><b>1</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-slate" aria-hidden="true"></i><span>文件</span><b>2</b></button>
+            <button class="sr-cat" type="button"><i class="sr-cdot sr-d-green" aria-hidden="true"></i><span>会话</span><b>2</b></button>
+          </nav>
+        </aside>
+
+        <!-- 中栏：五路分组可折叠结果 -->
+        <section class="sr-board" aria-label="搜索结果">
+
+          <details class="sr-grp" open>
+            <summary class="sr-gsum">
+              <span class="sr-chev sr-c-blue" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="sr-gname">去哪儿</span>
+              <span class="sr-gcount">3</span>
+              <span class="sr-gline" aria-hidden="true"></span>
+            </summary>
+            <div class="sr-rows">
+              <div class="sr-row">
+                <span class="sr-badge sr-b-blue">讲次</span>
+                <span class="sr-main"><b class="sr-t">第 4 讲 · <mark>定积分</mark></b><span class="sr-src">高等数学 · 48:20</span></span>
+                <span class="sr-sim">相似度 <b>0.98</b></span>
+                <a class="sr-act" href="classroom.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-yellow">题目</span>
+                <span class="sr-main"><b class="sr-t">∫₀¹ (2x+1)³ dx = ?</b><span class="sr-src">第 3 题 · 单项选择</span></span>
+                <span class="sr-sim">相似度 <b>0.96</b></span>
+                <a class="sr-act" href="explain.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-violet">能力</span>
+                <span class="sr-main"><b class="sr-t">问点墨 · 讲这一帧</b><span class="sr-src">课堂 32:10 · 换元积分法</span></span>
+                <span class="sr-sim">相似度 <b>0.94</b></span>
+                <a class="sr-act" href="askclassroom.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+            </div>
+          </details>
+
+          <details class="sr-grp" open>
+            <summary class="sr-gsum">
+              <span class="sr-chev sr-c-yellow" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="sr-gname">字面命中</span>
+              <span class="sr-gcount">2</span>
+              <span class="sr-gline" aria-hidden="true"></span>
+            </summary>
+            <div class="sr-rows">
+              <div class="sr-row">
+                <span class="sr-badge sr-b-green">考点</span>
+                <span class="sr-main"><b class="sr-t"><mark>定积分</mark>定义</b><span class="sr-src">第 4 讲 · 32:10</span></span>
+                <span class="sr-sim">相似度 <b>0.92</b></span>
+                <a class="sr-act sr-act-go" href="practice.html"><span>去练习</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-slate">页面</span>
+                <span class="sr-main"><b class="sr-t">笔记 · 全部课</b><span class="sr-src">9 条 · 4 门课</span></span>
+                <span class="sr-sim">相似度 <b>0.88</b></span>
+                <a class="sr-act" href="notesall.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+            </div>
+          </details>
+
+          <details class="sr-grp" open>
+            <summary class="sr-gsum">
+              <span class="sr-chev sr-c-violet" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="sr-gname">按意思找到</span>
+              <span class="sr-gcount">2</span>
+              <span class="sr-gline" aria-hidden="true"></span>
+            </summary>
+            <div class="sr-rows">
+              <div class="sr-row">
+                <span class="sr-badge sr-b-halo">语义</span>
+                <span class="sr-main"><b class="sr-t">曲边梯形面积</b><span class="sr-src">第 4 讲 · 21:15</span></span>
+                <span class="sr-sim">相似度 <b>0.87</b></span>
+                <button class="sr-act sr-act-off" type="button" disabled>暂不可点</button>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-pink">单词</span>
+                <span class="sr-main"><b class="sr-t"><span class="sr-en">integral</span><span class="sr-ph">/ˈɪntɪɡrəl/</span><span class="sr-pos">n.</span> 积分；定积分</b><span class="sr-src">今日待复习 24 词</span></span>
+                <span class="sr-sim">相似度 <b>0.85</b></span>
+                <a class="sr-act" href="vocab.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+            </div>
+          </details>
+
+          <details class="sr-grp" open>
+            <summary class="sr-gsum">
+              <span class="sr-chev sr-c-slate" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="sr-gname">文件里出现过</span>
+              <span class="sr-gcount">2</span>
+              <span class="sr-gline" aria-hidden="true"></span>
+            </summary>
+            <div class="sr-rows">
+              <div class="sr-row">
+                <span class="sr-badge sr-b-slate">文件</span>
+                <span class="sr-main"><b class="sr-t">高等数学 · 第 4 讲.md</b><span class="sr-src">笔记目录 · 出现 6 次</span></span>
+                <span class="sr-sim">相似度 <b>0.83</b></span>
+                <button class="sr-act sr-act-off" type="button" disabled>暂不可点</button>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-slate">文件</span>
+                <span class="sr-main"><b class="sr-t">错题整理.md</b><span class="sr-src">练习目录 · 出现 3 次</span></span>
+                <span class="sr-sim">相似度 <b>0.79</b></span>
+                <button class="sr-act sr-act-off" type="button" disabled>暂不可点</button>
+              </div>
+            </div>
+          </details>
+
+          <details class="sr-grp" open>
+            <summary class="sr-gsum">
+              <span class="sr-chev sr-c-green" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="sr-gname">聊过</span>
+              <span class="sr-gcount">2</span>
+              <span class="sr-gline" aria-hidden="true"></span>
+            </summary>
+            <div class="sr-rows">
+              <div class="sr-row">
+                <span class="sr-badge sr-b-green">会话</span>
+                <span class="sr-main"><b class="sr-t">换元积分法 · 错因</b><span class="sr-src">今天 14:35 · 3 轮</span></span>
+                <span class="sr-sim">相似度 <b>0.78</b></span>
+                <a class="sr-act" href="today.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+              <div class="sr-row">
+                <span class="sr-badge sr-b-green">会话</span>
+                <span class="sr-main"><b class="sr-t"><mark>定积分</mark>的几何意义</b><span class="sr-src">12-16 20:10 · 2 轮</span></span>
+                <span class="sr-sim">相似度 <b>0.75</b></span>
+                <a class="sr-act" href="today.html"><span>前往</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              </div>
+            </div>
+          </details>
+
+        </section>
+
+        <!-- 右栏：最近搜过 + 这次搜到了什么 -->
+        <aside class="sr-side">
+          <section class="sr-recent card" aria-label="最近搜过">
+            <div class="sr-rh">
+              <h2>最近搜过</h2>
+              <button class="sr-clear" type="button">清空记录</button>
+            </div>
+            <nav class="sr-rlist" aria-label="最近搜过">
+              <a class="sr-rc on" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>定积分</span><b>11</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>换元积分法</span><b>4</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>分部积分法</span><b>3</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>微分中值定理</span><b>2</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>导数定义</span><b>5</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>曲边梯形</span><b>2</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>acquire</span><b>6</b>
+              </a>
+              <a class="sr-rc" href="search.html">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                <span>数制转换</span><b>3</b>
+              </a>
+            </nav>
+          </section>
+
+          <section class="sr-found" aria-label="这次搜到了什么">
+            <h2>这次搜到了什么</h2>
+            <div class="sr-flist">
+              <div class="sr-frow">
+                <div class="sr-fhead"><span>学习内容</span><b>6</b></div>
+                <div class="sr-fbar"><i class="sr-fw1"></i></div>
+              </div>
+              <div class="sr-frow">
+                <div class="sr-fhead"><span>资料文件</span><b>3</b></div>
+                <div class="sr-fbar"><i class="sr-fw2"></i></div>
+              </div>
+              <div class="sr-frow">
+                <div class="sr-fhead"><span>问答会话</span><b>2</b></div>
+                <div class="sr-fbar"><i class="sr-fw3"></i></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+    </main>
+  </div>
+  <script src="common.js"></script>
+  <script src="proto.js"></script>
+</body>
+</html>

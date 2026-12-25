@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单链表反转：prev / cur / next 一步步怎么改</title>
+<style>
+  :root {
+    --bg: #f2efe8;
+    --card: #ffffff;
+    --ink: #17202e;
+    --ink2: #3f4b5c;
+    --muted: #7a8699;
+    --line: #e6e1d6;
+    --line2: #eeeae2;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --green: #059669;
+    --violet: #7c3aed;
+    --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, "Liberation Mono", monospace;
+    --sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(23, 32, 46, .04), 0 14px 34px -16px rgba(23, 32, 46, .18);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(120, 108, 90, .16) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: var(--sans); }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  #app {
+    height: 100vh;
+    padding: 14px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  .top {
+    height: 54px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { flex: none; display: inline-flex; }
+  .logo svg { display: block; border-radius: 12px; box-shadow: 0 8px 16px -8px rgba(23, 32, 46, .55); }
+  .brand h1 { margin: 0; font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: .01em; }
+  .brand .sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.2; }
+  .mantra {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px 7px 8px;
+    background: rgba(255, 255, 255, .78);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--ink2);
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(23, 32, 46, .03);
+  }
+  .mantra-tag {
+    background: var(--ink); color: #fff;
+    font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .mantra b { color: var(--ink); font-weight: 700; }
+  .mantra i { font-style: normal; color: #b9b2a4; margin: 0 2px; }
+
+  /* ---------- 主布局 ---------- */
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 404px;
+    gap: 14px;
+  }
+  .left { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+  .right { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- 舞台卡片 ---------- */
+  .stage-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .stage-head {
+    flex: 0 0 auto;
+    height: 50px;
+    padding: 12px 18px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stage-status { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .phase-pill {
+    display: inline-flex; align-items: center;
+    height: 28px; padding: 0 13px;
+    border-radius: 999px;
+    font-size: 12.5px; font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #f1f5f9; color: #475569;
+    white-space: nowrap;
+    transition: background .18s, color .18s, border-color .18s;
+  }
+  .phase-expr {
+    font-family: var(--mono);
+    font-size: 12.5px; font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .legend {
+    display: flex; align-items: center; gap: 13px;
+    font-size: 11.5px; color: var(--ink2);
+    white-space: nowrap;
+  }
+  .legend .lg { display: inline-flex; align-items: center; gap: 5px; }
+  .legend svg { display: block; }
+  .lg-chip {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 10.5px; font-weight: 700;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: 5px;
+    border: 1px solid;
+  }
+  .lg-chip.prev { color: #d97706; background: #fffbeb; border-color: #fcd34d; }
+  .lg-chip.cur { color: #2563eb; background: #eff6ff; border-color: #93c5fd; }
+  .lg-chip.next { color: #059669; background: #ecfdf5; border-color: #6ee7b7; }
+
+  .stage-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    padding: 0 6px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage-body.dragging { cursor: grabbing; }
+  #stage { width: 100%; height: 100%; display: block; }
+  #stage text { font-family: var(--sans); user-select: none; }
+  #stage text.mono { font-family: var(--mono); }
+
+  .arc-flash {
+    stroke-dasharray: 480;
+    stroke-dashoffset: 480;
+    animation: drawArc .5s ease-out forwards;
+  }
+  @keyframes drawArc { to { stroke-dashoffset: 0; } }
+  .null-pop { animation: fadePop .4s ease-out; }
+  @keyframes fadePop { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .arc-flash { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+    .null-pop { animation: none; }
+  }
+
+  .caption {
+    flex: 0 0 auto;
+    min-height: 96px;
+    padding: 12px 20px 14px;
+    border-top: 1px dashed var(--line);
+    background: linear-gradient(180deg, #fdfcf9, #ffffff);
+  }
+  .caption-head {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13.5px; font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--ink);
+  }
+  .caption-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: none; }
+  #capDesc { margin: 0; font-size: 13px; line-height: 1.65; color: var(--ink2); }
+
+  /* ---------- 控制卡片 ---------- */
+  .control-card {
+    flex: 0 0 auto;
+    padding: 13px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ctl-top {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .step-label { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .step-label em { font-style: normal; font-weight: 500; color: var(--muted); margin-left: 8px; font-size: 11.5px; }
+  .steps-count {
+    font-size: 12.5px; font-weight: 700; color: var(--ink2);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .ticks { display: flex; gap: 3px; height: 12px; align-items: center; }
+  .tick {
+    flex: 1 1 0;
+    height: 8px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    opacity: .26;
+    cursor: pointer;
+    transition: opacity .14s, transform .14s;
+  }
+  .tick:hover { opacity: .62; }
+  .tick.on { opacity: 1; transform: scaleY(1.5); }
+
+  #scrub {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    --fill: 0%;
+  }
+  #scrub::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2563eb 0%, #2563eb var(--fill), #e7e3da var(--fill), #e7e3da 100%);
+  }
+  #scrub::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #2563eb;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, .35);
+    cursor: grab;
+  }
+  #scrub:active::-webkit-slider-thumb { cursor: grabbing; }
+  #scrub::-moz-range-track { height: 6px; border-radius: 999px; background: #e7e3da; }
+  #scrub::-moz-range-progress { height: 6px; border-radius: 999px; background: #2563eb; }
+  #scrub::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: #fff; border: 3px solid #2563eb;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, .35);
+  }
+  #scrub:focus-visible { outline: none; }
+  #scrub:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, .18), 0 2px 6px rgba(37, 99, 235, .35);
+  }
+
+  .btn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .btns { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    height: 34px; padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid #dcd7cc;
+    background: #fff;
+    color: var(--ink);
+    font-size: 12.5px; font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .12s, border-color .12s, transform .06s;
+  }
+  .btn:hover { background: #faf8f3; border-color: #c9c3b6; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .38; cursor: not-allowed; }
+  .btn.primary {
+    background: #2563eb; border-color: #2563eb; color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .6);
+  }
+  .btn.primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--ink2); }
+  .btn.ghost:hover { background: #f4f1ea; }
+  .btn svg { width: 14px; height: 14px; display: block; flex: none; }
+
+  .node-ctl {
+    display: flex; align-items: center; gap: 6px;
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+  .node-label { font-size: 12px; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+  .icon-btn {
+    width: 28px; height: 28px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    border: 1px solid #dcd7cc;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .icon-btn:hover { background: #faf8f3; border-color: #c9c3b6; }
+  .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .icon-btn svg { width: 13px; height: 13px; display: block; }
+  .node-num { min-width: 22px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 14px; }
+
+  /* ---------- 右侧卡片 ---------- */
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 13px 16px 9px;
+  }
+  .card-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+  .card-head .hint { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .code-card { flex: 0 0 auto; overflow: hidden; }
+  .code {
+    padding: 2px 8px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 21px;
+    overflow: hidden;
+  }
+  .cl {
+    display: flex; align-items: center;
+    height: 21px;
+    padding: 0 8px 0 6px;
+    border-radius: 6px;
+    border-left: 2px solid transparent;
+    white-space: nowrap;
+    transition: background .12s;
+  }
+  .cl .no { width: 19px; flex: none; text-align: right; margin-right: 10px; color: #b3ac9e; font-size: 10.5px; user-select: none; }
+  .cl .tx { color: #334155; flex: none; }
+  .cl .note {
+    margin-left: auto; padding-left: 10px;
+    font-family: var(--sans); font-size: 10.5px; color: #a3aab8;
+    flex: none;
+  }
+  .cl.active { background: var(--active-bg, #eff6ff); border-left-color: var(--active-main, #2563eb); }
+  .cl.active .no { color: var(--active-main, #2563eb); font-weight: 700; }
+  .cl.active .tx { color: #0f172a; font-weight: 700; }
+  .cl.active .note { color: var(--active-main, #2563eb); font-weight: 700; }
+
+  .vars-card { flex: 0 0 auto; padding-bottom: 12px; }
+  .ptr-rows { padding: 0 14px; display: flex; flex-direction: column; gap: 5px; }
+  .ptr-row {
+    display: flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 8px;
+    border-radius: 9px;
+    background: #faf9f6;
+  }
+  .ptr-chip {
+    min-width: 46px; text-align: center;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px; border: 1px solid;
+    line-height: 1.25;
+  }
+  .ptr-arrow { color: #b9b2a4; font-size: 12px; flex: none; }
+  .ptr-val { font-family: var(--mono); font-size: 14px; font-weight: 700; min-width: 42px; color: var(--ink); }
+  .ptr-val.is-null { color: #9aa3b2; font-size: 12.5px; }
+  .ptr-role { margin-left: auto; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+  .chain-sep { height: 1px; background: var(--line2); margin: 9px 16px 8px; }
+  .chain-rows { padding: 0 16px; display: flex; flex-direction: column; gap: 5px; }
+  .chain-row { display: flex; align-items: center; gap: 8px; height: 19px; }
+  .chain-tag { flex: none; width: 54px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .chain-val {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .insight-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 12px;
+    overflow: hidden;
+  }
+  .insight-text {
+    margin: 0 16px;
+    font-size: 12.5px;
+    line-height: 1.72;
+    color: var(--ink2);
+  }
+  .invariant {
+    margin: auto 16px 0;
+    padding: 8px 10px 9px 12px;
+    border-left: 3px solid #d9d2c3;
+    background: #faf8f3;
+    border-radius: 0 9px 9px 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--ink2);
+  }
+  .inv-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+    color: var(--muted); margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="40" height="40">
+          <rect x="1" y="1" width="38" height="38" rx="12" fill="#17202e"/>
+          <rect x="7" y="9.5" width="8" height="8" rx="2.4" fill="#f8fafc"/>
+          <rect x="17.5" y="9.5" width="8" height="8" rx="2.4" fill="#f8fafc"/>
+          <rect x="28" y="9.5" width="8" height="8" rx="2.4" fill="#f8fafc"/>
+          <path d="M15.2 13.5 H17.2" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M25.7 13.5 H27.7" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M31 20.5 C31 29.5 13 29.5 13 20.5" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M13 18 L9.6 23.4 L16.4 23.4 Z" fill="#fbbf24"/>
+        </svg>
+      </span>
+      <div>
+        <h1>单链表反转</h1>
+        <p class="sub">prev / cur / next 三个指针，一步一步把箭头掉头</p>
+      </div>
+    </div>
+    <div class="mantra" aria-label="口诀">
+      <span class="mantra-tag">口诀</span>
+      <span>先存 <b>next</b><i>→</i>再掉头<i>→</i><b>prev</b> 跟上<i>→</i><b>cur</b> 走</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="card stage-card">
+        <div class="stage-head">
+          <div class="stage-status">
+            <span id="phasePill" class="phase-pill">准备</span>
+            <span id="phaseExpr" class="phase-expr">prev = NULL · cur = head</span>
+          </div>
+          <div class="legend" aria-label="图例">
+            <span class="lg">
+              <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><path d="M1 5 H12" stroke="#64748b" stroke-width="2.2" fill="none"/><path d="M11.5 1 L19 5 L11.5 9 Z" fill="#64748b"/></svg>未反转 next
+            </span>
+            <span class="lg">
+              <svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><path d="M4 2 C4 9 16 9 16 2" stroke="#7c3aed" stroke-width="2.2" fill="none"/><path d="M16 0.2 L13.2 4.6 L18.8 4.6 Z" fill="#7c3aed"/></svg>已掉头 next
+            </span>
+            <span class="lg"><i class="lg-chip prev">prev</i></span>
+            <span class="lg"><i class="lg-chip cur">cur</i></span>
+            <span class="lg"><i class="lg-chip next">next</i></span>
+          </div>
+        </div>
+        <div class="stage-body" id="stageBody" title="在画面上按住左右拖动，也可以切换步骤">
+          <svg id="stage" viewBox="0 0 940 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="单链表反转三指针示意图"></svg>
+        </div>
+        <div class="caption">
+          <div class="caption-head">
+            <span class="caption-dot" id="capDot"></span>
+            <span id="capTitle">准备：三个指针就位</span>
+          </div>
+          <p id="capDesc"></p>
+        </div>
+      </div>
+
+      <div class="card control-card">
+        <div class="ctl-top">
+          <span class="step-label">执行进度<em>拖动滑块、点击色块，或直接在画面上左右拖动</em></span>
+          <span class="steps-count" id="stepsCount">第 1 / 22 步</span>
+        </div>
+        <div class="ticks" id="ticks" aria-label="步骤色条"></div>
+        <input type="range" id="scrub" min="0" max="21" step="1" value="0" aria-label="步骤时间轴">
+        <div class="btn-row">
+          <div class="btns">
+            <button type="button" class="btn" id="btnPrev" title="上一步（左方向键）">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 L5 8 L10 13"/></svg>
+              <span>上一步</span>
+            </button>
+            <button type="button" class="btn primary" id="btnNext" title="下一步（右方向键）">
+              <span>下一步</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 L11 8 L6 13"/></svg>
+            </button>
+            <button type="button" class="btn" id="btnPlay" title="自动播放 / 暂停（空格键）" aria-label="自动播放">
+              <svg id="iconPlay" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.6 2.6 L13 8 L4.6 13.4 Z"/></svg>
+              <svg id="iconPause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="display:none"><rect x="3.4" y="2.6" width="3.2" height="10.8" rx="1"/><rect x="9.4" y="2.6" width="3.2" height="10.8" rx="1"/></svg>
+              <span id="btnPlayLabel">自动播放</span>
+            </button>
+            <button type="button" class="btn ghost" id="btnReset" title="回到第 1 步">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 8 A5.4 5.4 0 1 1 11.7 4"/><path d="M12.2 1.4 L12 4.5 L8.9 4.3"/></svg>
+              <span>重置</span>
+            </button>
+          </div>
+          <div class="node-ctl">
+            <span class="node-label">节点数</span>
+            <button type="button" class="icon-btn" id="btnMinus" aria-label="减少一个节点" title="减少一个节点">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8 H12.5"/></svg>
+            </button>
+            <span class="node-num" id="nodeCount">5</span>
+            <button type="button" class="icon-btn" id="btnPlus" aria-label="增加一个节点" title="增加一个节点">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5 V12.5 M3.5 8 H12.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="card code-card">
+        <div class="card-head">
+          <h2>核心代码</h2>
+          <span class="hint">高亮行 = 当前执行的动作</span>
+        </div>
+        <div id="code" class="code"></div>
+      </div>
+
+      <div class="card vars-card">
+        <div class="card-head">
+          <h2>指针快照</h2>
+          <span class="hint" id="rewiredText">已掉头 0 / 5 根指针</span>
+        </div>
+        <div id="ptrRows" class="ptr-rows"></div>
+        <div class="chain-sep"></div>
+        <div id="chainRows" class="chain-rows"></div>
+      </div>
+
+      <div class="card insight-card">
+        <div class="card-head">
+          <h2>为什么这样做</h2>
+          <span class="hint" id="insightPhase">当前阶段：准备</span>
+        </div>
+        <p id="insightText" class="insight-text"></p>
+        <div class="invariant">
+          <div class="inv-title">循环不变量</div>
+          <div>prev 领着的链已经倒好；cur 领着的链还没动；next 替 cur 看住后半段。</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 一、常量与配置
+   * ============================================================ */
+  const BASE_VALUES = [12, 5, 28, 7, 19, 3, 24];
+  const MIN_N = 3;
+  const MAX_N = 7;
+  const DEFAULT_N = 5;
+  const PLAY_MS = 850;
+
+  // 六种微步骤的展示元数据
+  const KIND_META = {
+    init:        { short: '准备',      expr: 'prev = NULL · cur = head', title: '准备：三个指针就位',                   color: '#475569', bg: '#f1f5f9', border: '#cbd5e1' },
+    save:        { short: '保存后继',  expr: 'next = cur.next',         title: '第 1 件事：保存后继 next = cur.next',    color: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },
+    reverse:     { short: '指针掉头',  expr: 'cur.next = prev',         title: '第 2 件事：指针掉头 cur.next = prev',    color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe' },
+    advancePrev: { short: 'prev 跟上', expr: 'prev = cur',              title: '第 3 件事：prev 跟上 prev = cur',        color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
+    advanceCur:  { short: 'cur 前进',  expr: 'cur = next',              title: '第 4 件事：cur 前进 cur = next',         color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
+    done:        { short: '完成',      expr: 'return prev',             title: '完成：prev 就是反转后的新头指针',         color: '#0f172a', bg: '#e2e8f0', border: '#cbd5e1' }
+  };
+
+  // “为什么这样做”卡片文案（与步骤说明条互补）
+  const INSIGHT = {
+    init: '先用两个哨兵把边界定好：prev 指向已反转部分的头（开始为空），cur 指向待处理部分的头。循环里只碰常数个指针，不改节点里的数据。',
+    save: '这一步只是暂存，不动链表。因为下一步要改 cur.next，一改，cur 后面的节点就没有入口了；next 就是记住后半段在哪的那根绳子。',
+    reverse: '唯一的写操作：cur.next 从指向后继改成指向 prev，cur 就接进了已反转链并成为它的新头。此刻链表分成两截，靠 next 记着后半截。',
+    advancePrev: 'prev 移到 cur，等于宣布这个节点已经处理完。从 prev 顺着 next 走，读出来的正好是原链表已处理部分的倒序。',
+    advanceCur: 'cur 走到 next 记住的位置。一轮四步恰好处理一个节点，共 n 轮：时间 O(n)，只用了三个指针变量，额外空间 O(1)。',
+    done: '为什么返回 prev 而不是 head？原来的 head 现在已经是尾节点，它的 next 是 NULL；prev 才停在反转后链表的第一个节点上。'
+  };
+
+  // 右侧展示的 C 代码（12 行，行号从 1 开始）
+  const CODE_LINES = [
+    { n: 1,  text: 'ListNode* reverseList(ListNode* head) {' },
+    { n: 2,  text: '    ListNode* prev = NULL;',          note: '前驱',       kind: 'init' },
+    { n: 3,  text: '    ListNode* cur  = head;',          note: '从头出发',   kind: 'init' },
+    { n: 4,  text: '    ListNode* next = NULL;',          note: '待命',       kind: 'init' },
+    { n: 5,  text: '    while (cur != NULL) {' },
+    { n: 6,  text: '        next = cur->next;',           note: '先存后继',   kind: 'save' },
+    { n: 7,  text: '        cur->next = prev;',           note: '掉头',       kind: 'reverse' },
+    { n: 8,  text: '        prev = cur;',                 note: 'prev 跟上',  kind: 'advancePrev' },
+    { n: 9,  text: '        cur = next;',                 note: 'cur 前进',   kind: 'advanceCur' },
+    { n: 10, text: '    }' },
+    { n: 11, text: '    return prev;',                    note: '新头指针',   kind: 'done' },
+    { n: 12, text: '}' }
+  ];
+
+  // 每个阶段高亮哪些代码行
+  const KIND_LINES = {
+    init: [2, 3, 4],
+    save: [6],
+    reverse: [7],
+    advancePrev: [8],
+    advanceCur: [9],
+    done: [5, 11]
+  };
+
+  // 三根指针的统一配色（画布徽章 / 右侧快照共用）
+  const PTR_VARS = {
+    prev: { main: '#d97706', bg: '#fffbeb', border: '#fcd34d', marker: 'ah-prev' },
+    cur:  { main: '#2563eb', bg: '#eff6ff', border: '#93c5fd', marker: 'ah-cur' },
+    next: { main: '#059669', bg: '#ecfdf5', border: '#6ee7b7', marker: 'ah-next' }
+  };
+
+  /* ============================================================
+   * 二、链表工具与时间线生成
+   * ============================================================ */
+
+  // 原链表的初始 next 数组：0->1->...->n-1->-1（-1 表示 NULL）
+  function makeOrigNext(n) {
+    const a = [];
+    for (let i = 0; i < n; i++) a.push(i < n - 1 ? i + 1 : -1);
+    return a;
+  }
+
+  // 从 start 出发顺 next 走；返回链上的节点下标、是否正常到达 NULL、是否成环
+  function walkChain(start, nextArr, n) {
+    const chain = [];
+    const seen = new Set();
+    let cur = start;
+    let guard = 0;
+    while (cur !== -1) {
+      if (!Number.isInteger(cur) || cur < 0 || cur >= n || seen.has(cur) || guard++ > n + 1) {
+        return { chain: chain, terminated: false, cycle: true };
+      }
+      seen.add(cur);
+      chain.push(cur);
+      const nx = nextArr[cur];
+      if (nx === undefined) return { chain: chain, terminated: false, cycle: true };
+      cur = nx;
+    }
+    return { chain: chain, terminated: true, cycle: false };
+  }
+
+  // 按三指针算法真实推演，生成每一步的快照
+  // 总步数 = 1（初始化） + 4n（每轮四步） + 1（结束） = 4n + 2
+  function buildTimeline(values) {
+    const n = values.length;
+    const origNext = makeOrigNext(n);
+    const steps = [];
+    const nextArr = origNext.slice();
+    let prev = -1;
+    let cur = 0;
+    let nxt = -1;
+
+    const push = function (kind, extra) {
+      const snap = { kind: kind, prev: prev, cur: cur, nxt: nxt, nextArr: nextArr.slice() };
+      if (extra) {
+        for (const k in extra) snap[k] = extra[k];
+      }
+      steps.push(snap);
+    };
+
+    push('init');
+    let guard = 0;
+    while (cur !== -1 && guard++ < n + 2) {
+      // 第 1 步：next = cur.next（暂存后继）
+      nxt = nextArr[cur];
+      push('save');
+      // 第 2 步：cur.next = prev（掉头）
+      const oldNext = nextArr[cur];
+      nextArr[cur] = prev;
+      push('reverse', { from: oldNext });
+      // 第 3 步：prev = cur
+      prev = cur;
+      push('advancePrev');
+      // 第 4 步：cur = next
+      cur = nxt;
+      push('advanceCur');
+    }
+    push('done');
+    return steps;
+  }
+
+  /* ============================================================
+   * 三、自检约束（每条都做真实计算，不返回常量）
+   * ============================================================ */
+  window.__CONSTRAINTS__ = [
+    {
+      name: '初始三指针就位',
+      detail: '按代码初始化：prev = NULL，cur 指向头节点，next = NULL；原链表从头顺 next 恰好读完 n 个节点且无环。',
+      check: function (state) {
+        const n = state.values.length;
+        const orig = state.origNext;
+        if (!Array.isArray(orig) || orig.length !== n) return false;
+        for (let i = 0; i < n; i++) {
+          if (orig[i] !== (i < n - 1 ? i + 1 : -1)) return false;
+        }
+        const r = walkChain(0, orig, n);
+        if (!r.terminated || r.cycle || r.chain.length !== n) return false;
+        for (let k = 0; k < n; k++) if (r.chain[k] !== k) return false;
+        const tl = buildTimeline(state.values);
+        const first = tl[0];
+        if (!first || first.kind !== 'init') return false;
+        if (first.prev !== -1 || first.cur !== 0 || first.nxt !== -1) return false;
+        for (let i = 0; i < n; i++) if (first.nextArr[i] !== orig[i]) return false;
+        return true;
+      }
+    },
+    {
+      name: '当前状态与逐步模拟一致',
+      detail: '按三指针算法重新模拟一遍，比对当前 prev、cur、next 三个指针与每条 next 指向都一致，总步数为 4n+2。',
+      check: function (state) {
+        const tl = buildTimeline(state.values);
+        if (tl.length !== 4 * state.values.length + 2) return false;
+        if (!Number.isInteger(state.step) || state.step < 0 || state.step >= tl.length) return false;
+        const s = tl[state.step];
+        if (!s) return false;
+        if (s.kind !== state.phase) return false;
+        if (s.prev !== state.prev || s.cur !== state.cur || s.nxt !== state.next) return false;
+        if (!Array.isArray(state.nextArr) || state.nextArr.length !== s.nextArr.length) return false;
+        for (let i = 0; i < s.nextArr.length; i++) {
+          if (s.nextArr[i] !== state.nextArr[i]) return false;
+        }
+        return true;
+      }
+    },
+    {
+      name: '三指针覆盖全部节点且无环',
+      detail: '从 prev、cur、next 所在节点分别顺 next 走，经过的节点去重后恰好覆盖全部 n 个节点，任何一条链都不成环。',
+      check: function (state) {
+        const n = state.values.length;
+        const nextArr = state.nextArr;
+        if (!Array.isArray(nextArr) || nextArr.length !== n) return false;
+        const covered = new Set();
+        const starts = [state.prev, state.cur, state.next];
+        for (let k = 0; k < starts.length; k++) {
+          const start = starts[k];
+          if (start === -1) continue;
+          if (!Number.isInteger(start) || start < 0 || start >= n) return false;
+          const r = walkChain(start, nextArr, n);
+          if (!r.terminated || r.cycle) return false;
+          for (let j = 0; j < r.chain.length; j++) covered.add(r.chain[j]);
+        }
+        return covered.size === n;
+      }
+    },
+    {
+      name: 'prev 链严格倒序、next 链严格正序',
+      detail: 'prev 链按原下标逐个递减并以 NULL 收尾；next 暂存链按原下标逐个递增并以 NULL 收尾。',
+      check: function (state) {
+        const n = state.values.length;
+        const nextArr = state.nextArr;
+        if (!Array.isArray(nextArr) || nextArr.length !== n) return false;
+        if (state.prev !== -1) {
+          if (!Number.isInteger(state.prev) || state.prev < 0 || state.prev >= n) return false;
+          const r = walkChain(state.prev, nextArr, n);
+          if (!r.terminated || r.cycle || r.chain.length !== state.prev + 1) return false;
+          for (let k = 0; k < r.chain.length; k++) {
+            if (r.chain[k] !== state.prev - k) return false;
+          }
+        }
+        if (state.next !== -1) {
+          if (!Number.isInteger(state.next) || state.next < 0 || state.next >= n) return false;
+          const r = walkChain(state.next, nextArr, n);
+          if (!r.terminated || r.cycle || r.chain.length !== n - state.next) return false;
+          for (let k = 0; k < r.chain.length; k++) {
+            if (r.chain[k] !== state.next + k) return false;
+          }
+        }
+        return true;
+      }
+    },
+    {
+      name: '完整反转结果等于原序列倒序',
+      detail: '在原始链表副本上用经典三指针循环完整跑一遍，再从头读出；输出长度等于 n 且每一项都等于原序列倒序对应项。',
+      check: function (state) {
+        const vals = state.values;
+        if (!Array.isArray(vals)) return false;
+        const n = vals.length;
+        if (n < 2) return false;
+        // 独立模拟：不改时间线，直接在副本上做三指针反转
+        const link = makeOrigNext(n);
+        let prev = -1;
+        let cur = 0;
+        let next = -1;
+        let guard = 0;
+        while (cur !== -1 && guard++ <= n + 2) {
+          next = link[cur];
+          link[cur] = prev;
+          prev = cur;
+          cur = next;
+        }
+        if (cur !== -1) return false;
+        const out = [];
+        const seen = new Set();
+        let p = prev;
+        while (p !== -1) {
+          if (seen.has(p) || p < 0 || p >= n) return false;
+          seen.add(p);
+          out.push(vals[p]);
+          p = link[p];
+        }
+        const expected = vals.slice().reverse();
+        if (out.length !== n) return false;
+        for (let i = 0; i < n; i++) if (out[i] !== expected[i]) return false;
+        // 时间线最后一步从 prev 读出的序列也必须是倒序
+        const tl = buildTimeline(vals);
+        const last = tl[tl.length - 1];
+        if (!last || last.kind !== 'done') return false;
+        const w = walkChain(last.prev, last.nextArr, n);
+        if (!w.terminated || w.cycle || w.chain.length !== n) return false;
+        for (let i = 0; i < n; i++) if (vals[w.chain[i]] !== expected[i]) return false;
+        return true;
+      }
+    },
+    {
+      name: '每一步的赋值动作符合阶段定义',
+      detail: '检查时间线每一步：保存后继时 next 等于 cur 的后继；掉头后 cur.next 等于 prev；prev 跟随后与 cur 重合；cur 前进后等于 next。',
+      check: function (state) {
+        const vals = state.values;
+        if (!Array.isArray(vals)) return false;
+        const n = vals.length;
+        if (n < 2) return false;
+        const tl = buildTimeline(vals);
+        if (tl.length !== 4 * n + 2) return false;
+        for (let i = 0; i < tl.length; i++) {
+          const s = tl[i];
+          if (s.kind === 'init') {
+            if (!(s.prev === -1 && s.cur === 0 && s.nxt === -1)) return false;
+            for (let j = 0; j < n; j++) {
+              if (s.nextArr[j] !== (j < n - 1 ? j + 1 : -1)) return false;
+            }
+            continue;
+          }
+          if (s.kind === 'done') {
+            if (!(s.cur === -1 && s.nxt === -1 && s.prev === n - 1)) return false;
+            continue;
+          }
+          if (s.kind === 'save' || s.kind === 'reverse' || s.kind === 'advancePrev') {
+            if (!Number.isInteger(s.cur) || s.cur < 0 || s.cur >= n) return false;
+          }
+          const hasNext = s.cur < n - 1;
+          if (s.kind === 'save') {
+            if (s.prev !== s.cur - 1) return false;
+            if (hasNext ? s.nxt !== s.cur + 1 : s.nxt !== -1) return false;
+            if (s.nextArr[s.cur] !== s.nxt) return false;
+          } else if (s.kind === 'reverse') {
+            if (s.nextArr[s.cur] !== s.prev) return false;
+            if (hasNext ? s.nxt !== s.cur + 1 : s.nxt !== -1) return false;
+          } else if (s.kind === 'advancePrev') {
+            if (s.prev !== s.cur) return false;
+            if (s.nextArr[s.prev] !== s.prev - 1) return false;
+          } else if (s.kind === 'advanceCur') {
+            if (s.cur !== s.nxt) return false;
+            const expectPrev = s.cur === -1 ? n - 1 : s.cur - 1;
+            if (s.prev !== expectPrev) return false;
+          } else {
+            return false;
+          }
+        }
+        return true;
+      }
+    }
+  ];
+
+  /* ============================================================
+   * 四、DOM 引用与运行时状态
+   * ============================================================ */
+  function $(id) { return document.getElementById(id); }
+
+  const els = {
+    stage: $('stage'),
+    stageBody: $('stageBody'),
+    phasePill: $('phasePill'),
+    phaseExpr: $('phaseExpr'),
+    capDot: $('capDot'),
+    capTitle: $('capTitle'),
+    capDesc: $('capDesc'),
+    stepsCount: $('stepsCount'),
+    ticks: $('ticks'),
+    scrub: $('scrub'),
+    btnPrev: $('btnPrev'),
+    btnNext: $('btnNext'),
+    btnPlay: $('btnPlay'),
+    btnPlayLabel: $('btnPlayLabel'),
+    iconPlay: $('iconPlay'),
+    iconPause: $('iconPause'),
+    btnReset: $('btnReset'),
+    btnMinus: $('btnMinus'),
+    btnPlus: $('btnPlus'),
+    nodeCount: $('nodeCount'),
+    code: $('code'),
+    ptrRows: $('ptrRows'),
+    chainRows: $('chainRows'),
+    rewiredText: $('rewiredText'),
+    insightText: $('insightText'),
+    insightPhase: $('insightPhase')
+  };
+
+  const app = {
+    values: BASE_VALUES.slice(0, DEFAULT_N),
+    steps: [],
+    step: 0,
+    playing: false,
+    timer: null
+  };
+  app.steps = buildTimeline(app.values);
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ============================================================
+   * 五、对外状态与自检执行
+   * ============================================================ */
+  function getPublicState() {
+    const snap = app.steps[app.step];
+    const n = app.values.length;
+    const origNext = makeOrigNext(n);
+    const prevW = walkChain(snap.prev, snap.nextArr, n);
+    const curW = walkChain(snap.cur, snap.nextArr, n);
+    const nextW = walkChain(snap.nxt, snap.nextArr, n);
+    let rewired = 0;
+    for (let i = 0; i < n; i++) {
+      if (snap.nextArr[i] !== origNext[i]) rewired++;
+    }
+    return {
+      id: 'list',
+      n: n,
+      values: app.values.slice(),
+      origNext: origNext,
+      step: app.step,
+      totalSteps: app.steps.length,
+      phase: snap.kind,
+      nextArr: snap.nextArr.slice(),
+      prev: snap.prev,
+      cur: snap.cur,
+      next: snap.nxt,
+      prevChain: prevW.chain.map(function (i) { return app.values[i]; }),
+      curChain: curW.chain.map(function (i) { return app.values[i]; }),
+      nextChain: nextW.chain.map(function (i) { return app.values[i]; }),
+      rewired: rewired
+    };
+  }
+
+  function runVerify() {
+    const state = getPublicState();
+    const checks = window.__CONSTRAINTS__.map(function (c) {
+      let pass = false;
+      try {
+        pass = !!c.check(state);
+      } catch (err) {
+        pass = false;
+      }
+      return { name: c.name, pass: pass, detail: c.detail };
+    });
+    const payload = {
+      id: 'list',
+      ok: checks.every(function (c) { return c.pass; }),
+      checks: checks,
+      state: state
+    };
+    document.body.dataset.verify = encodeURIComponent(JSON.stringify(payload));
+    return payload;
+  }
+
+  /* ============================================================
+   * 六、渲染
+   * ============================================================ */
+
+  // 把下标链（-1 为空）读成 “12 → 5 → NULL” 形式
+  function chainText(start, nextArr, values, n) {
+    if (start === -1) return 'NULL';
+    const r = walkChain(start, nextArr, n);
+    if (!r.terminated) return '(断裂)';
+    return r.chain.map(function (i) { return values[i]; }).join(' → ') + ' → NULL';
+  }
+
+  // 画布：940 × 392 坐标系统
+  function renderStage() {
+    const snap = app.steps[app.step];
+    const values = app.values;
+    const n = values.length;
+    const W = 940;
+    const gap = n <= 4 ? 58 : n === 5 ? 46 : n === 6 ? 36 : 28;
+    const nodeW = Math.min(136, (W - 68 - gap * (n - 1)) / n);
+    const nodeH = 68;
+    const nodeTop = 220;
+    const nodeBot = nodeTop + nodeH;
+    const cy = nodeTop + nodeH / 2;
+    const totalW = nodeW * n + gap * (n - 1);
+    const startX = (W - totalW) / 2;
+    const xs = [];
+    for (let i = 0; i < n; i++) xs.push(startX + i * (nodeW + gap));
+    const valW = nodeW * 0.5;
+    const dotRel = nodeW * 0.75;
+    // 三根指针的徽章全部排在节点上方（自上而下：prev / next / cur），
+    // 引线互不交叉，节点下方的回弧区域完全留给已掉头的指针
+    const lanePrev = 56;
+    const laneNext = 112;
+    const laneCur = 168;
+    const nullX = Math.max(58, startX - 56);
+    const BADGE_W = 88;
+    const BADGE_H = 30;
+    const f = function (x) { return Math.round(x * 100) / 100; };
+
+    function anchorL(i) { return xs[i] + nodeW * 0.25; }
+    function anchorR(i) { return xs[i] + nodeW * 0.75; }
+
+    let out = '';
+    out += '<defs>';
+    out += '<marker id="ah-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 Z" fill="#64748b"/></marker>';
+    out += '<marker id="ah-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 Z" fill="#7c3aed"/></marker>';
+    out += '<marker id="ah-prev" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 Z" fill="#d97706"/></marker>';
+    out += '<marker id="ah-cur" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 Z" fill="#2563eb"/></marker>';
+    out += '<marker id="ah-next" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0.8 L10,5 L0,9.2 Z" fill="#059669"/></marker>';
+    out += '</defs>';
+
+    // ---- 节点框 ----
+    for (let i = 0; i < n; i++) {
+      const x = xs[i];
+      const isCur = snap.cur === i;
+      const isPrev = snap.prev === i;
+      const isNxt = snap.nxt === i;
+      const fill = isCur ? '#eff6ff' : isPrev ? '#fffbeb' : isNxt ? '#ecfdf5' : '#ffffff';
+      const stroke = isCur ? '#2563eb' : isPrev ? '#f59e0b' : isNxt ? '#10b981' : '#cbd5e1';
+      const sw = isCur ? 2.6 : 1.6;
+      out += '<g>';
+      out += '<rect x="' + f(x) + '" y="' + nodeTop + '" width="' + f(nodeW) + '" height="' + nodeH + '" rx="13" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+      out += '<line x1="' + f(x + valW) + '" y1="' + (nodeTop + 2) + '" x2="' + f(x + valW) + '" y2="' + (nodeBot - 2) + '" stroke="#e2e8f0" stroke-width="1.4"/>';
+      out += '<text class="mono" x="' + f(x + valW / 2) + '" y="' + f(cy + 8) + '" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">' + values[i] + '</text>';
+      if (snap.nextArr[i] === -1) {
+        const flashNull = snap.kind === 'reverse' && snap.cur === i;
+        out += '<text class="mono' + (flashNull ? ' null-pop' : '') + '" x="' + f(x + dotRel) + '" y="' + f(cy + 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.4" fill="#e11d48">NULL</text>';
+      } else {
+        out += '<circle cx="' + f(x + dotRel) + '" cy="' + cy + '" r="4.6" fill="#475569"/>';
+      }
+      out += '</g>';
+    }
+
+    // ---- 指针连线（箭头）----
+    for (let i = 0; i < n; i++) {
+      const t = snap.nextArr[i];
+      if (t === -1) continue;
+      if (t === i + 1) {
+        // 还没反转：向右的灰色直箭头
+        const x1 = xs[i] + dotRel;
+        const x2 = xs[i + 1] - 3;
+        out += '<line x1="' + f(x1) + '" y1="' + cy + '" x2="' + f(x2) + '" y2="' + cy + '" stroke="#64748b" stroke-width="2.4" marker-end="url(#ah-slate)"/>';
+      } else if (t >= 0 && t < n) {
+        // 已掉头：从 next 域绕到下方、指向 prev 节点的紫色回弧
+        const x1 = xs[i] + dotRel;
+        const x2 = xs[t] + dotRel;
+        const flash = snap.kind === 'reverse' && snap.cur === i;
+        const ctrlY = nodeBot + 62;
+        const d = 'M ' + f(x1) + ' ' + f(cy + 4) +
+          ' C ' + f(x1) + ' ' + ctrlY + ' ' + f(x2) + ' ' + ctrlY + ' ' + f(x2) + ' ' + f(nodeBot + 4);
+        out += '<path d="' + d + '" fill="none" stroke="#7c3aed" stroke-width="' + (flash ? 3.2 : 2.6) + '" stroke-linecap="round" marker-end="url(#ah-violet)"' + (flash ? ' class="arc-flash"' : '') + '/>';
+      }
+    }
+
+    // ---- 三根指针的徽章与引线 ----
+    // kind: prev / cur / next；targetIdx 为 -1 时画左侧虚线 NULL 徽章
+    // 徽章在节点上方，引线从徽章底部垂直连到节点顶边
+    function badge(kind, targetIdx, laneY, anchorX) {
+      const pal = PTR_VARS[kind];
+      const isNull = targetIdx === -1;
+      const cx = isNull ? nullX : anchorX;
+      let g = '';
+      if (!isNull) {
+        g += '<line x1="' + f(cx) + '" y1="' + f(laneY + BADGE_H / 2) + '" x2="' + f(cx) + '" y2="' + (nodeTop - 2) + '" stroke="' + pal.main + '" stroke-width="1.8" marker-end="url(#' + pal.marker + ')"/>';
+      }
+      const x0 = cx - BADGE_W / 2;
+      const y0 = laneY - BADGE_H / 2;
+      g += '<rect x="' + f(x0) + '" y="' + f(y0) + '" width="' + BADGE_W + '" height="' + BADGE_H + '" rx="9" fill="' + (isNull ? '#f8fafc' : pal.bg) + '" stroke="' + (isNull ? '#cbd5e1' : pal.main) + '" stroke-width="1.6"' + (isNull ? ' stroke-dasharray="4 3"' : '') + '/>';
+      g += '<text class="mono" x="' + f(x0 + 10) + '" y="' + f(laneY + 4) + '" font-size="11.5" font-weight="700" fill="' + (isNull ? '#94a3b8' : pal.main) + '">' + kind + '</text>';
+      g += '<text class="mono" x="' + f(x0 + BADGE_W - 9) + '" y="' + f(laneY + 4.5) + '" text-anchor="end" font-size="' + (isNull ? 11 : 13) + '" font-weight="700" fill="' + (isNull ? '#64748b' : '#0f172a') + '">' + (isNull ? 'NULL' : values[targetIdx]) + '</text>';
+      return g;
+    }
+
+    out += badge('prev', snap.prev, lanePrev, snap.prev === -1 ? nullX : anchorL(snap.prev));
+    out += badge('next', snap.nxt, laneNext, snap.nxt === -1 ? nullX : anchorL(snap.nxt));
+    out += badge('cur', snap.cur, laneCur, snap.cur === -1 ? nullX : anchorR(snap.cur));
+
+    els.stage.innerHTML = out;
+  }
+
+  // 舞台头部胶囊 + 步骤说明条
+  function renderCaption() {
+    const snap = app.steps[app.step];
+    const meta = KIND_META[snap.kind];
+    const values = app.values;
+    const n = values.length;
+    const nameOf = function (idx) { return idx === -1 ? 'NULL' : String(values[idx]); };
+    let desc = '';
+
+    if (snap.kind === 'init') {
+      desc = '三个指针就位：prev = NULL（还没反转任何节点），cur 指向头节点 ' + values[0] + '，next 先置空待命。';
+    } else if (snap.kind === 'save') {
+      desc = 'next = cur.next：先把 ' + values[snap.cur] + ' 的后继 ' + nameOf(snap.nxt) + ' 记进 next。如果先改指针，后半段链表就断了、再也找不回来。';
+    } else if (snap.kind === 'reverse') {
+      desc = 'cur.next = prev：把 ' + values[snap.cur] + ' 的 next 从指向 ' + nameOf(snap.from) + ' 改成指向 ' + nameOf(snap.prev) + '。这是整个算法唯一真正修改链表指针的地方。';
+    } else if (snap.kind === 'advancePrev') {
+      desc = 'prev = cur：prev 前进到 ' + values[snap.cur] + '。从 prev 出发顺着 next 走，就是已经反转好的那一段。';
+    } else if (snap.kind === 'advanceCur') {
+      if (snap.cur === -1) {
+        desc = 'cur = next = NULL：cur 已经越过尾节点。下一轮检查 while (cur != NULL) 不成立，循环结束。';
+      } else {
+        desc = 'cur = next：cur 顺着刚才暂存的 next 走到 ' + values[snap.cur] + '，进入下一轮。';
+      }
+    } else {
+      const r = walkChain(snap.prev, snap.nextArr, n);
+      const revSeq = r.chain.map(function (i) { return values[i]; }).join(' → ') + ' → NULL';
+      desc = '循环结束，返回 prev。从 prev 读出的整条链是 ' + revSeq + '，正好是原链表 ' + values.join(' → ') + ' 的倒序。';
+    }
+
+    els.phasePill.textContent = meta.short;
+    els.phasePill.style.color = meta.color;
+    els.phasePill.style.background = meta.bg;
+    els.phasePill.style.borderColor = meta.border;
+    els.phaseExpr.textContent = meta.expr;
+    els.phaseExpr.style.color = meta.color;
+    els.capDot.style.background = meta.color;
+    els.capTitle.textContent = meta.title;
+    els.capDesc.textContent = desc;
+  }
+
+  // 右侧代码高亮
+  function renderCode() {
+    const snap = app.steps[app.step];
+    const meta = KIND_META[snap.kind];
+    const active = KIND_LINES[snap.kind] || [];
+    let html = '';
+    for (let i = 0; i < CODE_LINES.length; i++) {
+      const ln = CODE_LINES[i];
+      const on = active.indexOf(ln.n) !== -1;
+      const style = on ? ' style="--active-main:' + meta.color + ';--active-bg:' + meta.bg + '"' : '';
+      html += '<div class="cl' + (on ? ' active' : '') + '"' + style + '>' +
+        '<span class="no">' + ln.n + '</span>' +
+        '<span class="tx">' + escapeHtml(ln.text) + '</span>' +
+        (ln.note ? '<span class="note">' + ln.note + '</span>' : '') +
+        '</div>';
+    }
+    els.code.innerHTML = html;
+  }
+
+  // 指针快照：三根指针当前值 + 已反转链 / 未处理链
+  function pointerRole(key, snap) {
+    if (key === 'prev') {
+      if (snap.prev === -1) return '还空着，等反转';
+      return '已反转链的头';
+    }
+    if (key === 'cur') {
+      if (snap.cur === -1) return '已走完，循环结束';
+      return '正在处理的节点';
+    }
+    if (snap.kind === 'init') return '待命，还没存';
+    if (snap.kind === 'done') return '循环已结束';
+    if (snap.nxt === -1) return '这里没有后继';
+    return '暂存的后继';
+  }
+
+  function renderVars() {
+    const snap = app.steps[app.step];
+    const values = app.values;
+    const n = values.length;
+    const origNext = makeOrigNext(n);
+    let rewired = 0;
+    for (let i = 0; i < n; i++) {
+      if (snap.nextArr[i] !== origNext[i]) rewired++;
+    }
+    els.rewiredText.textContent = '已掉头 ' + rewired + ' / ' + n + ' 根指针';
+
+    const rows = [
+      { key: 'prev', idx: snap.prev, pal: PTR_VARS.prev },
+      { key: 'cur', idx: snap.cur, pal: PTR_VARS.cur },
+      { key: 'next', idx: snap.nxt, pal: PTR_VARS.next }
+    ];
+    let html = '';
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const isNull = row.idx === -1;
+      const val = isNull ? 'NULL' : String(values[row.idx]);
+      html += '<div class="ptr-row">' +
+        '<span class="ptr-chip" style="color:' + row.pal.main + ';background:' + row.pal.bg + ';border-color:' + row.pal.border + '">' + row.key + '</span>' +
+        '<span class="ptr-arrow">→</span>' +
+        '<span class="ptr-val' + (isNull ? ' is-null' : '') + '">' + val + '</span>' +
+        '<span class="ptr-role">' + pointerRole(row.key, snap) + '</span>' +
+        '</div>';
+    }
+    els.ptrRows.innerHTML = html;
+
+    const prevChainText = chainText(snap.prev, snap.nextArr, values, n);
+    const curChainText = chainText(snap.cur, snap.nextArr, values, n);
+    els.chainRows.innerHTML =
+      '<div class="chain-row"><span class="chain-tag" style="color:#b45309">prev 链</span><span class="chain-val">' + prevChainText + '</span></div>' +
+      '<div class="chain-row"><span class="chain-tag" style="color:#1d4ed8">cur 链</span><span class="chain-val">' + curChainText + '</span></div>';
+  }
+
+  // 右侧“为什么这样做”
+  function renderInsight() {
+    const snap = app.steps[app.step];
+    const meta = KIND_META[snap.kind];
+    els.insightText.textContent = INSIGHT[snap.kind];
+    els.insightPhase.textContent = '当前阶段：' + meta.short;
+    els.insightPhase.style.color = meta.color;
+  }
+
+  // 步骤时间轴、按钮禁用态与播放按钮
+  function renderControls() {
+    const total = app.steps.length;
+    const maxV = String(total - 1);
+    if (els.scrub.max !== maxV) els.scrub.max = maxV;
+    if (Number(els.scrub.value) !== app.step) els.scrub.value = String(app.step);
+    const pct = total > 1 ? (app.step / (total - 1)) * 100 : 0;
+    els.scrub.style.setProperty('--fill', pct.toFixed(2) + '%');
+    els.stepsCount.textContent = '第 ' + (app.step + 1) + ' / ' + total + ' 步';
+
+    els.btnPrev.disabled = app.step <= 0;
+    els.btnNext.disabled = app.step >= total - 1;
+    els.btnMinus.disabled = app.values.length <= MIN_N;
+    els.btnPlus.disabled = app.values.length >= MAX_N;
+    els.nodeCount.textContent = String(app.values.length);
+
+    let ticksHtml = '';
+    for (let i = 0; i < app.steps.length; i++) {
+      const s = app.steps[i];
+      const m = KIND_META[s.kind];
+      ticksHtml += '<button type="button" class="tick' + (i === app.step ? ' on' : '') + '" data-i="' + i + '"' +
+        ' style="background:' + m.color + '"' +
+        ' aria-label="第 ' + (i + 1) + ' 步，' + m.short + '"' +
+        ' title="第 ' + (i + 1) + ' 步 · ' + m.title + '"></button>';
+    }
+    els.ticks.innerHTML = ticksHtml;
+
+    els.btnPlayLabel.textContent = app.playing ? '暂停' : '自动播放';
+    els.btnPlay.setAttribute('aria-label', app.playing ? '暂停自动播放' : '自动播放');
+    els.iconPlay.style.display = app.playing ? 'none' : '';
+    els.iconPause.style.display = app.playing ? '' : 'none';
+  }
+
+  function renderAll() {
+    renderStage();
+    renderCaption();
+    renderCode();
+    renderVars();
+    renderInsight();
+    renderControls();
+    runVerify();
+  }
+
+  /* ============================================================
+   * 七、交互逻辑
+   * ============================================================ */
+  function stopPlay() {
+    if (app.timer !== null) {
+      clearInterval(app.timer);
+      app.timer = null;
+    }
+    app.playing = false;
+  }
+
+  function setStep(i) {
+    stopPlay();
+    const total = app.steps.length;
+    let target = i;
+    if (target < 0) target = 0;
+    if (target > total - 1) target = total - 1;
+    app.step = target;
+    renderAll();
+  }
+
+  function togglePlay() {
+    if (app.playing) {
+      stopPlay();
+      renderControls();
+      return;
+    }
+    if (app.step >= app.steps.length - 1) app.step = 0;
+    app.playing = true;
+    renderAll();
+    app.timer = setInterval(function () {
+      if (!app.playing) return;
+      if (app.step >= app.steps.length - 1) {
+        stopPlay();
+        renderControls();
+        return;
+      }
+      app.step += 1;
+      renderAll();
+      if (app.step >= app.steps.length - 1) {
+        stopPlay();
+        renderControls();
+      }
+    }, PLAY_MS);
+  }
+
+  function changeNodes(delta) {
+    const nextN = app.values.length + delta;
+    if (nextN < MIN_N || nextN > MAX_N) return;
+    stopPlay();
+    app.values = BASE_VALUES.slice(0, nextN);
+    app.steps = buildTimeline(app.values);
+    app.step = 0;
+    renderAll();
+  }
+
+  function bindEvents() {
+    els.scrub.addEventListener('input', function () {
+      setStep(Number(els.scrub.value));
+    });
+    els.btnPrev.addEventListener('click', function () { setStep(app.step - 1); });
+    els.btnNext.addEventListener('click', function () { setStep(app.step + 1); });
+    els.btnReset.addEventListener('click', function () {
+      stopPlay();
+      app.step = 0;
+      renderAll();
+    });
+    els.btnPlay.addEventListener('click', togglePlay);
+    els.btnMinus.addEventListener('click', function () { changeNodes(-1); });
+    els.btnPlus.addEventListener('click', function () { changeNodes(1); });
+
+    els.ticks.addEventListener('click', function (e) {
+      const t = e.target && e.target.closest ? e.target.closest('.tick') : null;
+      if (t) setStep(Number(t.dataset.i));
+    });
+
+    // 在画布上按住左右拖动：水平位移每 34px 换算 1 步
+    let drag = null;
+    els.stageBody.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      drag = { x: e.clientX, step: app.step, pointerId: e.pointerId };
+      els.stageBody.classList.add('dragging');
+      if (app.playing) {
+        stopPlay();
+        renderControls();
+      }
+      try { els.stageBody.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+      if (e.preventDefault) e.preventDefault();
+    });
+    els.stageBody.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      const target = drag.step + Math.round(dx / 34);
+      const total = app.steps.length;
+      const clamped = Math.max(0, Math.min(total - 1, target));
+      if (clamped !== app.step) {
+        app.step = clamped;
+        renderAll();
+      }
+    });
+    const endDrag = function () {
+      if (!drag) return;
+      const pid = drag.pointerId;
+      drag = null;
+      els.stageBody.classList.remove('dragging');
+      try { els.stageBody.releasePointerCapture(pid); } catch (err) { /* 忽略 */ }
+    };
+    els.stageBody.addEventListener('pointerup', endDrag);
+    els.stageBody.addEventListener('pointercancel', endDrag);
+
+    // 键盘：左右方向键单步，空格播放 / 暂停
+    window.addEventListener('keydown', function (e) {
+      const tag = e.target && e.target.tagName ? String(e.target.tagName).toUpperCase() : '';
+      if (e.key === 'ArrowLeft') {
+        if (tag === 'INPUT') return;
+        e.preventDefault();
+        setStep(app.step - 1);
+      } else if (e.key === 'ArrowRight') {
+        if (tag === 'INPUT') return;
+        e.preventDefault();
+        setStep(app.step + 1);
+      } else if (e.key === ' ' || e.key === 'Spacebar') {
+        if (tag === 'INPUT' || tag === 'BUTTON') return;
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+  }
+
+  /* ============================================================
+   * 八、启动
+   * ============================================================ */
+  bindEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>

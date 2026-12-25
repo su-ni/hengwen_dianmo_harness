@@ -300,18 +300,52 @@ def delete(con, wid, drop_files=False, purge=False):
 
 
 def set_subjects(con, wid, subjects):
-    con.execute("DELETE FROM workspace_subs WHERE workspace_id=?", (wid,))
+    """覆盖工作区挂科清单，但保留未移除科目的每日讲数与顺序。
+
+    旧实现先 DELETE 全删再按入参下标重排，导致只传科目 id 的旧调用把已有
+    lessons_per_day 重置成 1、ord 也丢失。这里按 subject_id 对账：
+    - 入参没带 lessons_per_day（或为空）时沿用旧值，新建才算 1；
+    - 入参没带 ord 时沿用旧值，新建按入参顺序补位；
+    - 只删被移除的科目，保留的科目原位更新。
+    """
+    old_rows = con.execute(
+        "SELECT subject_id, lessons_per_day, ord FROM workspace_subs WHERE workspace_id=?",
+        (wid,)).fetchall()
+    old = {r["subject_id"]: r for r in old_rows}
+    entries = []
+    seen = set()
     for i, s in enumerate(subjects or []):
         if isinstance(s, dict):
-            sid, lpd = s.get("id") or s.get("subject"), s.get("lessons_per_day", 1)
+            sid = s.get("id") or s.get("subject")
+            lpd_raw = s.get("lessons_per_day")
+            ord_raw = s.get("ord")
         else:
-            sid, lpd = s, 1
-        if not sid:
+            sid, lpd_raw, ord_raw = s, None, None
+        if not sid or sid in seen:
             continue
+        seen.add(sid)
+        prev = old.get(sid)
+        if lpd_raw is None and prev is not None:
+            lpd = prev["lessons_per_day"]
+        else:
+            lpd = lpd_raw if lpd_raw is not None else 1
+        if ord_raw is None:
+            ord_v = prev["ord"] if prev is not None else i
+        else:
+            ord_v = ord_raw
+        entries.append((sid, float(lpd or 1), int(ord_v)))
+    if seen:
+        marks = ",".join("?" * len(seen))
+        con.execute(
+            "DELETE FROM workspace_subs WHERE workspace_id=? AND subject_id NOT IN (%s)" % marks,
+            (wid, *sorted(seen)))
+    else:
+        con.execute("DELETE FROM workspace_subs WHERE workspace_id=?", (wid,))
+    for sid, lpd, ord_v in entries:
         con.execute(
             "INSERT OR REPLACE INTO workspace_subs(workspace_id,subject_id,"
             "lessons_per_day,ord) VALUES(?,?,?,?)",
-            (wid, sid, float(lpd or 1), i))
+            (wid, sid, lpd, ord_v))
     con.commit()
     return one(con, wid)
 

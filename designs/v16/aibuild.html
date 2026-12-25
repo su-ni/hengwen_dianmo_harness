@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · AI 造物层</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* aibuild · 有壳造物层：底页为今日（被造块先隐身），HUD + 20px 标尺 + 舞台 + 右下 360×232 对话小窗 */
+    .page.bd-page { padding: 0; }
+
+    /* ========== 标尺：上 20px + 左 20px ========== */
+    .bd-ruler-t {
+      position: relative; width: 100%; height: 20px; flex: none;
+      background: var(--surface-3);
+      box-shadow: inset 0 -1px 0 var(--line-2);
+      overflow: hidden;
+    }
+    .bd-ruler-t::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(to right, var(--ink-3) 0 1.5px, transparent 1.5px 100px),
+        repeating-linear-gradient(to right, var(--line-2) 0 1px, transparent 1px 10px);
+      background-repeat: no-repeat, no-repeat;
+      background-position: 0 100%, 0 100%;
+      background-size: 100% 8px, 100% 4px;
+    }
+    .bd-ruler-t span {
+      position: absolute; top: 1px;
+      font-family: var(--mono); font-size: 12px; line-height: 12px; font-weight: 700;
+      color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .bd-ruler-t .bd-gmark {
+      position: absolute; left: 876px; bottom: 0; width: 0; height: 0;
+      border-left: 4px solid transparent; border-right: 4px solid transparent;
+      border-bottom: 6px solid var(--accent);
+    }
+    .bd-ruler-t .bd-tmark { position: absolute; left: 480px; bottom: 0; width: 2px; height: 8px; background: var(--c-blue-d); }
+
+    .bd-body { flex: 1; min-height: 0; display: flex; }
+    .bd-ruler-l {
+      position: relative; width: 20px; height: 824px; flex: none;
+      background: var(--surface-3);
+      box-shadow: inset -1px 0 0 var(--line-2);
+      overflow: hidden;
+    }
+    .bd-ruler-l::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(to bottom, var(--ink-3) 0 1.5px, transparent 1.5px 100px),
+        repeating-linear-gradient(to bottom, var(--line-2) 0 1px, transparent 1px 10px);
+      background-repeat: no-repeat, no-repeat;
+      background-position: 100% 0, 100% 0;
+      background-size: 6px 100%, 4px 100%;
+    }
+    .bd-ruler-l span {
+      position: absolute; left: 1px;
+      writing-mode: vertical-rl;
+      font-family: var(--mono); font-size: 12px; line-height: 12px; font-weight: 700;
+      color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .bd-ruler-l .bd-lmark { position: absolute; top: 368px; right: 0; width: 8px; height: 2px; background: var(--c-blue-d); }
+
+    /* ========== 舞台 ========== */
+    .bd-canvas { position: relative; flex: 1; min-width: 0; height: 824px; overflow: hidden; --sel: var(--c-blue-d); }
+
+    /* HUD：顶栏下沿墨松黑底胶囊 + 甜橙硬投影 */
+    .bd-hud {
+      position: absolute; left: 16px; top: 12px; height: 36px; z-index: 14;
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 0 6px 0 14px;
+      border-radius: var(--r-pill);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: 3px 3px 0 var(--accent);
+      white-space: nowrap;
+    }
+    .bd-hud-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-soft); flex: none; box-shadow: 0 0 0 3px var(--p-chip); }
+    .bd-hud-n { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--accent-soft); font-variant-numeric: tabular-nums; }
+    .bd-hud-sep { width: 1px; height: 14px; background: var(--p-line); flex: none; }
+    .bd-hud-tour { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
+    .bd-hud-say { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--accent-ink); }
+    .bd-hud-tool { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--accent-soft); }
+    .bd-hud-skip {
+      height: 26px; padding: 0 12px; margin-left: 3px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--p-chip);
+      box-shadow: inset 0 0 0 1px var(--p-line);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--accent-ink);
+    }
+    .bd-hud-skip:hover { background: var(--accent-strong); }
+
+    /* 右上：面包屑胶囊 + 返回今日 */
+    .bd-top-r { position: absolute; right: 16px; top: 14px; height: 34px; z-index: 14; display: flex; align-items: center; gap: 8px; }
+    .bd-crumb {
+      height: 34px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+      color: var(--ink-3); white-space: nowrap;
+    }
+    .bd-crumb a:hover { color: var(--ink); }
+    .bd-crumb i { font-style: normal; color: var(--line-2); }
+    .bd-crumb b { font-weight: 700; color: var(--ink); }
+    .bd-back { height: 34px; }
+    .bd-back .ico { width: 14px; height: 14px; }
+
+    /* 收场回今日：本屏唯一带字实心主按钮 */
+    .bd-finish { position: absolute; right: 16px; top: 76px; z-index: 14; height: 40px; padding: 0 15px; }
+    .bd-finish .ico { width: 14px; height: 14px; }
+
+    /* 大标题：今日 + 甜橙下划条 + 数据行 */
+    .bd-title { position: absolute; left: 110px; top: 74px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; }
+    .bd-title h1 { font-size: var(--fs-2xl); line-height: 42px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .bd-title i { margin-top: 6px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+    .bd-title .bd-meta {
+      margin-top: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 日期分隔线 */
+    .bd-date {
+      position: absolute; left: 110px; top: 178px; width: 700px; height: 16px; z-index: 2;
+      display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .bd-date i { flex: 1; height: 1px; background: var(--line-2); }
+
+    /* ========== 被造块先隐身：虚线幽灵块 ========== */
+    .bd-bar { display: block; height: 8px; border-radius: 4px; background: var(--line-2); flex: none; }
+    .bd-dotbar { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .bd-g-sq { width: 28px; height: 28px; border-radius: 9px; background: var(--line-2); flex: none; }
+
+    .bd-g-bubble, .bd-g-pill, .bd-g-composer, .bd-g-card {
+      border: 1.5px dashed var(--line-2);
+      background: var(--surface);
+      opacity: .62;
+    }
+    .bd-g-bubble {
+      position: absolute; left: 500px; top: 212px; width: 310px; height: 38px; z-index: 1;
+      border-radius: 12px 12px 4px 12px;
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+      padding: 0 14px;
+    }
+    .bd-g-pills { position: absolute; left: 110px; top: 520px; width: 700px; height: 34px; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .bd-g-pill { height: 34px; border-radius: var(--r-pill); display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .bd-g-composer {
+      position: absolute; left: 110px; top: 574px; width: 700px; height: 88px; z-index: 1;
+      border-radius: var(--r-candy);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .bd-g-row { display: flex; align-items: center; gap: 8px; }
+    .bd-g-cards { position: absolute; left: 110px; top: 682px; width: 700px; height: 100px; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .bd-g-card { border-radius: var(--r-card); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; }
+    .bd-g-card .bd-bar + .bd-bar { margin-top: 6px; }
+
+    /* ========== 选中的被造块：今日编排（练习黄糖果面） 700×200 ========== */
+    .bd-build {
+      position: absolute; left: 110px; top: 268px; width: 700px; height: 200px; z-index: 4;
+      padding: 12px 14px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .bd-b-head { height: 24px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .bd-b-ico {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px 8px 3px 8px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .bd-b-ico .ico { width: 14px; height: 14px; }
+    .bd-b-title { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .bd-b-meta {
+      margin-left: auto; height: 22px; padding: 0 8px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    .bd-tasks { margin-top: 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .bd-task {
+      height: 44px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--ink);
+    }
+    .bd-task-hi {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+    }
+    .bd-num {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px 8px 3px 8px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .bd-task-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .bd-task-t { font-size: 14px; line-height: 18px; font-weight: 800; letter-spacing: -.01em; color: inherit; white-space: nowrap; }
+    .bd-task-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .bd-task-hi .bd-task-m { color: var(--c-blue-d); }
+    .bd-prog { width: 56px; height: 5px; flex: none; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+    .bd-prog b { display: block; width: 66.5%; height: 100%; border-radius: 3px; background: var(--c-blue-d); }
+
+    /* 选中框：1px 蓝框 + 四角白点 */
+    .bd-sel {
+      position: absolute; left: 110px; top: 268px; width: 700px; height: 200px; z-index: 5;
+      border: 1.5px solid var(--sel);
+      pointer-events: none;
+    }
+    .bd-handle {
+      position: absolute; width: 8px; height: 8px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--sel);
+      border-radius: 1px;
+    }
+    .bd-handle.tl { left: -5px; top: -5px; }
+    .bd-handle.tr { right: -5px; top: -5px; }
+    .bd-handle.bl { left: -5px; bottom: -5px; }
+    .bd-handle.br { right: -5px; bottom: -5px; }
+
+    /* 虚线连到标尺 + 尺寸角标 */
+    .bd-dash-v { position: absolute; left: 460px; top: 0; width: 0; height: 268px; border-left: 1px dashed var(--sel); z-index: 3; }
+    .bd-dash-h { position: absolute; left: 0; top: 368px; width: 110px; height: 0; border-top: 1px dashed var(--sel); z-index: 3; }
+    .bd-dim {
+      position: absolute; left: 420px; top: 476px; height: 20px; padding: 0 7px; z-index: 5;
+      display: inline-flex; align-items: center;
+      border-radius: 5px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1.5px var(--sel), 1.5px 1.5px 0 var(--line-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em;
+      color: var(--sel); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 参考线：甜橙 */
+    .bd-guide { position: absolute; left: 860px; top: 0; height: 574px; width: 1.5px; background: var(--accent); z-index: 6; }
+
+    /* ========== 彩色光标 + 名字 ========== */
+    .bd-cur { position: absolute; z-index: 9; width: 0; height: 0; }
+    .bd-c1 { --cc: var(--accent); }
+    .bd-c2 { --cc: var(--c-violet-d); }
+    .bd-c3 { --cc: var(--c-blue-d); }
+    .bd-c4 { --cc: var(--ok); }
+    .bd-c5 { --cc: var(--warn); }
+    .bd-c6 { --cc: var(--c-pink-d); }
+    .bd-cur svg { display: block; width: 22px; height: 22px; margin: -3px 0 0 -4px; }
+    .bd-cur-ring {
+      position: absolute; left: -11px; top: -11px; width: 22px; height: 22px;
+      border-radius: 50%; border: 1.5px solid var(--cc); opacity: .45;
+    }
+    .bd-cur-tag {
+      position: absolute; left: 12px; top: 14px; height: 22px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 0 7px 0 6px;
+      border-radius: 8px 8px 3px 8px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1.5px var(--cc), 1.5px 1.5px 0 var(--cc);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink);
+      white-space: nowrap;
+    }
+    .bd-cur-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--cc); flex: none; }
+
+    /* ========== 右下 360×232 对话小窗 ========== */
+    .bd-mini {
+      position: absolute; left: 818px; top: 574px; width: 360px; height: 232px; z-index: 12;
+      display: flex; flex-direction: column;
+      border-radius: 16px 16px 6px 16px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+      overflow: hidden;
+    }
+    .bd-mini-head {
+      height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 10px 0 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .bd-mini-ava {
+      width: 24px; height: 24px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 1.5px 1.5px 0 var(--accent);
+      color: var(--accent);
+    }
+    .bd-mini-ava .ico { width: 13px; height: 13px; }
+    .bd-mini-title { font-size: 14px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .bd-mini-full {
+      margin-left: auto; height: 26px; padding: 0 9px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .bd-mini-full:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+    .bd-mini-full .ico { width: 12px; height: 12px; }
+
+    .bd-mini-flow { flex: 1; min-height: 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+    .bd-mini-date {
+      height: 16px; flex: none; display: flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .03em;
+      color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .bd-mini-date i { flex: 1; height: 1px; background: var(--line); }
+    .bd-mini-bubble {
+      position: relative; align-self: flex-end; flex: none;
+      height: 30px; padding: 0 14px 0 12px;
+      display: inline-flex; align-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap;
+    }
+    .bd-mini-bubble::after { content: ""; position: absolute; right: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--accent); }
+    .bd-mini-msg { display: flex; flex-direction: column; gap: 2px; }
+    .bd-mini-line { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .bd-mini-line .ico { width: 13px; height: 13px; color: var(--accent); flex: none; }
+    .bd-mini-caret { width: 2px; height: 14px; border-radius: 1px; background: var(--accent-strong); flex: none; }
+    .bd-mini-sub { padding-left: 19px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    .bd-mini-in {
+      height: 46px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 10px 0 12px;
+      border-top: 1px solid var(--line);
+    }
+    .bd-mini-field { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; }
+    .bd-mini-cursor { width: 2px; height: 16px; border-radius: 1px; background: var(--ink); }
+    .bd-mini-send {
+      width: 30px; height: 30px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .bd-mini-send:hover { background: var(--accent-strong-2); }
+    .bd-mini-send .ico { width: 16px; height: 16px; }
+  </style>
+</head>
+<body data-face="today" data-crumb="今日" data-leaf="AI 造物层">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page bd-page">
+      <div class="bd-ruler-t" aria-hidden="true" data-v16-demo="decor">
+        <span style="left:3px">0</span>
+        <span style="left:103px">100</span>
+        <span style="left:203px">200</span>
+        <span style="left:303px">300</span>
+        <span style="left:403px">400</span>
+        <span style="left:503px">500</span>
+        <span style="left:603px">600</span>
+        <span style="left:703px">700</span>
+        <span style="left:803px">800</span>
+        <span style="left:903px">900</span>
+        <span style="left:1003px">1000</span>
+        <span style="left:1103px">1100</span>
+        <i class="bd-tmark"></i>
+        <i class="bd-gmark"></i>
+      </div>
+      <div class="bd-body">
+        <div class="bd-ruler-l" aria-hidden="true" data-v16-demo="decor">
+          <span style="top:2px">0</span>
+          <span style="top:102px">100</span>
+          <span style="top:202px">200</span>
+          <span style="top:302px">300</span>
+          <span style="top:402px">400</span>
+          <span style="top:502px">500</span>
+          <span style="top:602px">600</span>
+          <span style="top:702px">700</span>
+          <i class="bd-lmark"></i>
+        </div>
+        <div class="bd-canvas">
+          <div class="bd-hud" role="status">
+            <i class="bd-hud-dot" aria-hidden="true"></i>
+            <span class="bd-hud-n">0 只在跑</span>
+            <i class="bd-hud-sep" aria-hidden="true"></i>
+            <span class="bd-hud-tour">—</span>
+            <i class="bd-hud-sep" aria-hidden="true"></i>
+            <span class="bd-hud-say">空闲</span>
+            <i class="bd-hud-sep" aria-hidden="true"></i>
+            <span class="bd-hud-tool">▸ —</span>
+            <a class="bd-hud-skip" href="today.html">跳过</a>
+          </div>
+          <div class="bd-top-r">
+            <div class="bd-crumb">
+              <a href="today.html">今日</a><i>/</i><b>AI 造物层</b>
+            </div>
+            <a class="btn btn-sec bd-back" href="today.html">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>返回今日</span>
+            </a>
+          </div>
+          <button class="btn btn-primary bd-finish" type="button" data-v16-act="finish">
+            <span>收场回今日</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="bd-title">
+            <h1>—</h1>
+            <i aria-hidden="true"></i>
+            <div class="bd-meta">—</div>
+          </div>
+          <div class="bd-date"><span>—</span><i aria-hidden="true"></i></div>
+          <div class="bd-g-bubble" aria-hidden="true" data-v16-demo="decor">
+            <span class="bd-bar" style="width:118px"></span>
+            <span class="bd-bar" style="width:62px"></span>
+          </div>
+          <div class="bd-dash-v" aria-hidden="true" data-v16-demo="decor"></div>
+          <div class="bd-dash-h" aria-hidden="true" data-v16-demo="decor"></div>
+          <section class="bd-build" aria-label="今日编排">
+            <div class="bd-b-head">
+              <span class="bd-b-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M16 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
+              </span>
+              <h2 class="bd-b-title">今日编排</h2>
+              <span class="bd-b-meta">—</span>
+            </div>
+            <div class="bd-tasks">
+              <div class="bd-task">
+                <span class="bd-num">—</span>
+                <div class="bd-task-tx">
+                  <div class="bd-task-t">正在读取…</div>
+                  <div class="bd-task-m">—</div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div class="bd-sel" aria-hidden="true" data-v16-demo="decor">
+            <i class="bd-handle tl"></i>
+            <i class="bd-handle tr"></i>
+            <i class="bd-handle bl"></i>
+            <i class="bd-handle br"></i>
+          </div>
+          <span class="bd-dim" aria-hidden="true">700 × 200</span>
+          <div class="bd-g-pills" aria-hidden="true" data-v16-demo="decor">
+            <div class="bd-g-pill"><i class="bd-dotbar"></i><span class="bd-bar" style="width:54px"></span></div>
+            <div class="bd-g-pill"><i class="bd-dotbar"></i><span class="bd-bar" style="width:60px"></span></div>
+            <div class="bd-g-pill"><i class="bd-dotbar"></i><span class="bd-bar" style="width:48px"></span></div>
+            <div class="bd-g-pill"><i class="bd-dotbar"></i><span class="bd-bar" style="width:56px"></span></div>
+          </div>
+          <div class="bd-g-composer" aria-hidden="true" data-v16-demo="decor">
+            <div class="bd-g-row">
+              <i class="bd-g-sq"></i>
+              <span class="bd-bar" style="width:236px;height:10px"></span>
+            </div>
+            <div class="bd-g-row">
+              <span class="bd-bar" style="width:34px"></span>
+              <span class="bd-bar" style="width:42px"></span>
+              <span class="bd-bar" style="width:30px"></span>
+              <span class="bd-bar" style="width:46px"></span>
+            </div>
+          </div>
+          <div class="bd-g-cards" aria-hidden="true" data-v16-demo="decor">
+            <div class="bd-g-card">
+              <i class="bd-g-sq"></i>
+              <span class="bd-bar" style="width:72px;height:10px;margin-top:10px"></span>
+              <span class="bd-bar" style="width:112px"></span>
+            </div>
+            <div class="bd-g-card">
+              <i class="bd-g-sq"></i>
+              <span class="bd-bar" style="width:60px;height:10px;margin-top:10px"></span>
+              <span class="bd-bar" style="width:96px"></span>
+            </div>
+            <div class="bd-g-card">
+              <i class="bd-g-sq"></i>
+              <span class="bd-bar" style="width:80px;height:10px;margin-top:10px"></span>
+              <span class="bd-bar" style="width:120px"></span>
+            </div>
+          </div>
+          <div class="bd-guide" aria-hidden="true" data-v16-demo="decor"></div>
+          <div class="bd-cur bd-c1" style="left:66px;top:232px" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <div class="bd-cur bd-c2" style="left:802px;top:254px" hidden>
+            <i class="bd-cur-ring" aria-hidden="true"></i>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <div class="bd-cur bd-c3" style="left:150px;top:592px" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <div class="bd-cur bd-c4" style="left:752px;top:500px" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <div class="bd-cur bd-c5" style="left:930px;top:232px" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <div class="bd-cur bd-c6" style="left:1064px;top:464px" hidden>
+            <i class="bd-cur-ring" aria-hidden="true"></i>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3 L19.6 9.6 L13.1 11.7 L10.4 18.4 Z" fill="var(--cc)" stroke="var(--surface-2)" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span class="bd-cur-tag"><i></i>—</span>
+          </div>
+          <aside class="bd-mini" aria-label="对话小窗">
+            <div class="bd-mini-head">
+              <span class="bd-mini-ava" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+              </span>
+              <span class="bd-mini-title">研学台助手</span>
+              <a class="bd-mini-full" href="chat.html">
+                <span>全屏</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+            <div class="bd-mini-flow">
+              <div class="bd-mini-date"><i aria-hidden="true"></i><span>—</span><i aria-hidden="true"></i></div>
+              <div class="bd-mini-bubble">…</div>
+              <div class="bd-mini-msg">
+                <div class="bd-mini-line">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+                  <span>—</span>
+                  <i class="bd-mini-caret" aria-hidden="true"></i>
+                </div>
+                <div class="bd-mini-sub">—</div>
+              </div>
+            </div>
+            <div class="bd-mini-in">
+              <div class="bd-mini-field"><i class="bd-mini-cursor" aria-hidden="true"></i></div>
+              <button class="bd-mini-send" type="button" aria-label="发送">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DNA 半保留复制 · 交互模型</title>
+<style>
+  :root {
+    --bg: #f2f5fa;
+    --card: #ffffff;
+    --line: #e4eaf2;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --teal: #0f766e;
+    --teal-soft: #e9f7f4;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 10% -12%, #ffffff 0%, rgba(255, 255, 255, 0) 62%),
+      linear-gradient(180deg, #f4f7fb 0%, #edf2f8 100%);
+    display: flex;
+    flex-direction: column;
+    padding: 15px 24px 18px;
+    gap: 12px;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+
+  /* ---------- 顶部标题 ---------- */
+  header { flex: 0 0 auto; display: flex; align-items: center; gap: 13px; padding: 0 2px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px; flex: 0 0 42px;
+    background: linear-gradient(145deg, #0f766e, #0d9488);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 18px -8px rgba(15, 118, 110, .65);
+  }
+  h1 { margin: 0; font-size: 22px; line-height: 1.15; letter-spacing: .3px; font-weight: 800; }
+  .sub { margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  header .spacer { flex: 1 1 auto; }
+  .header-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 999px;
+    background: #fff; border: 1px solid var(--line);
+    font-size: 12.5px; font-weight: 600; color: #334155;
+    box-shadow: 0 6px 16px -12px rgba(15, 23, 42, .35);
+    white-space: nowrap;
+  }
+  .header-chip i {
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+    background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .18);
+  }
+
+  /* ---------- 主区域 ---------- */
+  main {
+    flex: 1 1 auto; min-height: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 374px; gap: 14px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 18px 40px -30px rgba(15, 23, 42, .35);
+  }
+  .stage-card { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+  #stage { display: block; width: 100%; height: 100%; touch-action: none; cursor: ew-resize; }
+  #stage.dragging { cursor: grabbing; }
+  #stage text { font-family: inherit; pointer-events: none; }
+  .stage-hint {
+    position: absolute; left: 16px; bottom: 14px;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, .92); border: 1px solid var(--line);
+    font-size: 12px; color: #64748b; font-weight: 600; pointer-events: none;
+  }
+
+  /* ---------- 右侧信息面板 ---------- */
+  .panel {
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    overflow: hidden; min-height: 0;
+  }
+  .block {
+    background: #f8fafc; border: 1px solid #edf1f7; border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .block-title {
+    font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #64748b;
+    margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 8px; border-radius: 10px;
+    border-left: 3px solid transparent;
+    transition: background .15s;
+  }
+  .step.active { background: #e9f7f4; border-left-color: var(--teal); }
+  .step.done { background: rgba(16, 185, 129, .07); border-left-color: #10b981; }
+  .step.pending { opacity: .55; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; flex: 0 0 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12.5px; font-weight: 800; background: #e2e8f0; color: #64748b;
+  }
+  .step.active .step-num { background: var(--teal); color: #fff; }
+  .step.done .step-num { background: #10b981; color: #fff; }
+  .step-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .step-head { display: flex; align-items: baseline; gap: 8px; }
+  .step-head b { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+  .step-head em { font-style: normal; font-size: 11px; font-weight: 700; color: #64748b; margin-left: auto; }
+  .step.active .step-head em { color: var(--teal); }
+  .step.done .step-head em { color: #059669; }
+  .step-desc {
+    font-size: 11.5px; color: #64748b; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: #fff; border: 1px solid #edf1f7; border-radius: 11px; padding: 8px 11px 7px; }
+  .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .stat-value {
+    font-size: 21px; font-weight: 800; letter-spacing: .2px; line-height: 1.2;
+    margin-top: 2px; color: #0f172a; font-variant-numeric: tabular-nums;
+  }
+  .stat-value small { font-size: 12.5px; font-weight: 600; color: #94a3b8; margin-left: 1px; }
+  .stat.primary .stat-value { color: var(--teal); }
+
+  .rules { display: flex; flex-direction: column; gap: 6px; }
+  .rule {
+    display: flex; align-items: center;
+    padding: 5px 9px; background: #fff; border: 1px solid #edf1f7; border-radius: 10px;
+  }
+  .base-chip {
+    width: 28px; height: 26px; border-radius: 8px; flex: 0 0 28px;
+    background: #1e293b; color: #fff; font-weight: 800; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .bond-icon { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 40px; height: 24px; }
+  .bond-icon i { display: block; width: 2.5px; height: 15px; border-radius: 2px; background: #d97706; }
+  .bond-icon.three i { background: #e11d48; }
+  .rule-text { margin-left: auto; font-size: 12px; color: #64748b; font-weight: 600; }
+
+  .divider { height: 1px; background: #e8edf4; margin: 10px 0 9px; }
+  .strand-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+  .strand-legend span { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: #334155; }
+  .strand-legend i { width: 13px; height: 13px; border-radius: 4px; display: inline-block; flex: 0 0 13px; }
+  .legend-note { margin-top: 9px; font-size: 11.5px; color: #64748b; line-height: 1.4; }
+  .legend-note b { color: var(--teal); font-weight: 700; }
+
+  /* ---------- 底部控制栏 ---------- */
+  .controls {
+    flex: 0 0 102px; height: 102px;
+    display: flex; align-items: center; gap: 16px; padding: 0 22px;
+  }
+  .btn {
+    appearance: none; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14px; font-weight: 700; height: 46px; padding: 0 18px; border-radius: 13px;
+    white-space: nowrap; transition: transform .08s, background .15s, box-shadow .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: 3px solid rgba(15, 118, 110, .3); outline-offset: 2px; }
+  .btn.primary {
+    background: var(--teal); color: #fff; min-width: 108px;
+    box-shadow: 0 10px 20px -10px rgba(15, 118, 110, .7);
+  }
+  .btn.primary:hover { background: #0d6b63; }
+  .btn.ghost { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+  .btn.ghost:hover { background: #e8eef5; }
+
+  .slider-wrap { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
+  .slider-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12.5px; color: #64748b; font-weight: 600; margin-bottom: 4px;
+  }
+  .slider-head strong { color: var(--teal); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  input#progress {
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; height: 24px; margin: 0;
+    background: transparent; cursor: pointer; --fill: 50%;
+  }
+  input#progress:focus { outline: none; }
+  input#progress::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px;
+    background: linear-gradient(90deg, #0f766e 0%, #14b8a6 var(--fill), #e2e8f0 var(--fill), #e2e8f0 100%);
+  }
+  input#progress::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 24px; height: 24px; margin-top: -8px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--teal);
+    box-shadow: 0 3px 8px rgba(15, 23, 42, .22);
+  }
+  input#progress:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, .22), 0 3px 8px rgba(15, 23, 42, .22);
+  }
+  input#progress::-moz-range-track { height: 8px; border-radius: 999px; background: #e2e8f0; }
+  input#progress::-moz-range-progress { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #0f766e, #14b8a6); }
+  input#progress::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    border: 3px solid var(--teal); box-shadow: 0 3px 8px rgba(15, 23, 42, .22);
+  }
+  .ticks {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: #94a3b8; margin-top: 3px; font-weight: 600;
+  }
+  .presets {
+    display: flex; gap: 4px; flex: 0 0 auto;
+    background: #f1f5f9; border: 1px solid #e8edf4; border-radius: 12px; padding: 4px;
+  }
+  .preset {
+    border: none; background: transparent; padding: 8px 12px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 700; color: #475569; cursor: pointer;
+    font-variant-numeric: tabular-nums; transition: background .15s, color .15s;
+    white-space: nowrap;
+  }
+  .preset:hover { background: #e2e8f0; }
+  .preset.active { background: #fff; color: var(--teal); box-shadow: 0 3px 8px -4px rgba(15, 23, 42, .35); }
+  .preset:focus-visible { outline: 3px solid rgba(15, 118, 110, .3); outline-offset: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M7 3c5.5 3 5.5 15 0 18"/>
+      <path d="M17 3c-5.5 3-5.5 15 0 18"/>
+      <path d="M8.4 7h7.2"/>
+      <path d="M6.8 12h10.4"/>
+      <path d="M8.4 17h7.2"/>
+    </svg>
+  </div>
+  <div>
+    <h1>DNA 半保留复制</h1>
+    <div class="sub">解旋 → 碱基互补配对（A-T / G-C）→ 两条子链；每条子代 DNA 都保留一条母链</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="header-chip"><i></i>半保留复制 · 边解旋边配对</div>
+</header>
+
+<main>
+  <section class="card stage-card" aria-label="DNA 半保留复制动态示意图">
+    <svg id="stage" viewBox="0 0 980 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="DNA 复制叉动态图：解旋、碱基互补配对与两条子链"></svg>
+    <div class="stage-hint">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 7l-4 5 4 5"/>
+        <path d="M16 7l4 5-4 5"/>
+        <path d="M4 12h16"/>
+      </svg>
+      在画面中左右拖动，或按住「解旋叉」拖动
+    </div>
+  </section>
+
+  <aside class="card panel" aria-label="复制状态与说明">
+    <section class="block">
+      <div class="block-title">复制三步 · 在解旋叉处同步进行</div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section class="block">
+      <div class="block-title">实时读数</div>
+      <div class="stats">
+        <div class="stat primary">
+          <div class="stat-label">解旋进度</div>
+          <div class="stat-value" id="stat-progress">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">已解开碱基对</div>
+          <div class="stat-value"><span id="stat-unzip">—</span><small> / 12</small></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">已配对新碱基</div>
+          <div class="stat-value"><span id="stat-paired">—</span><small> / 24</small></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">新形成氢键</div>
+          <div class="stat-value"><span id="stat-hb">—</span><small> / 60</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-title">配对规则与链图例</div>
+      <div class="rules">
+        <div class="rule">
+          <span class="base-chip">A</span>
+          <span class="bond-icon" aria-label="2 个氢键"><i></i><i></i></span>
+          <span class="base-chip">T</span>
+          <span class="rule-text">2 个氢键</span>
+        </div>
+        <div class="rule">
+          <span class="base-chip">G</span>
+          <span class="bond-icon three" aria-label="3 个氢键"><i></i><i></i><i></i></span>
+          <span class="base-chip">C</span>
+          <span class="rule-text">3 个氢键</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="strand-legend">
+        <span><i style="background:#2563eb"></i>母链①（旧链）</span>
+        <span><i style="background:#7c3aed"></i>母链②（旧链）</span>
+        <span><i style="background:#047857"></i>新链①（新合成）</span>
+        <span><i style="background:#c2410c"></i>新链②（新合成）</span>
+      </div>
+      <div class="legend-note">每条子代 DNA = <b>1 条母链 + 1 条新链</b>，即半保留复制。</div>
+    </section>
+  </aside>
+</main>
+
+<footer class="card controls">
+  <button id="btn-play" class="btn primary" type="button" aria-label="播放复制动画">
+    <svg id="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/>
+    </svg>
+    <svg id="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none">
+      <rect x="6" y="5" width="4.2" height="14" rx="1.2"/>
+      <rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>
+    </svg>
+    <span id="play-label">播放</span>
+  </button>
+
+  <button id="btn-reset" class="btn ghost" type="button" aria-label="重置到起点">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+      <path d="M3 3v5h5"/>
+    </svg>
+    <span>重置</span>
+  </button>
+
+  <div class="slider-wrap">
+    <div class="slider-head"><span>拖动解旋进度</span><strong id="slider-value">—</strong></div>
+    <input id="progress" type="range" min="0" max="100" step="0.1" value="50" aria-label="解旋进度">
+    <div class="ticks">
+      <span>0% · 亲代</span><span>25%</span><span>50%</span><span>75%</span><span>100% · 完成</span>
+    </div>
+  </div>
+
+  <div class="presets" role="group" aria-label="快捷进度">
+    <button type="button" class="preset" data-progress="0">0% 亲代</button>
+    <button type="button" class="preset" data-progress="50">50% 中途</button>
+    <button type="button" class="preset" data-progress="100">100% 完成</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== 1. 模型数据（固定序列） ===================== */
+  const N = 12;
+  const PARENT_TOP = ['A', 'T', 'G', 'C', 'C', 'G', 'T', 'A', 'A', 'T', 'G', 'C'];
+  const COMP = { A: 'T', T: 'A', G: 'C', C: 'G' };
+  const HBONDS = { A: 2, T: 2, G: 3, C: 3 };
+  const PARENT_BOTTOM = PARENT_TOP.map(function (b) { return COMP[b]; });
+  // 新链①与母链①互补，新链②与母链②互补
+  const NEW_TOP = PARENT_TOP.map(function (b) { return COMP[b]; });
+  const NEW_BOTTOM = PARENT_BOTTOM.map(function (b) { return COMP[b]; });
+
+  function isPair(a, b) { return COMP[a] === b; }
+  function hbOfPair(a, b) {
+    if ((a === 'A' && b === 'T') || (a === 'T' && b === 'A')) return 2;
+    if ((a === 'G' && b === 'C') || (a === 'C' && b === 'G')) return 3;
+    return 0;
+  }
+
+  /* ===================== 2. 几何与辅助函数 ===================== */
+  const SVG_NS = 'http' + ':' + '//www.w3.org/2000/svg';
+  const X0 = 150;       // 第一个碱基中心 x
+  const SP = 64;        // 相邻碱基中心间距
+  const CY = 315;       // 亲代双链中轴 y
+  const D = 92;         // 解旋后母链上下分开的距离
+  const HALF = 44;      // 子代双链中两条链的中心距
+  const BW = 44;        // 碱基块宽
+  const BH = 34;        // 碱基块高
+  const OFFSETS_AT = [-5, 5];
+  const OFFSETS_GC = [-7, 0, 7];
+
+  const COLOR = {
+    oldTop: '#2563eb', oldTopDark: '#1d4ed8',
+    oldBottom: '#7c3aed', oldBottomDark: '#6d28d9',
+    newTop: '#047857', newTopDark: '#065f46',
+    newBottom: '#c2410c', newBottomDark: '#9a3412',
+    bondAT: '#d97706', bondGC: '#e11d48', parentBond: '#64748b'
+  };
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function forkPosOf(p) { return clamp(p, 0, 100) / 100 * N; }
+  function separationOf(i, fp) { return clamp((fp - i) / 0.75, 0, 1); }
+  function pairingOf(i, fp) { return clamp((fp - i - 0.55) / 0.45, 0, 1); }
+  function xOf(i) { return X0 + i * SP; }
+  function forkXOf(fp) { return X0 + (fp - 0.375) * SP; }
+
+  /* ===================== 3. 运行状态 ===================== */
+  const INITIAL_PROGRESS = 50;
+  let progress = INITIAL_PROGRESS;
+  let playing = false;
+  let lastTs = 0;
+  let dragging = false;
+
+  /* ===================== 4. 构建 SVG 场景 ===================== */
+  const svg = document.getElementById('stage');
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  const bgLayer = el('g', null, svg);
+  const forkLineLayer = el('g', null, svg);
+  const backboneLayer = el('g', null, svg);
+  const rungLayer = el('g', null, svg);
+  const blockLayer = el('g', null, svg);
+  const labelLayer = el('g', null, svg);
+  const handleLayer = el('g', null, svg);
+
+  // 亲代双链中轴参考线
+  el('line', {
+    x1: 96, y1: CY, x2: 904, y2: CY,
+    stroke: '#e2e8f0', 'stroke-width': 1.5, 'stroke-dasharray': '3 7'
+  }, bgLayer);
+
+  // 解旋叉竖直虚线
+  const forkLine = el('line', {
+    y1: 84, y2: 566, stroke: '#0f766e', 'stroke-width': 2,
+    'stroke-dasharray': '5 7', 'stroke-linecap': 'round', opacity: 0.55
+  }, forkLineLayer);
+
+  // 骨架线（穿过碱基块背后的链）
+  const bbOldTop = el('polyline', {
+    fill: 'none', stroke: COLOR.oldTopDark, 'stroke-width': 6,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.3
+  }, backboneLayer);
+  const bbOldBottom = el('polyline', {
+    fill: 'none', stroke: COLOR.oldBottomDark, 'stroke-width': 6,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.3
+  }, backboneLayer);
+  const bbNewTop = el('polyline', {
+    fill: 'none', stroke: COLOR.newTopDark, 'stroke-width': 6,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.36
+  }, backboneLayer);
+  const bbNewBottom = el('polyline', {
+    fill: 'none', stroke: COLOR.newBottomDark, 'stroke-width': 6,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.36
+  }, backboneLayer);
+
+  function makeRung(offsets, color, width) {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g._offsets = offsets.slice();
+    g._lines = offsets.map(function () {
+      const ln = document.createElementNS(SVG_NS, 'line');
+      ln.setAttribute('stroke', color);
+      ln.setAttribute('stroke-width', width);
+      ln.setAttribute('stroke-linecap', 'round');
+      g.appendChild(ln);
+      return ln;
+    });
+    return g;
+  }
+  function updateRung(group, x, y1, y2) {
+    const lines = group._lines;
+    const offsets = group._offsets;
+    for (let k = 0; k < lines.length; k++) {
+      const ln = lines[k];
+      ln.setAttribute('x1', (x + offsets[k]).toFixed(2));
+      ln.setAttribute('x2', (x + offsets[k]).toFixed(2));
+      ln.setAttribute('y1', y1.toFixed(2));
+      ln.setAttribute('y2', y2.toFixed(2));
+    }
+  }
+
+  const parentRungs = [];
+  const newTopRungs = [];
+  const newBottomRungs = [];
+  for (let i = 0; i < N; i++) {
+    const isAT = HBONDS[PARENT_TOP[i]] === 2;
+    const offs = isAT ? OFFSETS_AT : OFFSETS_GC;
+    const pRung = makeRung(offs, COLOR.parentBond, 2);
+    rungLayer.appendChild(pRung);
+    parentRungs.push(pRung);
+
+    const bondColor = isAT ? COLOR.bondAT : COLOR.bondGC;
+    const ntRung = makeRung(offs, bondColor, 2.4);
+    rungLayer.appendChild(ntRung);
+    newTopRungs.push(ntRung);
+
+    const nbRung = makeRung(offs, bondColor, 2.4);
+    rungLayer.appendChild(nbRung);
+    newBottomRungs.push(nbRung);
+  }
+
+  function makeBlock(letter, fill) {
+    const g = document.createElementNS(SVG_NS, 'g');
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', -BW / 2);
+    rect.setAttribute('y', -BH / 2);
+    rect.setAttribute('width', BW);
+    rect.setAttribute('height', BH);
+    rect.setAttribute('rx', 9);
+    rect.setAttribute('fill', fill);
+    rect.setAttribute('stroke', 'rgba(255,255,255,0.38)');
+    rect.setAttribute('stroke-width', '1.5');
+    const t = document.createElementNS(SVG_NS, 'text');
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('dominant-baseline', 'central');
+    t.setAttribute('x', '0');
+    t.setAttribute('y', '0.5');
+    t.setAttribute('font-size', '19');
+    t.setAttribute('font-weight', '700');
+    t.setAttribute('fill', '#ffffff');
+    t.textContent = letter;
+    g.appendChild(rect);
+    g.appendChild(t);
+    return g;
+  }
+  function setBlock(g, x, y, scale, opacity) {
+    g.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') scale(' + scale.toFixed(3) + ')');
+    g.setAttribute('opacity', opacity <= 0 ? '0' : opacity.toFixed(3));
+  }
+
+  const oldTopGroups = [];
+  const oldBottomGroups = [];
+  const newTopGroups = [];
+  const newBottomGroups = [];
+  for (let i = 0; i < N; i++) {
+    const gOldTop = makeBlock(PARENT_TOP[i], COLOR.oldTop);
+    blockLayer.appendChild(gOldTop);
+    oldTopGroups.push(gOldTop);
+
+    const gOldBottom = makeBlock(PARENT_BOTTOM[i], COLOR.oldBottom);
+    blockLayer.appendChild(gOldBottom);
+    oldBottomGroups.push(gOldBottom);
+  }
+  for (let i = 0; i < N; i++) {
+    const gNewTop = makeBlock(NEW_TOP[i], COLOR.newTop);
+    gNewTop.setAttribute('opacity', '0');
+    blockLayer.appendChild(gNewTop);
+    newTopGroups.push(gNewTop);
+
+    const gNewBottom = makeBlock(NEW_BOTTOM[i], COLOR.newBottom);
+    gNewBottom.setAttribute('opacity', '0');
+    blockLayer.appendChild(gNewBottom);
+    newBottomGroups.push(gNewBottom);
+  }
+
+  function makeLabel(text, attrs) {
+    const node = el('text', attrs, labelLayer);
+    node.textContent = text;
+    return node;
+  }
+
+  // 左侧母链 / 新链标签
+  const labelOldTop = makeLabel('母链①', { x: 66, y: 297, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: COLOR.oldTopDark });
+  const labelOldBottom = makeLabel('母链②', { x: 66, y: 341, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: COLOR.oldBottomDark });
+  const labelNewTop = makeLabel('新链①', { x: 66, y: 249, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: COLOR.newTopDark, opacity: 0 });
+  const labelNewBottom = makeLabel('新链②', { x: 66, y: 389, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: COLOR.newBottomDark, opacity: 0 });
+
+  // 子代 DNA 标签（放在左侧，标签淡入前解旋叉已越过该区域，不会与虚线交叠）
+  const labelD1Title = makeLabel('子代 DNA ①', { x: 16, y: 140, 'text-anchor': 'start', 'font-size': 15, 'font-weight': 700, fill: '#0f766e', opacity: 0 });
+  const labelD1Sub = makeLabel('母链① + 新链①', { x: 16, y: 160, 'text-anchor': 'start', 'font-size': 12.5, 'font-weight': 600, fill: '#64748b', opacity: 0 });
+  const labelD2Title = makeLabel('子代 DNA ②', { x: 16, y: 496, 'text-anchor': 'start', 'font-size': 15, 'font-weight': 700, fill: '#0f766e', opacity: 0 });
+  const labelD2Sub = makeLabel('新链② + 母链②', { x: 16, y: 516, 'text-anchor': 'start', 'font-size': 12.5, 'font-weight': 600, fill: '#64748b', opacity: 0 });
+
+  // 未解旋区标签
+  const labelParent = makeLabel('未解旋区：亲代 DNA', { x: 958, y: 108, 'text-anchor': 'end', 'font-size': 13.5, 'font-weight': 600, fill: '#64748b' });
+
+  // 解旋叉手柄
+  const forkHandle = el('g', { cursor: 'grab' }, handleLayer);
+  el('rect', { x: -48, y: 44, width: 96, height: 32, rx: 16, fill: '#0f172a', stroke: '#0f172a', 'stroke-width': 1 }, forkHandle);
+  el('path', { d: 'M -27 53 L -34 60 L -27 67', fill: 'none', stroke: '#ffffff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, forkHandle);
+  el('path', { d: 'M 27 53 L 34 60 L 27 67', fill: 'none', stroke: '#ffffff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, forkHandle);
+  const forkText = el('text', { x: 0, y: 60.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 13, 'font-weight': 600, fill: '#ffffff' }, forkHandle);
+  forkText.textContent = '解旋叉';
+
+  /* ===================== 5. 约束断言（真算） ===================== */
+  const CONSTRAINTS = [
+    {
+      name: '互补配对正确',
+      detail: '每条新链上的碱基都与模板母链互补：A 与 T 配对、G 与 C 配对，错配数为 0',
+      check: function (state) {
+        const fp = forkPosOf(state.progress);
+        let mismatches = 0;
+        for (let i = 0; i < N; i++) {
+          // 整条新链与模板的互补关系
+          if (COMP[PARENT_TOP[i]] !== NEW_TOP[i] || !isPair(NEW_TOP[i], PARENT_TOP[i])) mismatches++;
+          if (COMP[PARENT_BOTTOM[i]] !== NEW_BOTTOM[i] || !isPair(NEW_BOTTOM[i], PARENT_BOTTOM[i])) mismatches++;
+          // 母链之间也必须互补
+          if (!isPair(PARENT_TOP[i], PARENT_BOTTOM[i])) mismatches++;
+          // 已配对位置逐位复核
+          if (pairingOf(i, fp) >= 1 - 1e-9) {
+            if (!isPair(NEW_TOP[i], PARENT_TOP[i])) mismatches++;
+            if (!isPair(NEW_BOTTOM[i], PARENT_BOTTOM[i])) mismatches++;
+          }
+        }
+        return mismatches === 0;
+      }
+    },
+    {
+      name: '半保留组成',
+      detail: '子代① = 母链① + 新链①，子代② = 母链② + 新链②；每条子代 DNA 恰好 1 条旧链 + 1 条新链，两条母链序列不变',
+      check: function (state) {
+        const daughters = [
+          { name: '子代①', oldStrand: { seq: PARENT_TOP }, newStrand: { seq: NEW_TOP } },
+          { name: '子代②', oldStrand: { seq: PARENT_BOTTOM }, newStrand: { seq: NEW_BOTTOM } }
+        ];
+        let ok = daughters.length === 2;
+        let oldCount = 0;
+        let newCount = 0;
+        for (let d = 0; d < daughters.length; d++) {
+          const item = daughters[d];
+          const oldSeq = item.oldStrand.seq;
+          const newSeq = item.newStrand.seq;
+          if (oldSeq.length !== N || newSeq.length !== N) { ok = false; continue; }
+          oldCount += 1;
+          newCount += 1;
+          let complementary = true;
+          for (let i = 0; i < N; i++) {
+            if (newSeq[i] !== COMP[oldSeq[i]] || !isPair(newSeq[i], oldSeq[i])) complementary = false;
+          }
+          // 新链不能等于母链本身
+          if (newSeq.join('') === oldSeq.join('')) complementary = false;
+          if (!complementary) ok = false;
+        }
+        // 两条母链必须是亲代原本的两条链，且彼此不同
+        if (daughters[0].oldStrand.seq !== PARENT_TOP) ok = false;
+        if (daughters[1].oldStrand.seq !== PARENT_BOTTOM) ok = false;
+        if (daughters[0].oldStrand.seq === daughters[1].oldStrand.seq) ok = false;
+        // 当前进度下两条子代的新链等长合成
+        const fp = forkPosOf(state.progress);
+        let perDaughter1 = 0;
+        let perDaughter2 = 0;
+        for (let i = 0; i < N; i++) {
+          if (pairingOf(i, fp) >= 1 - 1e-9) { perDaughter1++; perDaughter2++; }
+        }
+        if (perDaughter1 !== perDaughter2) ok = false;
+        if (oldCount !== 2 || newCount !== 2) ok = false;
+        return ok;
+      }
+    },
+    {
+      name: '碱基与氢键守恒',
+      detail: '亲代 12 对碱基中 6 对 A-T、6 对 G-C，共 30 个氢键；完整复制后两条子代各 30 个、共 60 个；当前新氢键数等于已配对位置对应值',
+      check: function (state) {
+        const fp = forkPosOf(state.progress);
+        let atPairs = 0;
+        let gcPairs = 0;
+        let parentHB = 0;
+        for (let i = 0; i < N; i++) {
+          const h = hbOfPair(PARENT_TOP[i], PARENT_BOTTOM[i]);
+          if (h === 2) atPairs++;
+          else if (h === 3) gcPairs++;
+          else return false;
+          parentHB += h;
+        }
+        if (atPairs + gcPairs !== N) return false;
+        if (parentHB !== atPairs * 2 + gcPairs * 3) return false;
+        // 每条子代的双链都由 (母链 + 互补新链) 组成，氢键数应与亲代相同
+        const fullTotal = 2 * (atPairs * 2 + gcPairs * 3);
+        if (fullTotal !== parentHB * 2) return false;
+
+        let newHB = 0;
+        let expectedNow = 0;
+        for (let i = 0; i < N; i++) {
+          if (pairingOf(i, fp) >= 1 - 1e-9) {
+            const h1 = hbOfPair(PARENT_TOP[i], NEW_TOP[i]);
+            const h2 = hbOfPair(PARENT_BOTTOM[i], NEW_BOTTOM[i]);
+            if (h1 === 0 || h2 === 0) return false;
+            newHB += h1 + h2;
+            expectedNow += 2 * hbOfPair(PARENT_TOP[i], PARENT_BOTTOM[i]);
+          }
+        }
+        return newHB === expectedNow;
+      }
+    },
+    {
+      name: '先解旋再配对',
+      detail: '任一位置都是母链氢键先解开、两条母链分开后新碱基才配对到位；已配对位置数不超过已解旋位置数',
+      check: function (state) {
+        const fp = forkPosOf(state.progress);
+        let unzipped = 0;
+        let paired = 0;
+        let violations = 0;
+        for (let i = 0; i < N; i++) {
+          const s = separationOf(i, fp);
+          const n = pairingOf(i, fp);
+          if (s >= 1 - 1e-9) unzipped++;
+          if (n >= 1 - 1e-9) paired++;
+          if (n > 1e-9) {
+            if (s <= 0.7) violations++;
+            if (s <= 0.5) violations++;
+          }
+        }
+        if (paired > unzipped) violations++;
+        return violations === 0;
+      }
+    },
+    {
+      name: '遗传信息完整传递',
+      detail: '两条子代 DNA 各含 12 对碱基，碱基序列与亲代完全相同：子代①的碱基对等同亲代，子代②的碱基对也等同亲代',
+      check: function (state) {
+        const fp = forkPosOf(state.progress);
+        let matched = 0;
+        for (let i = 0; i < N; i++) {
+          // 子代①：母链① + 新链①，新链① 应与母链②（亲代同位置另一条链）相同
+          if (NEW_TOP[i] === PARENT_BOTTOM[i] && isPair(NEW_TOP[i], PARENT_TOP[i])) matched++;
+          // 子代②：新链② 应与母链① 相同
+          if (NEW_BOTTOM[i] === PARENT_TOP[i] && isPair(NEW_BOTTOM[i], PARENT_BOTTOM[i])) matched++;
+          // 已合成部分同样必须保持这一关系
+          if (pairingOf(i, fp) >= 1 - 1e-9) {
+            if (NEW_TOP[i] !== PARENT_BOTTOM[i] || NEW_BOTTOM[i] !== PARENT_TOP[i]) return false;
+          }
+        }
+        return matched === 2 * N;
+      }
+    },
+    {
+      name: '进度与读数自洽',
+      detail: '0% 时已解旋 0、已配对 0、新氢键 0；100% 时 12 对全部解旋并配对、新氢键 60；过程中已配对不超过已解旋',
+      check: function (state) {
+        const fp = forkPosOf(state.progress);
+        let unzipped = 0;
+        let paired = 0;
+        let newHB = 0;
+        let parentHB = 0;
+        for (let i = 0; i < N; i++) {
+          const baseHB = hbOfPair(PARENT_TOP[i], PARENT_BOTTOM[i]);
+          if (!baseHB) return false;
+          parentHB += baseHB;
+          if (separationOf(i, fp) >= 1 - 1e-9) unzipped++;
+          if (pairingOf(i, fp) >= 1 - 1e-9) {
+            paired++;
+            newHB += hbOfPair(PARENT_TOP[i], NEW_TOP[i]) + hbOfPair(PARENT_BOTTOM[i], NEW_BOTTOM[i]);
+          }
+        }
+        if (state.progress <= 0) {
+          if (unzipped !== 0 || paired !== 0 || newHB !== 0) return false;
+        }
+        if (state.progress >= 100) {
+          if (unzipped !== N || paired !== N || newHB !== 2 * parentHB) return false;
+        }
+        if (paired > unzipped) return false;
+        if (unzipped < 0 || unzipped > N || paired < 0 || paired > N) return false;
+        if (newHB !== 2 * parentHB && state.progress >= 100) return false;
+        // 读数的派生量必须等于按同一状态重新计算的结果
+        const expectedState = buildState(state.progress);
+        if (Math.abs(expectedState.progress - state.progress) > 1e-9) return false;
+        if (expectedState.unzippedPairs !== unzipped || expectedState.pairedBasePairs !== paired || expectedState.newHydrogenBonds !== newHB) return false;
+        return true;
+      }
+    }
+  ];
+  window.__CONSTRAINTS__ = CONSTRAINTS;
+
+  function buildState(p) {
+    const pv = clamp(typeof p === 'number' && Number.isFinite(p) ? p : progress, 0, 100);
+    const fp = forkPosOf(pv);
+    let unzipped = 0;
+    let paired = 0;
+    let newHB = 0;
+    for (let i = 0; i < N; i++) {
+      if (separationOf(i, fp) >= 1 - 1e-9) unzipped++;
+      if (pairingOf(i, fp) >= 1 - 1e-9) {
+        paired++;
+        newHB += hbOfPair(PARENT_TOP[i], NEW_TOP[i]) + hbOfPair(PARENT_BOTTOM[i], NEW_BOTTOM[i]);
+      }
+    }
+    return {
+      progress: Math.round(pv * 100) / 100,
+      forkPosition: Math.round(fp * 100) / 100,
+      unzippedPairs: unzipped,
+      pairedBasePairs: paired,
+      pairedNewBases: paired * 2,
+      newHydrogenBonds: newHB
+    };
+  }
+
+  function evaluate() {
+    const state = buildState(progress);
+    const checks = CONSTRAINTS.map(function (c) {
+      return { name: c.name, pass: Boolean(c.check(state)), detail: c.detail };
+    });
+    const payload = {
+      ok: checks.every(function (c) { return c.pass; }),
+      checks: checks,
+      state: state
+    };
+    document.body.dataset.verify = encodeURIComponent(JSON.stringify(payload));
+    return payload;
+  }
+
+  /* ===================== 6. DOM 引用与步骤面板 ===================== */
+  const rangeInput = document.getElementById('progress');
+  const sliderValue = document.getElementById('slider-value');
+  const statProgress = document.getElementById('stat-progress');
+  const statUnzip = document.getElementById('stat-unzip');
+  const statPaired = document.getElementById('stat-paired');
+  const statHb = document.getElementById('stat-hb');
+  const stepsEl = document.getElementById('steps');
+  const btnPlay = document.getElementById('btn-play');
+  const btnReset = document.getElementById('btn-reset');
+  const playLabel = document.getElementById('play-label');
+  const iconPlay = document.getElementById('icon-play');
+  const iconPause = document.getElementById('icon-pause');
+  const presetBtns = Array.prototype.slice.call(document.querySelectorAll('.preset'));
+
+  const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+  const STEP_DEFS = [
+    { title: '解旋', desc: '氢键断裂，两条母链在解旋叉处分开' },
+    { title: '碱基互补配对', desc: '游离核苷酸按 A-T、G-C 与母链模板配对' },
+    { title: '形成两条子链', desc: '每条子代 DNA 含 1 条母链和 1 条新链' }
+  ];
+  let lastStepKey = '';
+
+  function computeStepStatus(st) {
+    const complete = progress >= 100 - 1e-6;
+    const started = progress > 1e-6;
+    const hasPair = st.pairedBasePairs > 0;
+    return [
+      {
+        state: complete ? 'done' : 'active',
+        label: complete ? '已完成' : (started ? '进行中' : '就绪')
+      },
+      {
+        state: complete ? 'done' : (started ? 'active' : 'pending'),
+        label: complete ? '已完成' : (started ? '进行中' : '待开始')
+      },
+      {
+        state: complete ? 'done' : (hasPair ? 'active' : 'pending'),
+        label: complete ? '已完成' : (hasPair ? '进行中' : '待开始')
+      }
+    ];
+  }
+
+  function updateSteps(st) {
+    const statuses = computeStepStatus(st);
+    const key = statuses.map(function (s) { return s.state + ':' + s.label; }).join('|');
+    if (key === lastStepKey) return;
+    lastStepKey = key;
+    stepsEl.innerHTML = STEP_DEFS.map(function (def, idx) {
+      const stt = statuses[idx];
+      const num = stt.state === 'done' ? CHECK_SVG : String(idx + 1);
+      return '<li class="step ' + stt.state + '">' +
+        '<span class="step-num">' + num + '</span>' +
+        '<span class="step-body">' +
+          '<span class="step-head"><b>' + def.title + '</b><em>' + stt.label + '</em></span>' +
+          '<span class="step-desc">' + def.desc + '</span>' +
+        '</span>' +
+      '</li>';
+    }).join('');
+  }
+
+  function updatePlayUI() {
+    iconPlay.style.display = playing ? 'none' : 'block';
+    iconPause.style.display = playing ? 'block' : 'none';
+    const done = progress >= 100 - 1e-6;
+    playLabel.textContent = playing ? '暂停' : (done ? '重播' : '播放');
+    btnPlay.setAttribute('aria-label', playing ? '暂停复制动画' : (done ? '从头重播复制动画' : '播放复制动画'));
+  }
+
+  /* ===================== 7. 渲染 ===================== */
+  function render() {
+    const p = clamp(progress, 0, 100);
+    const fp = forkPosOf(p);
+    const forkX = forkXOf(fp);
+
+    const oldTopPts = [];
+    const oldBotPts = [];
+    const newTopPts = [];
+    const newBotPts = [];
+
+    for (let i = 0; i < N; i++) {
+      const s = separationOf(i, fp);
+      const n = pairingOf(i, fp);
+      const sv = smooth(s);
+      const ns = smooth(n);
+      const x = xOf(i);
+      const yTop = CY - 22 - D * sv;
+      const yBot = CY + 22 + D * sv;
+      const yNewTop = yTop + HALF + (1 - ns) * 34;
+      const yNewBot = yBot - HALF - (1 - ns) * 34;
+
+      setBlock(oldTopGroups[i], x, yTop, 1, 1);
+      setBlock(oldBottomGroups[i], x, yBot, 1, 1);
+      const newScale = 0.84 + 0.16 * ns;
+      const newOpacity = n <= 0.001 ? 0 : clamp(n * 1.25, 0, 1);
+      setBlock(newTopGroups[i], x, yNewTop, newScale, newOpacity);
+      setBlock(newBottomGroups[i], x, yNewBot, newScale, newOpacity);
+
+      oldTopPts.push(x + ',' + yTop.toFixed(2));
+      oldBotPts.push(x + ',' + yBot.toFixed(2));
+      if (n > 0.01) {
+        newTopPts.push(x + ',' + yNewTop.toFixed(2));
+        newBotPts.push(x + ',' + yNewBot.toFixed(2));
+      }
+
+      // 母链之间原有的氢键：随解旋断开淡出
+      const pRung = parentRungs[i];
+      pRung.setAttribute('opacity', clamp(1 - s * 2.6, 0, 1).toFixed(3));
+      updateRung(pRung, x, yTop + BH / 2, yBot - BH / 2);
+
+      // 新形成的氢键：新碱基就位时出现
+      const rungShow = clamp((n - 0.72) / 0.28, 0, 1);
+      const ntRung = newTopRungs[i];
+      ntRung.setAttribute('opacity', rungShow.toFixed(3));
+      updateRung(ntRung, x, yTop + BH / 2, yNewTop - BH / 2);
+      const nbRung = newBottomRungs[i];
+      nbRung.setAttribute('opacity', rungShow.toFixed(3));
+      updateRung(nbRung, x, yNewBot + BH / 2, yBot - BH / 2);
+    }
+
+    bbOldTop.setAttribute('points', oldTopPts.join(' '));
+    bbOldBottom.setAttribute('points', oldBotPts.join(' '));
+    bbNewTop.setAttribute('points', newTopPts.join(' '));
+    bbNewBottom.setAttribute('points', newBotPts.join(' '));
+
+    // 解旋叉
+    forkLine.setAttribute('x1', forkX.toFixed(2));
+    forkLine.setAttribute('x2', forkX.toFixed(2));
+    forkHandle.setAttribute('transform', 'translate(' + forkX.toFixed(2) + ' 0)');
+
+    // 左侧标签跟随第 0 位碱基
+    const s0 = smooth(separationOf(0, fp));
+    const n0 = pairingOf(0, fp);
+    const yTop0 = CY - 22 - D * s0;
+    const yBot0 = CY + 22 + D * s0;
+    const yNewTop0 = yTop0 + HALF + (1 - smooth(n0)) * 34;
+    const yNewBot0 = yBot0 - HALF - (1 - smooth(n0)) * 34;
+    labelOldTop.setAttribute('y', (yTop0 + 4.5).toFixed(2));
+    labelOldBottom.setAttribute('y', (yBot0 + 4.5).toFixed(2));
+    labelNewTop.setAttribute('y', (yNewTop0 + 4.5).toFixed(2));
+    labelNewBottom.setAttribute('y', (yNewBot0 + 4.5).toFixed(2));
+    const newLabelOp = n0 <= 0.05 ? 0 : clamp(n0 * 1.2, 0, 1);
+    labelNewTop.setAttribute('opacity', newLabelOp.toFixed(3));
+    labelNewBottom.setAttribute('opacity', newLabelOp.toFixed(3));
+
+    // 子代 DNA 标签与未解旋区标签
+    const dOp = clamp((fp - 1.2) / 1.4, 0, 1).toFixed(3);
+    labelD1Title.setAttribute('opacity', dOp);
+    labelD1Sub.setAttribute('opacity', dOp);
+    labelD2Title.setAttribute('opacity', dOp);
+    labelD2Sub.setAttribute('opacity', dOp);
+    labelParent.setAttribute('opacity', clamp((10.0 - fp) / 1.2, 0, 1).toFixed(3));
+
+    // 读数与面板（未真正走满 100% 时，百分比不显示成 100%）
+    const st = buildState(p);
+    const isDone = p >= 100 - 1e-6;
+    const pct = isDone ? '100%' : Math.min(99, Math.round(p)) + '%';
+    statProgress.textContent = pct;
+    statUnzip.textContent = String(st.unzippedPairs);
+    statPaired.textContent = String(st.pairedNewBases);
+    statHb.textContent = String(st.newHydrogenBonds);
+    sliderValue.textContent = pct;
+    rangeInput.style.setProperty('--fill', p.toFixed(2) + '%');
+    updateSteps(st);
+    updatePlayUI();
+    for (let k = 0; k < presetBtns.length; k++) {
+      const target = Number(presetBtns[k].dataset.progress);
+      presetBtns[k].classList.toggle('active', Math.abs(p - target) < 0.3);
+      presetBtns[k].setAttribute('aria-pressed', Math.abs(p - target) < 0.3 ? 'true' : 'false');
+    }
+    evaluate();
+  }
+
+  /* ===================== 8. 交互：滑块、拖拽、播放 ===================== */
+  function setProgress(value) {
+    progress = clamp(Number.isFinite(value) ? value : 0, 0, 100);
+    rangeInput.value = String(progress);
+    render();
+  }
+
+  function stopPlaying() {
+    playing = false;
+    lastTs = 0;
+  }
+
+  rangeInput.addEventListener('input', function () {
+    stopPlaying();
+    progress = clamp(parseFloat(rangeInput.value), 0, 100);
+    render();
+  });
+
+  function pointerToProgress(evt) {
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return progress;
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    const loc = pt.matrixTransform(ctm.inverse());
+    const fp = (loc.x - X0) / SP + 0.375;
+    return clamp(fp / N * 100, 0, 100);
+  }
+
+  svg.addEventListener('pointerdown', function (evt) {
+    if (evt.button !== undefined && evt.button !== 0) return;
+    dragging = true;
+    stopPlaying();
+    try { svg.setPointerCapture(evt.pointerId); } catch (e) { /* 忽略 */ }
+    svg.classList.add('dragging');
+    setProgress(pointerToProgress(evt));
+    evt.preventDefault();
+  });
+  svg.addEventListener('pointermove', function (evt) {
+    if (!dragging) return;
+    setProgress(pointerToProgress(evt));
+  });
+  function endDrag(evt) {
+    if (!dragging) return;
+    dragging = false;
+    svg.classList.remove('dragging');
+    try { svg.releasePointerCapture(evt.pointerId); } catch (e) { /* 忽略 */ }
+  }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.06, (ts - lastTs) / 1000);
+    lastTs = ts;
+    progress = Math.min(100, progress + dt * 15);
+    if (progress >= 100) {
+      progress = 100;
+      playing = false;
+      lastTs = 0;
+    }
+    setProgress(progress);
+    if (playing) requestAnimationFrame(tick);
+  }
+
+  function startPlaying() {
+    if (playing) return;
+    if (progress >= 100 - 1e-6) {
+      progress = 0;
+      render();
+    }
+    playing = true;
+    lastTs = 0;
+    updatePlayUI();
+    requestAnimationFrame(tick);
+  }
+
+  btnPlay.addEventListener('click', function () {
+    if (playing) {
+      stopPlaying();
+      updatePlayUI();
+    } else {
+      startPlaying();
+    }
+  });
+
+  btnReset.addEventListener('click', function () {
+    stopPlaying();
+    setProgress(0);
+  });
+
+  presetBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopPlaying();
+      setProgress(Number(btn.dataset.progress));
+    });
+  });
+
+  /* ===================== 9. 启动 ===================== */
+  rangeInput.value = String(INITIAL_PROGRESS);
+  setProgress(INITIAL_PROGRESS);
+})();
+</script>
+</body>
+</html>

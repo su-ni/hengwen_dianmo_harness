@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 考场 · 作答</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* examrun · 无壳全屏作答：松雾底 + 蓝紫光斑 + 点阵；顶条 64 + 左题卡 936×620 / 右答题卡 400×686 + 底部切题条 50 */
+
+    /* 背景层（同 practicerun / bootfail 无壳做法） */
+    .stage { background-color: var(--bg); }
+    .stage::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1000px 720px at 4% -10%, var(--glow-blue) 0%, var(--glow-blue-0) 70%),
+        radial-gradient(1080px 760px at 98% 110%, var(--glow-violet) 0%, var(--glow-violet-0) 70%);
+      background-repeat: no-repeat;
+    }
+    .stage::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    .er-main {
+      position: relative; z-index: 1;
+      width: 1440px; height: 900px;
+      padding: 0 40px 26px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* ---------- 顶条 64：左 退出作答 | 中 卷名 | 右 计时 ---------- */
+    .er-top {
+      width: 1360px; height: 64px; flex: none;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    }
+    .er-exit { justify-self: start; height: 38px; padding: 0 14px; gap: 6px; font-size: 14px; font-weight: 700; }
+    .er-exit .ico { width: 15px; height: 15px; }
+    .er-title {
+      justify-self: center;
+      font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .er-timer {
+      justify-self: end;
+      height: 38px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 7px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      color: var(--ink); white-space: nowrap;
+    }
+    .er-timer .ico { width: 15px; height: 15px; color: var(--accent); }
+    .er-timer-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3);
+    }
+    .er-timer b {
+      font-family: var(--mono); font-size: 16px; line-height: 20px; font-weight: 800;
+      letter-spacing: .02em; color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 主体两栏：左 936 题列 | 24 | 右 400 答题卡 ---------- */
+    .er-body {
+      width: 1360px; flex: 1; min-height: 0;
+      padding-top: 12px;
+      display: grid; grid-template-columns: 936px 400px; column-gap: 24px;
+      align-items: center;
+    }
+    .er-left { width: 936px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* ---------- 主对象：题卡 936×620（奶白 + 2px 墨线 + 右下切角 + 4px 硬影） ---------- */
+    .er-card {
+      width: 936px; height: 620px; flex: none;
+      padding: 26px 36px 26px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+      display: flex; flex-direction: column;
+    }
+    .er-card-head { height: 26px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .er-tag {
+      height: 26px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink); white-space: nowrap;
+    }
+    .er-src {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .er-stem {
+      margin-top: 16px; height: 84px; flex: none;
+      display: flex; align-items: center;
+      font-size: 60px; line-height: 84px; font-weight: 900; letter-spacing: .01em;
+      color: var(--ink); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .er-uline { margin-top: 6px; width: 64px; height: 6px; flex: none; border-radius: 3px; background: var(--accent); }
+
+    /* ---------- 四个大选项 2×2 ---------- */
+    .er-opts { margin-top: 24px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .er-opt {
+      height: 96px; padding: 0 18px;
+      display: flex; align-items: center; gap: 14px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+      text-align: left;
+    }
+    .er-opt:hover { background: var(--surface-3); }
+    .er-opt-k {
+      width: 42px; height: 42px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 11px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 16px; line-height: 1; font-weight: 800;
+      color: var(--ink-2);
+    }
+    .er-opt-v {
+      font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -.01em;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .er-opt-s {
+      margin-left: auto; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 14px; line-height: 20px; font-weight: 800; white-space: nowrap;
+    }
+    .er-opt-s .ico { width: 16px; height: 16px; color: var(--accent-soft); }
+    .er-opt.on {
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent);
+    }
+    .er-opt.on:hover { background: var(--line-ink); }
+    .er-opt.on .er-opt-k { background: var(--surface); color: var(--line-ink); box-shadow: none; }
+
+    /* ---------- 判定条 68：已选态 ---------- */
+    .er-state {
+      margin-top: auto; height: 68px; flex: none;
+      padding: 0 18px;
+      display: flex; align-items: center; gap: 12px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      white-space: nowrap;
+    }
+    .er-sico {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ink);
+    }
+    .er-sico .ico { width: 17px; height: 17px; }
+    .er-stext { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+    .er-ssub {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 13px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------- 切题条 50：上一题 | 16 格题号 | 下一题 ---------- */
+    .er-nav { width: 936px; height: 50px; flex: none; display: flex; align-items: center; gap: 16px; }
+    .er-nav .btn { height: 44px; padding: 0 18px; font-size: 15px; font-weight: 800; }
+    .er-nav .btn .ico { width: 15px; height: 15px; }
+    .er-nav .btn[disabled] { opacity: .38; cursor: default; }
+    .er-nav .btn[disabled]:hover { background: var(--surface); }
+    .er-track { flex: 1; height: 12px; display: flex; gap: 5px; }
+    .er-track i { flex: 1; height: 12px; border-radius: 4px; background: var(--line-2); }
+    .er-track i.done { background: var(--ink-2); }
+    .er-track i.cur { background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--line-ink); }
+
+    /* ---------- 右：答题卡 400×686（练习黄糖果面 + 2px 墨线 + 右下切角 + 4px 硬影） ---------- */
+    .er-sheet {
+      width: 400px; height: 686px; flex: none;
+      padding: 22px 22px 22px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2);
+      display: flex; flex-direction: column;
+    }
+    .er-sheet-head { height: 28px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .er-sheet-ic {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px 9px 3px 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--c-yellow-d);
+    }
+    .er-sheet-ic .ico { width: 14px; height: 14px; }
+    .er-sheet-t { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .er-sheet-cnt {
+      margin-left: auto;
+      height: 24px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 16 格题号：4×4，每格 81.5×64 */
+    .er-grid {
+      margin-top: 14px; flex: none;
+      display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 64px);
+      gap: 10px;
+    }
+    .er-cell {
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 18px; line-height: 1; font-weight: 800;
+      color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .er-cell.done {
+      background: var(--line-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--c-line);
+      color: var(--accent-ink);
+    }
+    .er-cell.cur {
+      position: relative;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 3px var(--line-ink), 3px 3px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .er-cell.cur::after {
+      content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px;
+      height: 4px; border-radius: 2px; background: var(--accent);
+    }
+
+    /* 卡底：卷面合计 + 交卷 */
+    .er-sheet-foot { margin-top: auto; flex: none; display: flex; flex-direction: column; gap: 12px; }
+    .er-sheet-meta {
+      height: 20px; display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--c-yellow-d); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .er-submit {
+      width: 100%; height: 52px; padding: 0 16px; gap: 8px;
+      font-size: 16px; font-weight: 800; letter-spacing: .01em;
+    }
+    .er-submit .ico { width: 16px; height: 16px; }
+  </style>
+
+  <style id="er-types-css">
+    /* 通用题型：题干分档 / 题图 / 填空 / 解答 */
+    .er-stem { height: auto; min-height: 84px; max-height: 110px; overflow: auto; white-space: normal; align-items: center; }
+    .er-stem.is-md { font-size: 32px; line-height: 44px; font-weight: 900; min-height: 52px; }
+    .er-stem.is-long { font-size: 19px; line-height: 29px; font-weight: 700; align-items: flex-start; padding-top: 4px; max-height: 104px; }
+    .er-fig { margin-top: 10px; flex: none; width: 100%; height: 86px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-2); overflow: hidden; }
+    .er-fig svg { height: 78px; width: auto; display: block; }
+    .er-write { margin-top: 24px; flex: none; display: none; }
+    .er-blanks { display: flex; flex-direction: column; gap: 14px; }
+    .er-blank-row { display: flex; align-items: center; gap: 14px; }
+    .er-blank-k { width: 54px; flex: none; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
+    .er-blank { flex: 1; min-width: 0; height: 58px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-ink); font-size: 22px; font-weight: 800; color: var(--ink); font-family: inherit; outline: none; }
+    .er-blank:focus, .er-blank:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--line-ink); }
+    .er-essay { display: block; width: 100%; height: 150px; box-sizing: border-box; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-ink); font-size: 16px; line-height: 1.7; font-family: inherit; color: var(--ink); resize: none; outline: none; }
+    .er-essay:focus, .er-essay:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--line-ink); }
+    .er-essay-tools { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .er-attach { height: 40px; padding: 0 14px; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--line-ink); background: var(--surface); font-size: 13px; font-weight: 800; color: var(--ink); cursor: pointer; font-family: inherit; }
+    .er-essay-tag { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); }
+  </style>
+</head>
+<body data-face="examrun">
+  <div class="stage" id="stage">
+    <main class="er-main">
+      <!-- 顶条：退出作答 | 卷名 | 计时 -->
+      <header class="er-top">
+        <a class="btn btn-sec er-exit" href="exam.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>退出作答</span>
+        </a>
+        <div class="er-title">2025 年 · 高等数学真题</div>
+        <div class="er-top-r">
+          <span class="er-timer" aria-label="计时">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6M12 2.5V5"/></svg>
+            <span class="er-timer-k">计时</span>
+            <b>12:40</b>
+          </span>
+          <button class="btn btn-sec er-sheet-btn" type="button" aria-controls="er-sheet" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+            <span>答题卡</span>
+            <b class="er-sheet-btn-n">0 / 0</b>
+          </button>
+          <button class="btn btn-primary er-submit" type="button" aria-disabled="true">
+            <span>交卷并算分</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="er-body">
+        <!-- 左列：题卡 + 切题条 -->
+        <div class="er-left">
+          <section class="er-card" aria-label="第 3 题 · 单项选择">
+            <div class="er-card-head">
+              <span class="er-tag">第 3 题 · 单项选择</span>
+              <span class="er-src">2025 年 · 高等数学真题</span>
+            </div>
+
+            <div class="er-stem">∫₀¹ (2x+1)³ dx = ?</div>
+            <div class="er-fig" id="er-fig" style="display:none"></div>
+        <i class="er-uline" aria-hidden="true"></i>
+
+            <div class="er-opts" role="group" aria-label="选项">
+              <button class="er-opt" type="button" data-k="A"><span class="er-opt-k">A</span><span class="er-opt-v">8</span></button>
+              <button class="er-opt" type="button" data-k="B"><span class="er-opt-k">B</span><span class="er-opt-v">10</span></button>
+              <button class="er-opt on" type="button" data-k="C" aria-pressed="true">
+                <span class="er-opt-k">C</span><span class="er-opt-v">12</span>
+                <span class="er-opt-s">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                  <span>已选</span>
+                </span>
+              </button>
+              <button class="er-opt" type="button" data-k="D"><span class="er-opt-k">D</span><span class="er-opt-v">16</span></button>
+            </div>
+
+            <div class="er-write" aria-label="作答区"></div>
+
+        <div class="er-state">
+              <span class="er-sico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              </span>
+              <span class="er-stext">已选 C · 12</span>
+              <span class="er-ssub">第 3 题 / 16 题</span>
+            </div>
+          </section>
+
+          <nav class="er-nav" aria-label="切题">
+            <button class="btn btn-sec" type="button" disabled>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+              <span>上一题</span>
+            </button>
+            <div class="er-track" aria-hidden="true">
+              <i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <button class="btn btn-sec" type="button">
+              <span>下一题</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </nav>
+        </div>
+
+        <div class="er-sheet-scrim" id="er-sheet-scrim" hidden></div>
+        <!-- 右列：答题卡（默认收起为抽屉，点顶栏「答题卡」或底部题轨时展开） -->
+        <aside class="er-sheet" id="er-sheet" aria-label="答题卡">
+          <div class="er-sheet-head">
+            <span class="er-sheet-ic" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>
+            </span>
+            <h2 class="er-sheet-t">答题卡</h2>
+            <span class="er-sheet-cnt">已答 3 / 16</span>
+            <button class="er-sheet-x" type="button" aria-label="收起答题卡">✕</button>
+          </div>
+
+          <div class="er-grid" aria-label="题号 1 至 16">
+            <span class="er-cell done">01</span>
+            <span class="er-cell done">02</span>
+            <span class="er-cell done cur" aria-current="true">03</span>
+            <span class="er-cell">04</span>
+            <span class="er-cell">05</span>
+            <span class="er-cell">06</span>
+            <span class="er-cell">07</span>
+            <span class="er-cell">08</span>
+            <span class="er-cell">09</span>
+            <span class="er-cell">10</span>
+            <span class="er-cell">11</span>
+            <span class="er-cell">12</span>
+            <span class="er-cell">13</span>
+            <span class="er-cell">14</span>
+            <span class="er-cell">15</span>
+            <span class="er-cell">16</span>
+          </div>
+
+          <div class="er-sheet-foot">
+            <div class="er-sheet-meta">
+              <span>16 题 · 满分 100</span>
+              <span>已答 3 · 未答 13</span>
+            </div>
+            <p class="er-sheet-tip">答题卡只用来快速跳题；交卷按钮在顶栏，随时可点。点题号会跳题并自动收起。</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

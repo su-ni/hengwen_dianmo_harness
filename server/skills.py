@@ -22,9 +22,25 @@ from __future__ import annotations
 import os
 import re
 
+from . import config
+
 # 项目根：本文件在 server/ 下，往上一层就是项目根
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(_ROOT, "skills")
+
+
+def _sections(body):
+    """按 Markdown 标题行切出各节 {level, title, chars}。"""
+    out = []
+    cur = None
+    for line in (body or "").splitlines():
+        m = re.match(r"^(#{1,6})\s+(.*\S)\s*$", line)
+        if m:
+            cur = {"level": len(m.group(1)), "title": m.group(2).strip(), "chars": 0}
+            out.append(cur)
+        elif cur is not None:
+            cur["chars"] += len(line) + 1
+    return out
 
 _NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -97,6 +113,10 @@ def discover():
         if not desc:
             # description 是模型唯一的路由信息，没有就等于模型永远用不上它
             continue
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            size = len(raw.encode("utf-8"))
         out[sk_name] = {
             "name": sk_name,
             "description": desc,
@@ -105,6 +125,9 @@ def discover():
             "model_can": meta.get("disable-model-invocation", False) is not True,
             "path": path,
             "body": body,
+            "bytes": size,
+            "sections": _sections(body),
+            "meta": meta,
         }
     return [out[k] for k in sorted(out)]
 
@@ -132,6 +155,15 @@ def list_public():
     """给界面看的完整列表（含正文预览，方便人判断要不要开）。"""
     out = []
     for s in discover():
+        rel = None
+        try:
+            rel = os.path.relpath(s["path"], _ROOT).replace("\\", "/")
+        except Exception:
+            rel = None
+        meta = s.get("meta") or {}
+        public_meta = {k: meta.get(k) for k in ("name", "description", "whenToUse",
+                                                "tags", "triggers")
+                       if k in meta}
         out.append({
             "name": s["name"],
             "description": s["description"],
@@ -140,5 +172,30 @@ def list_public():
             "modelCan": s["model_can"],
             "chars": len(s["body"] or ""),
             "preview": (s["body"] or "")[:400],
+            "path": rel,
+            "bytes": s.get("bytes"),
+            "sections": s.get("sections") or [],
+            "frontmatter": public_meta,
         })
     return out
+
+
+def detail_public(name):
+    """单个技能的公开详情（正文 + 元数据）。"""
+    s = load(name)
+    if not s:
+        return None
+    rel = None
+    try:
+        rel = os.path.relpath(s["path"], _ROOT).replace("\\", "/")
+    except Exception:
+        rel = None
+    meta = s.get("meta") or {}
+    public_meta = {k: meta.get(k) for k in ("name", "description", "whenToUse",
+                                            "tags", "triggers")
+                   if k in meta}
+    return {"ok": True, "name": s["name"], "description": s["description"],
+            "whenToUse": s["when"], "body": s["body"],
+            "path": rel, "bytes": s.get("bytes"),
+            "sections": s.get("sections") or [],
+            "frontmatter": public_meta}

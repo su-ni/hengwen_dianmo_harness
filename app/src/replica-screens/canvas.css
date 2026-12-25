@@ -1,0 +1,22 @@
+:root{color-scheme:light}
+  /* canvas · 私有布局（cv-） */
+  .cv-ic{width:16px;height:16px;flex:none}
+
+  .cv-bar{flex:none;display:flex;align-items:center;gap:10px;height:46px;padding:0 10px 0 14px;border-radius:23px}
+  .cv-bar-name{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:800;white-space:nowrap}
+  .cv-bar-name .tile-ico{width:28px;height:28px;border-radius:9px}
+  .cv-bar-name .tile-ico .cv-ic{width:15px;height:15px}
+  .cv-count{font-size:12px;font-weight:700;color:var(--ink3);background:rgba(25,25,25,.05);padding:4px 9px;border-radius:99px;white-space:nowrap}
+  .cv-sp{flex:1}
+  .cv-hint{font-size:12.5px;font-weight:600;color:var(--ink3);white-space:nowrap}
+  .cv-zoom{display:inline-flex;align-items:center;gap:2px;height:32px;border-radius:99px;background:#F4F3EF;padding:0 2px}
+  .cv-zoom button{border:0;background:transparent;width:30px;height:30px;border-radius:50%;font-size:18px;font-weight:600;line-height:1;
+    cursor:pointer;color:var(--ink2);display:grid;place-items:center}
+  .cv-zoom button:hover{background:#fff;color:var(--ink)}
+  .cv-zoom-val{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink2);min-width:44px;text-align:center}
+  .cv-div{width:1px;height:22px;background:var(--line2);flex:none}
+
+  .cv-canvas{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 0;overflow:hidden}
+  .cv-graph{flex:1;min-height:0;width:100%;display:block}
+  .cv-foot{flex:none;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;font-size:12.5px;font-weight:600;color:var(--ink3)}
+  .cv-foot i{font-style:normal;color:var(--ink3)}

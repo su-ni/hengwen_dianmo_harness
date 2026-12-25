@@ -27,10 +27,10 @@ from . import silent as _silent
 if __package__ in (None, ""):                       # 允许 python server/main.py 直接跑
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from server import (agent, asr, bili, config, context, datahub, notesrc, perm, platform_ai,
-                        store, streamer, tools, xmind)
+                        store, streamer, tools, translate, xmind)
 else:
     from . import (agent, asr, bili, config, context, datahub, notesrc, perm, platform_ai,
-                   store, streamer, tools, xmind)
+                   store, streamer, tools, translate, xmind)
 
 app = FastAPI(title="衡文点墨 HARNESS")
 
@@ -257,7 +257,7 @@ def _base_payload(full=False):
     # 否则「切到别的工作区还是那五科」—— 工作区就白分了。
     _wid = None
     try:
-        _wid = store.kv_get("ws.current") or None
+        _wid = store.current_workspace_id() or None
     except Exception:
         _wid = None
     d = datahub.bootstrap(include_lessons=bool(full), workspace_id=_wid)
@@ -365,11 +365,10 @@ async def api_skills():
 async def api_skill_one(name: str):
     """看一份技能的完整正文。"""
     from . import skills as _sk
-    s = _sk.load(name)
-    if not s:
+    d = _sk.detail_public(name)
+    if not d:
         return {"ok": False, "error": "没有这个技能"}
-    return {"ok": True, "name": s["name"], "description": s["description"],
-            "whenToUse": s["when"], "body": s["body"]}
+    return d
 
 
 @app.post("/api/onboard")
@@ -533,6 +532,24 @@ async def api_mode_set(request: Request):
     return {**modes.state(), "ok": r.get("ok"), "error": r.get("error")}
 
 
+@app.post("/api/translate")
+async def api_translate(request: Request):
+    """免费翻译（所有 AI 入口共用；不依赖模型 Key）。"""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    text = body.get("text") if isinstance(body, dict) else ""
+    if not str(text or "").strip():
+        return {"ok": False, "error": "没有要翻译的文字", "translation": "", "text": ""}
+    try:
+        return await run_in_threadpool(
+            translate.translate_text, text,
+            target=body.get("target"), source=body.get("source"))
+    except Exception as e:
+        return {"ok": False, "error": str(e) or "翻译失败", "translation": "", "text": ""}
+
+
 # ---------------------------------------------------------------- 模式闸（HTTP 层）
 def _mode_blocked():
     """计划模式下，HTTP 写接口一律拒绝。
@@ -549,6 +566,33 @@ def _mode_blocked():
 
 _PLAN_MSG = ("现在是「计划」模式，只读不改。"
              "要我动手就把模式切到「标准」或「自动」。")
+
+_READONLY_MSG = ("现在是「只看不改」档，改本机的操作被挡住了。"
+                 "要改就去设置里把权限档换成「先问我」或「完全信任」。")
+
+
+_GATE_FAIL_MSG = "写门禁检查失败，已拒绝写入：%s"
+
+
+def _write_blocked():
+    """写盘门禁：计划模式或权限档 readonly → 返回 {ok:false, blocked:true, error}；否则 None。
+
+    fail-closed：模式/权限档读取本身出错时也返回 blocked（不静默放行写操作）。
+    v16 REST 写接口（N3/N4/N8/N12）与 /api/ws 写路由统一调用；
+    人间批准例外 POST /api/plan-doc/{pid}/status 不套。
+    """
+    try:
+        from . import modes
+        if modes.is_readonly():
+            return {"ok": False, "error": _PLAN_MSG, "blocked": True}
+    except Exception as e:
+        return {"ok": False, "error": _GATE_FAIL_MSG % str(e)[:120], "blocked": True}
+    try:
+        if perm.mode() == "readonly":
+            return {"ok": False, "error": _READONLY_MSG, "blocked": True}
+    except Exception as e:
+        return {"ok": False, "error": _GATE_FAIL_MSG % str(e)[:120], "blocked": True}
+    return None
 
 @app.get("/api/ws")
 def api_ws_list():
@@ -568,8 +612,9 @@ async def api_ws_create(request: Request):
     参数都可缺：name 为空就「未命名工作区」；subjects 传 [] 就是空工作区。
     **不替用户编 exam_date** —— 访谈问出来的才写，没问就是 null（排课自己兜底）。
     """
-    if _mode_blocked():
-        return {"ok": False, "error": _PLAN_MSG, "blocked": True}
+    _blk = _write_blocked()
+    if _blk:
+        return _blk
     from . import workspaces as wsm
     try:
         body = await request.json()
@@ -584,16 +629,17 @@ async def api_ws_create(request: Request):
                         icon=body.get("icon"),
                         subjects=body.get("subjects") or [],
                         modules=body.get("modules"))
+        sid = ""
         if body.get("select", True):
             wsm.set_current(con, ws["id"])
-            # 会话指针也要跟着走：新建的工作区是空的，指针还指着上一个工作区的
-            # 会话的话，在里边说话会写进**旧工作区**的会话里 ——
-            # 表现就是「新建工作区了，但对话还在旧工作区」。
-            # 置空之后下一次开口会自动在这个工作区下开一条新会话。
-            rows = store.session_list(limit=1, workspace_id=ws["id"])
-            store.kv_set("agent.current_session",
-                         (rows[0]["id"] if rows else ""))
-        return {"ok": True, "ws": ws}
+            # 每个工作区默认带一条自己的会话：首页与问点墨共用它
+            try:
+                sid = agent.ensure_workspace_session(focus="chat", create=True) or ""
+            except Exception:
+                rows = store.session_list(limit=1, workspace_id=ws["id"])
+                sid = rows[0]["id"] if rows else ""
+                store.kv_set("agent.current_session", sid)
+        return {"ok": True, "ws": ws, "session": sid}
     finally:
         con.close()
 
@@ -612,8 +658,9 @@ def api_ws_one(wid: str):
 @app.post("/api/ws/{wid}")
 async def api_ws_update(wid: str, request: Request):
     """改工作区：名字 / 考试日期 / 每日时长 / 模块开关 / 归档。"""
-    if _mode_blocked():
-        return {"ok": False, "error": _PLAN_MSG, "blocked": True}
+    _blk = _write_blocked()
+    if _blk:
+        return _blk
     from . import workspaces as wsm
     try:
         body = await request.json()
@@ -636,6 +683,11 @@ async def api_ws_update(wid: str, request: Request):
             rest = [w for w in wsm.all_(con) if w["id"] != wid]
             store.kv_set("ws.current", (rest[0]["id"] if rest else ""))
             store.kv_set("agent.current_session", "")
+            if rest:
+                try:
+                    agent.ensure_workspace_session(focus="chat", create=True)
+                except Exception:
+                    pass
         return {"ok": bool(ws), "ws": ws, "error": "" if ws else "没有这个工作区"}
     finally:
         con.close()
@@ -643,18 +695,24 @@ async def api_ws_update(wid: str, request: Request):
 
 @app.post("/api/ws/{wid}/select")
 def api_ws_select(wid: str):
+    _blk = _write_blocked()
+    if _blk:
+        return _blk
     from . import workspaces as wsm
     con = store.connect()
     try:
         ok = wsm.set_current(con, wid)
+        sid = ""
         if ok:
-            # 会话指针跟着工作区走：切过去之后，当前会话必须是**这个工作区**的。
-            # 不清的话，指针还指着上一个工作区的会话，history() 就把别人的对话
-            # 端点到了新工作区里（用户看到的「新工作区里还有别的内容」）。
-            rows = store.session_list(limit=1, workspace_id=wid)
-            store.kv_set("agent.current_session",
-                         (rows[0]["id"] if rows else ""))
-        return {"ok": ok, "current": wsm.current(con),
+            # 切工作区 = 切到这个工作区自己的会话（没有就开一条）；
+            # 首页与问点墨看到的是同一条当前会话。
+            try:
+                sid = agent.ensure_workspace_session(focus="chat", create=True) or ""
+            except Exception:
+                rows = store.session_list(limit=1, workspace_id=wid)
+                sid = rows[0]["id"] if rows else ""
+                store.kv_set("agent.current_session", sid)
+        return {"ok": ok, "current": wsm.current(con), "session": sid,
                 "error": "" if ok else "没有这个工作区"}
     finally:
         con.close()
@@ -662,8 +720,9 @@ def api_ws_select(wid: str):
 
 @app.delete("/api/ws/{wid}")
 def api_ws_delete(wid: str, files: int = 0, purge: int = 0):
-    if _mode_blocked():
-        return {"ok": False, "error": _PLAN_MSG, "blocked": True}
+    _blk = _write_blocked()
+    if _blk:
+        return _blk
     """删工作区。
 
     files：是否删磁盘目录（默认不删）
@@ -694,6 +753,9 @@ def api_ws_plans(wid: str):
 @app.post("/api/ws/{wid}/plans")
 async def api_ws_plan_add(wid: str, request: Request):
     """落一份计划文档（计划模式的产出物，markdown 存工作区目录）。"""
+    _blk = _write_blocked()
+    if _blk:
+        return _blk
     from . import workspaces as wsm
     try:
         body = await request.json()
@@ -866,6 +928,48 @@ async def api_agent_compact(request: Request):
     return agent.set_compact(bool(on))
 
 
+_CTX_LIMITS = {"page": 120, "lesson_id": 120, "lesson_title": 120, "chapter": 80,
+               "subject_name": 80, "source": 120, "ref": 120,
+               "shot_id": 120, "chosen": 16, "subject": 40, "question": 500}
+
+
+def _sanitize_context(raw):
+    """页面上下文白名单 + 截断（≤900 字符），非 dict 忽略。"""
+    if not isinstance(raw, dict):
+        return None
+    out = {}
+    for k, lim in _CTX_LIMITS.items():
+        if k not in raw:
+            continue
+        v = raw.get(k)
+        if v is None:
+            continue
+        sv = str(v).strip()
+        if not sv:
+            continue
+        out[k] = sv[:lim]
+    if "pos_sec" in raw and raw.get("pos_sec") is not None:
+        try:
+            ps = float(raw.get("pos_sec"))
+            if ps == ps and ps >= 0:          # 非 NaN
+                out["pos_sec"] = round(ps, 1)
+        except (TypeError, ValueError):
+            pass
+    if not out:
+        return None
+    # 总序列化长度 ≤ 900：按字段累加裁剪
+    while len(json.dumps(out, ensure_ascii=False)) > 900 and out:
+        k = max(out.keys(), key=lambda x: len(str(out[x])))
+        v = out[k]
+        if isinstance(v, (int, float)):
+            out.pop(k, None)
+        elif len(str(v)) > 16:
+            out[k] = str(v)[:max(8, len(str(v)) // 2)]
+        else:
+            out.pop(k, None)
+    return out or None
+
+
 @app.post("/api/agent/stream")
 async def api_agent_stream(request: Request):
     """流式版 agent_turn。边算边推，前端做打字机。
@@ -885,6 +989,7 @@ async def api_agent_stream(request: Request):
     images = body.get("images") or None
     if images is not None and not isinstance(images, list):
         images = [str(images)]
+    agent_ctx = _sanitize_context(body.get("context"))
 
     import queue as _q
     import threading as _th
@@ -924,9 +1029,10 @@ async def api_agent_stream(request: Request):
             try:
                 if resuming:
                     # 续跑不带新话：agent.resume() 自己会把最后那句用户话重放一遍
-                    r = agent.resume(sink=sink, effort=effort)
+                    r = agent.resume(sink=sink, effort=effort, context=agent_ctx)
                 else:
-                    r = agent.turn(text, confirmed=confirmed, focus=focus, sink=sink, effort=effort, images=images)
+                    r = agent.turn(text, confirmed=confirmed, focus=focus, sink=sink,
+                                   effort=effort, images=images, context=agent_ctx)
                 # 气泡收尾：要人答 → heavy（可展开直接回复，D21）；否则 done
                 try:
                     from . import bubbles as _bb3
@@ -991,7 +1097,8 @@ async def api_agent_stream(request: Request):
                "stopped": bool(r.get("stopped")),
                "note": r.get("note"), "ask": r.get("ask"),
                # 操作卡也必须推出去：漏了它，界面上就只剩那串 JSON
-               "card": r.get("card")}
+               "card": r.get("card"),
+               "context_used": bool(agent_ctx)}
         # 收尾两件事：给会话起名 + 给 4 条下一步建议。
         # 放在这里而不是 turn 里：万一模型慢或失败，也**不拖累主回答** ——
         # 主回答已经完整吐出，这两项拿不到就是空，界面不显示而已。
@@ -1259,11 +1366,24 @@ if os.path.isdir(_APP_DIST):
     @app.get("/app", include_in_schema=False)
     @app.get("/app/{rel:path}", include_in_schema=False)
     def react_app(rel: str = ""):
-        """新版 React 前端。老的三件套（index.html/app.js/app.css）仍然挂在 /，
-           两边并存，随时可以来回切。"""
+        """前端静态入口。
+
+        默认入口 `/app`、`/app/` 重定向到 v16 正式界面 `/app/v16.html`；
+        构建产物里的独立入口/静态文件（v16.html、replica.html、v16/ 下嵌入页等）
+        路径真实存在就直接送该文件；旧 React 界面仍保留在 `/app/index.html`，
+        老的三件套（web/index.html + app.js/app.css）仍挂在 `/old/`。
+        """
         idx = os.path.join(_APP_DIST, "index.html")
         if not os.path.exists(idx):
             raise HTTPException(status_code=404, detail="还没构建 React 前端：cd app && npm run build")
+        if not rel:
+            v16 = os.path.join(_APP_DIST, "v16.html")
+            if os.path.isfile(v16):
+                return RedirectResponse(url="/app/v16.html", status_code=302)
+            return FileResponse(idx, headers={"Cache-Control": "no-store, must-revalidate"})
+        target = os.path.normpath(os.path.join(_APP_DIST, rel))
+        if target.startswith(_APP_DIST + os.sep) and os.path.isfile(target):
+            return FileResponse(target, headers={"Cache-Control": "no-store, must-revalidate"})
         return FileResponse(idx, headers={"Cache-Control": "no-store, must-revalidate"})
 
 app.mount("/img", StaticFiles(directory=os.path.join(config.WEB_DIR, "img")), name="img")
@@ -1316,9 +1436,12 @@ def old_app(rel: str = ""):
     return FileResponse(os.path.join(config.WEB_DIR, "index.html"), headers=_OLD_HEADERS)
 
 
-# ---- 新版 React 前端：根路径直接出新版 ----
+# ---- 默认入口：根路径跳到 v16 正式界面；旧界面保留 /old 与 /app/index.html ----
 @app.get("/", include_in_schema=False)
 def index():
+    v16 = os.path.join(_APP_DIST, "v16.html")
+    if os.path.exists(v16):
+        return RedirectResponse(url="/app/v16.html", status_code=302)
     idx = os.path.join(_APP_DIST, "index.html")
     if not os.path.exists(idx):
         return PlainTextResponse(
@@ -1693,6 +1816,11 @@ def favicon():
     return PlainTextResponse("", status_code=204)
 
 
+# v16 新增接口（N1–N14 + W1）：直接注册，导入失败就让启动失败（不静默 404）
+from . import v16api as _v16api
+app.include_router(_v16api.router)
+
+
 def _open_browser(url: str):
     """服务起来后开一次浏览器（只有明确要开的时候才开）。开不了就算了，不该因为这事起不来服务。"""
     try:
@@ -1742,13 +1870,14 @@ def _quiet_loop():
 def main():
     import threading
     import uvicorn
-    url = "http://%s:%d/" % (config.HOST, config.PORT)
-    print("衡文点墨 HARNESS → %s" % url)
-    print("（老界面还在：%sold）" % url)
+    root_url = "http://%s:%d/" % (config.HOST, config.PORT)
+    v16_url = "http://%s:%d/app/v16.html" % (config.HOST, config.PORT)
+    print("衡文点墨 HARNESS → %s" % v16_url)
+    print("（旧界面还在：%sold；旧 React 入口：%sapp/index.html）" % (root_url, root_url))
     # 默认不开浏览器：自动化跑测试、起后台服务的时候，突然弹窗会把人从正在干的事上打断。
     # 要开就明确说 —— start.bat 会设 SD_OPEN_BROWSER=1，双击启动照旧弹。
     if os.environ.get("SD_OPEN_BROWSER") == "1":
-        _open_browser(url)
+        _open_browser(v16_url)
     threading.Thread(target=_warm_kb, daemon=True, name="kb-warm").start()
     srv = uvicorn.Server(uvicorn.Config(app, host=config.HOST, port=config.PORT,
                                         log_level="warning"))

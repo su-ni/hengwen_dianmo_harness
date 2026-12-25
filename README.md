@@ -6,7 +6,9 @@
 
 ## 快速开始（评审用，三步）
 
-> 本包**已内置一个 DeepSeek Key**，解压即可直接对话，不需要自己申请。
+> 本包**不含任何 API Key 或登录态**。需要 AI 生成/讲解时，把 `server/config.example.json`
+> 复制为 `server/config.local.json`，填上自己的 `LLM_API_KEY`（或启动后在设置里填写）；
+> 不填也能启动，本机课程、题库、计划与练习功能照常可用，AI 相关功能会走平台出口或如实提示不可用。
 
 **1. 装 Python 3.11+**（只需一次）
 到 https://www.python.org/downloads/ 下载安装，**安装时务必勾选 `Add Python to PATH`**。
@@ -17,11 +19,11 @@
 若 Windows 弹出防火墙提示，点「允许访问」。
 
 **3. 开始用**
-浏览器打开 `http://127.0.0.1:8770/app/` → 点「新建工作区」→ 直接说一句需求，例如：
+浏览器打开 `http://127.0.0.1:8770/app/v16.html`（v16 正式界面；根路径 `/` 和 `/app/` 也会自动跳到 v16，旧三件套在 `/old/`，旧 React 界面在 `/app/index.html`）→ 直接说一句需求，例如：
 
 > 我要备考专升本计算机，2027 年 3 月考试，每天能学 120 分钟
 
-AI 会自己去 B 站搜课、核时长、入库、排计划。**包内是空库**，所有课程与题目都由 AI 现场联网获取，没有任何预置数据。
+AI 会自己去 B 站搜课、核时长、入库、排计划。本包已带一份本机运行数据（`data/study.db` 与 `data/` 下 JSON），打开即可看到课程与题目。
 
 ### 遇到问题
 
@@ -36,11 +38,11 @@ AI 会自己去 B 站搜课、核时长、入库、排计划。**包内是空库
 
 ## 强烈建议：先装 WorkBuddy 并登录（可选但推荐）
 
-本项目的模型接入有**三条通道**：自有 Key、WorkBuddy、Trae。包内已内置自有 Key，**不装也能用**；
+本项目的模型接入有**三条通道**：自有 Key、WorkBuddy、Trae。不填自有 Key 也能启动，
 但装了 WorkBuddy 并登录一个账号，体验会明显更稳，原因有三：
 
 1. **更稳的流式**：WorkBuddy 通道是项目最早打通、实测最充分的（2.6 秒吐完整 JSON），长回答不容易中途断流。
-2. **不消耗内置额度**：走平台账号，内置 Key 的额度留给真正需要的时候。
+2. **不消耗自有 Key 额度**：走平台账号，自有 Key 的额度留给真正需要的时候。
 3. **AI 自组织导航更完整**：导航生成依赖模型吐结构化 JSON，WorkBuddy 通道的格式合规率最高。
 
 **怎么装（3 分钟）**
@@ -92,7 +94,7 @@ python -m server.main                                    # 或 start.bat
 server/                 FastAPI 后端
   main.py               入口、路由、静态挂载
   agent.py              Agent 循环（多轮工具编排 + 流式事件）
-  tools.py              工具注册表（209 个，@tool 装饰器）
+  tools.py              工具注册表（213 个，@tool 装饰器）
   store.py              SQLite 数据层
   datahub.py            数据中枢（课程/题库/讲次装配）
   memories.py           记忆：五类、向量召回、三层分层、过期纠正
@@ -125,9 +127,9 @@ regress.py              一键回归脚本
 
 ### 对话与工具编排
 
-- **209 个工具**，20 个分组，全部可被模型调用；写盘类工具带权限档（只读 / 先问 / 完全信任）与二次确认
+- **213 个工具**，21 个分组，全部可被模型调用；写盘类工具带权限档（只读 / 先问 / 完全信任）与二次确认
 - **SSE 流式**：逐 token 推送，事件类型 `token / think / tool / step / run / substep / memory / retract / end`
-- **思考可视化**：`think` 与工具调用交错成时间线，刷新后按序复原
+- **执行过程可视化**：每一步是一张人话卡片（图标 + 动作 + 结果 + 状态，例如「核对课程时长与集数 · 21 集 · 7.5 小时 · 核对通过」），技术细节默认折叠；`think` 可展开查看，刷新后按序复原
 - **操作卡**：工具返回结构化卡片（课程候选、入库确认、计划文档），可点按执行
 - **撤回重答**：模型输出被判为不可信时发 `retract`，前端清空当前气泡重新接收
 - **上下文压缩**：按 token 预算裁剪历史，折叠记录可查
@@ -226,7 +228,7 @@ $env:MDSA_CONFIG='…\_demo\config.json'; python -m server.main
 
 ## MCP 支持
 
-210 个工具同时以 **Model Context Protocol** 暴露，可被 Claude Desktop、Cline、任意 MCP 客户端调用：
+213 个工具同时以 **Model Context Protocol** 暴露，可被 Claude Desktop、Cline、任意 MCP 客户端调用：
 
 ```bash
 python -m server.mcp_server        # stdio 传输，JSON-RPC 2.0
@@ -249,6 +251,21 @@ python -m server.mcp_server        # stdio 传输，JSON-RPC 2.0
 协议版本 `2025-11-25`，支持 `initialize` / `tools/list` / `tools/call` / `ping`。
 **不重写任何工具**：每一项都是把已有工具翻译成 MCP 形状，调用走同一个 `tools.call()`，
 权限、审计、工作区过滤全部沿用。
+
+自检：`python -m pytest -q tests/test_v16_backend.py -k mcp`（initialize / tools/list / tools/call / ping）。
+
+## 部署
+
+- systemd + Nginx、Docker Compose、空实例演示与一键脚本见 [`deploy/README.md`](deploy/README.md)。
+- 正式入口：`/app/v16.html`（`/` 与 `/app/` 自动跳转）；旧界面保留在 `/old/`。
+- 服务器部署只走 SSH 公钥，不把密码/Key 写进仓库；Nginx 的 SSE 必须 `proxy_buffering off`。
+
+## AI 对话：统一会话 / 富文本 / 免费翻译
+
+- **首页与问点墨共用同一条对话**：每个工作区绑定一条当前会话；在首页发消息不会跳走，进入问点墨能看到同一段历史；切换工作区会切到该工作区自己的会话（没有就自动开一条）。
+- **Markdown 富文本**：AI 回复统一走安全 Markdown 渲染（标题、粗体、列表、表格、引用、代码块、链接、行内/块级公式），首页、问点墨、讲题、练习/课堂问 AI 及 AI 流程页均已接入。
+- **免费翻译**：`translate_text` 工具（MyMemory 免费接口，不依赖模型 Key）注册在核心能力里，所有 AI 对话都能调用；讲题页有「翻译」按钮按材料/题干/选项/解析分块翻译，考场与练习的长阅读/完形材料支持左右分栏独立滚动并可在原文/译文间切换。
+- **可视化只跟原题绑定**：动手件只认显式题号或题干精确关键词（例如定积分组件要求同时出现 `∫₀¹` 与 `(2x+1)³`），不再按科目/泛主题硬套固定组件；不匹配时直接收起右栏并说明原因。
 
 ## 回归测试
 

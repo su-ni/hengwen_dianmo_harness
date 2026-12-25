@@ -292,6 +292,32 @@ def save_papers_extra(data):
     return True
 
 
+def _normalize_paper_numbers(paper):
+    """旧版 AI 组卷每组从 1 编号，整卷题号重复；读出来时按顺序重排成全卷唯一。
+
+    只动 origin=ai-paper 且确实撞号的卷：内置真题卷题号本来就是唯一的，
+    不改它们，也不动旧作答记录（旧记录本来就是按重复号写坏的）。
+    """
+    if not isinstance(paper, dict) or paper.get("origin") != "ai-paper":
+        return paper
+    groups = paper.get("groups") or []
+    seen, dup = set(), False
+    for g in groups:
+        for q in (g.get("questions") or []):
+            n = q.get("no")
+            if n in seen:
+                dup = True
+            seen.add(n)
+    if not dup:
+        return paper
+    seq = 0
+    for g in groups:
+        for q in (g.get("questions") or []):
+            seq += 1
+            q["no"] = seq
+    return paper
+
+
 def _merge_papers_extra(proto_data):
     """把拉来的卷并进 papers（同 id 覆盖，新的一律追加在后面）。"""
     extra = (papers_extra().get("papers") or [])
@@ -303,6 +329,7 @@ def _merge_papers_extra(proto_data):
         pid = p.get("id")
         if not pid:
             continue
+        p = _normalize_paper_numbers(p)
         if pid in idx:
             papers[idx[pid]] = p
         else:
@@ -640,7 +667,7 @@ def derive_next(proto_data, sub, done):
     return None
 
 
-def subject_progress(proto_data, sub, done):
+def subject_progress(proto_data, sub, done, workspace_id=None):
     lessons = sub.get("lessons") or []
     d = [l for l in lessons if l.get("id") in done]
     d.sort(key=lambda l: lessons.index(l))
@@ -650,7 +677,7 @@ def subject_progress(proto_data, sub, done):
         "lessons_total": len(lessons),
         "done": d,                     # 全量：课表"本周实完成"、课程库"已上到"都要用
         "next": nxt,
-        "pos": (store.get_lesson(nxt["id"]) if nxt else None),
+        "pos": (store.get_lesson(nxt["id"], workspace_id=workspace_id) if nxt else None),
     }
 
 
@@ -839,9 +866,15 @@ def bootstrap(include_lessons=False, workspace_id=None):
     for i, s in enumerate(p.get("subjects") or []):
         if allow is not None and s.get("id") not in allow:
             continue
-        sp = subject_progress(p, s, done)
+        sp = subject_progress(p, s, done, workspace_id=workspace_id)
         row = {
             "id": s["id"], "name": s["name"], "kind": s.get("kind"),
+            # 同科第二门课的 id 带 BV 后缀；把规范科目 id/中文名单独给出来，
+            # 考场组卷、界面下拉才不会把课程标题当成科目名或认错科目。
+            "subject_id": s.get("subject_id") or s["id"],
+            "subject_name": (s.get("subject_name")
+                             or canonical_subject_name(s.get("subject_id") or s["id"])
+                             or s.get("name")),
             "score": s.get("score", 0), "accent": s.get("accent"),
             "mode": s.get("mode"), "bvid": s.get("bvid"),
             "video_up": s.get("video_up"), "video_pages": s.get("video_pages"),
@@ -879,7 +912,7 @@ def bootstrap(include_lessons=False, workspace_id=None):
 
     wm = wordmap_groups(p)
     bank = p.get("exercise_bank") or {}
-    err = {e["part"]: e for e in store.error_by_part()}
+    err = {e["part"]: e for e in store.error_by_part(workspace_id=workspace_id)}
     answered = store.answered_qnos(workspace_id=workspace_id)
     parts = []
     for pt in bank.get("parts") or []:
@@ -999,13 +1032,11 @@ def bootstrap(include_lessons=False, workspace_id=None):
              "subject": c.get("subject"), "kind": c.get("kind"), "count": c.get("count")}
             for c in (p.get("point_cards") or []) if keep_subj(c)
         ],
-        # 本地资料没有 subject 字段，无法按科目归属；
-        # 工作区挂了科目时只给「本机有资料」这个事实，不给具体清单 ——
-        # 给错清单等于把别的工作区的资料混进来。
-        "resources": ((p.get("resources") or [])
-                      if allow_subj is None
-                      else ([r for r in (p.get("resources") or []) if keep_subj(r)]
-                            if False else [])),
+        # 本地资料没有 subject 字段：它是「本机全局资料」，不随工作区砍
+        # （v16 N6 要求 /api/resources 与 /api/base.resources 同口径）。
+        "resources": [
+            dict(r, subject=r.get("subject")) for r in (p.get("resources") or [])
+        ],
         "events": {
             "today_count": len(td),
             "today_seconds": sum(e.get("seconds") or 0 for e in td),
@@ -1057,6 +1088,26 @@ _SOURCE_STATIC = [
 _EXAM_JUDGEABLE = ("single", "reading", "cloze", "seven")
 
 
+_KIND_LABELS = {"choice": "单项选择", "blank": "填空", "short": "简答", "judge": "判断"}
+
+
+def _kinds_for_rows(rows):
+    """从真实题目里汇总可选题型，给练习页「题型」筛选列菜单用。"""
+    seen, out = set(), []
+    for r in rows or []:
+        k = str(r.get("kind") or ("choice" if r.get("opts") else "blank"))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append({"id": k, "label": _KIND_LABELS.get(k, k)})
+    return out
+
+
+def _kind_label(kind):
+    k = str(kind or "")
+    return _KIND_LABELS.get(k, k or "题目")
+
+
 def item_sources(subject=None):
     """题源注册表：界面「练习」页的入口列表就是它，不再写死英语语法。
 
@@ -1075,21 +1126,36 @@ def item_sources(subject=None):
         row = dict(s)
         row["total"] = n
         row["origin"] = "builtin"
+        row["kinds"] = [{"id": s.get("kind") or "choice",
+                         "label": _kind_label(s.get("kind") or "choice")}]
+        if s["id"] == SRC_GRAMMAR:
+            row["parts"] = [{"name": x.get("name"), "n": x.get("n") or 0}
+                            for x in ((proto().get("exercise_bank") or {}).get("parts") or [])]
         # 注意：本函数有个叫 subject 的形参，把模块级 subject() 挡住了，
         # 所以这里显式取 globals 里那个函数，别写成 subject(_p, ...)
         _sub = globals()["subject"]
         row["subject_name"] = (_sub(proto(), s["subject"]) or {}).get("name") or s["subject"]
         out.append(row)
     for s in imported_sources():
-        n = len(s.get("items") or [])
+        items = s.get("items") or []
+        n = len(items)
         if not n:
             continue
+        _default_kind = s.get("kind") or "choice"
+        _rows, _parts = [], {}
+        for it in items:
+            pn = it.get("part") or s.get("name") or "全部"
+            _parts[pn] = _parts.get(pn, 0) + 1
+            k = it.get("kind") or ("choice" if it.get("opts") else _default_kind)
+            _rows.append({"kind": k, "opts": it.get("opts")})
         row = {"id": s["id"], "subject": s.get("subject"), "name": s.get("name"),
-               "kind": s.get("kind") or "choice",
+               "kind": _default_kind,
                "judge": s.get("judge") or config.JUDGE_EXACT,
                "why": s.get("why") or "你自己导进来的题",
                # origin 透传：ai 生成的题要在界面上跟「自己导的」「自带的」分得清
                "origin": s.get("origin") or "import", "total": n,
+               "kinds": _kinds_for_rows(_rows),
+               "parts": [{"name": k, "n": v} for k, v in _parts.items()],
                # 科目名优先用导入时写的中文名；没写就把 id 原样给界面，
                # 绝不拿「英语/高数」去套一套考研题 —— 那是替用户编科目
                "subject_name": s.get("subject_name") or s.get("subject_label")
@@ -1317,8 +1383,10 @@ def default_source():
     return None
 
 
-def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0):
+def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0,
+                     kind=None):
     """统一取题入口。返回 {source, parts, total, count, questions[]}，不带答案。"""
+    kind = str(kind or "").strip().lower() or None
     if not source:
         source = default_source()
         if not source:
@@ -1341,10 +1409,11 @@ def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0
         for it in (imp.get("items") or []):
             pn = it.get("part") or imp.get("name") or "全部"
             parts[pn] = parts.get(pn, 0) + 1
+            row_kind = it.get("kind") or ("choice" if it.get("opts") else meta["kind"])
             rows.append({
                 "id": "%s-%s" % (source, it.get("no")), "source": source,
                 "subject": meta["subject"], "part": pn, "group": pn,
-                "no": it.get("no"), "kind": meta["kind"], "ref": str(it.get("no")),
+                "no": it.get("no"), "kind": row_kind, "ref": str(it.get("no")),
                 "stem": it.get("stem"), "tail": "", "inline": False,
                 "opts": it.get("opts") or {}, "ans": it.get("ans"),
                 "explain": it.get("explain"), "topic": it.get("topic"),
@@ -1352,6 +1421,8 @@ def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0
             })
         if part:
             rows = [r for r in rows if r["part"] == part]
+        if kind:
+            rows = [r for r in rows if str(r.get("kind") or "").lower() == kind]
         slice_ = rows[int(offset):int(offset) + int(limit)]
         return {"source": source, "subject": meta["subject"], "part": part,
                 "parts": [{"name": k, "n": v} for k, v in parts.items()],
@@ -1366,6 +1437,8 @@ def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0
         # 于是「英语语法 · 经典必刷 781」永远只给得出那一段的 30 题，
         # 剩下的 751 题在这台机器上等于不存在（用户骂的「600 多题只显示十几题」）。
         r = questions_of_part(part, limit, offset, with_answer=True)
+        if kind and kind != "choice":
+            r = {"questions": [], "total": 0}
         for q in r["questions"]:
             q["source"] = source
             q["id"] = "%s-%s" % (source, q["no"])
@@ -1399,6 +1472,8 @@ def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0
         # 选「完形填空」还是第 1 题 —— 选项动了，题不动。按题型名（label）或卷 id 都认。
         if part:
             rows = [r for r in rows if part in (r.get("group"), r.get("part"))]
+        if kind and kind != "choice":
+            rows = []
         page = rows[int(offset):int(offset) + int(limit)]
         return {"source": source, "subject": meta["subject"], "part": part,
                 "parts": [{"name": k, "n": v} for k, v in parts.items()],
@@ -1417,6 +1492,8 @@ def source_questions(source, part=None, limit=config.QUIZ_DEFAULT_SIZE, offset=0
         groups[g] += 1
     if part:
         items = [it for it in items if it["part"] == part]
+    if kind and kind != str(meta.get("kind") or "choice").lower():
+        items = []
     total = len(items)
     page = []
     for it in items[int(offset):int(offset) + int(limit)]:
@@ -1777,6 +1854,15 @@ def lesson_content(lesson_id):
     title = les.get("title") or ""
     pts = re.findall(r"[（(]([^（）()]{2,30})[）)]", title)
     sid = sub["id"]
+    # 高数这类课程标题形如「第一章 1.1函数的定义和定义域」，没有括号考点：
+    # 去掉章节/编号后，把标题里的主题拆成「知识点」，至少让课堂知道这一讲在讲什么。
+    if not pts and sid == "math":
+        _pt = re.sub(r"^第[一二三四五六七八九十百零\d]+[章节讲部]\s*", "", title).strip()
+        _pt = re.sub(r"^\d+(?:\.\d+)*\s*", "", _pt).strip()
+        _pt = re.sub(r"(?:习题|练习|讲解|例题)$", "", _pt).strip()
+        if _pt:
+            _chunks = [x.strip() for x in re.split(r"[和与及、]", _pt) if x.strip()]
+            pts = _chunks if 1 < len(_chunks) <= 4 and all(len(x) >= 2 for x in _chunks) else [_pt]
     # 以前是 if sid == "english"：切到计算机/政治，这一栏永远是空的。
     # 现在五科走同一条匹配，只是**各自匹配自己的题源**：
     #   英语 → 语法题库 19 个分部；计算机/政治 → 自己的考点卡分组。

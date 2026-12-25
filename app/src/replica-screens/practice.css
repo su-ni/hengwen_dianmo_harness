@@ -1,0 +1,89 @@
+/* 练习 · 新题 */
+    .pr-tabs .tab b{font-size:12px}
+    .pr-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+
+    .pr-q{padding:26px 30px 24px;display:flex;flex-direction:column;overflow:hidden;
+      background:radial-gradient(520px 260px at 100% 0%,rgba(220,233,255,.58),rgba(220,233,255,0) 72%),var(--cream)}
+    .pr-q::after{content:"∫";position:absolute;right:36px;top:132px;font-family:var(--serif);font-size:270px;line-height:1;
+      color:rgba(25,25,25,.035);pointer-events:none}
+    .pr-top{display:flex;align-items:center;gap:8px;flex:none;position:relative;z-index:1}
+    .pr-top .pill:not(.sky){background:#F1F0EC;color:var(--ink2)}
+    .pr-src{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2);
+      background:rgba(25,25,25,.045);padding:5px 11px 5px 9px;border-radius:99px;transition:.18s}
+    .pr-src svg{width:13px;height:13px}
+    .pr-src:hover{background:var(--ink);color:#fff}
+
+    .pr-stem{margin-top:40px;font-family:var(--serif);font-size:31px;font-weight:700;line-height:1.5;letter-spacing:.2px;
+      position:relative;z-index:1;max-width:900px}
+    .pr-math{font-size:35px;letter-spacing:.5px;white-space:nowrap}
+
+    .pr-opts{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;position:relative;z-index:1}
+    .pr-opt{display:flex;align-items:center;gap:14px;min-height:138px;padding:20px 22px;border-radius:20px;background:#F7F6F2;
+      box-shadow:inset 0 0 0 1.5px rgba(25,25,25,.06)}
+    .pr-key{width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px rgba(25,25,25,.12);
+      display:grid;place-items:center;font-family:var(--mono);font-size:15px;font-weight:800;flex:none}
+    .pr-val{font-family:var(--mono);font-size:26px;font-weight:800;letter-spacing:.04em}
+    .pr-opt.good{background:var(--mint);box-shadow:inset 0 0 0 1.5px rgba(23,92,67,.32)}
+    .pr-opt.good .pr-key{background:var(--mint-d);color:#fff;box-shadow:none}
+    .pr-opt.bad{background:var(--pink);box-shadow:inset 0 0 0 1.5px rgba(166,58,66,.38)}
+    .pr-opt.bad .pr-key{background:var(--pink-d);color:#fff;box-shadow:none}
+    .pr-opt.dim{opacity:.5}
+    .pr-flag{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;
+      padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.68);white-space:nowrap}
+    .pr-flag.good{color:var(--mint-d)}
+    .pr-flag.bad{color:var(--pink-d)}
+    .pr-flag svg{width:13px;height:13px}
+
+    .pr-verdict{margin-top:20px;display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:20px;
+      background:rgba(252,228,228,.62);box-shadow:inset 0 0 0 1px rgba(166,58,66,.13);position:relative;z-index:1}
+    .pr-vico{width:38px;height:38px;border-radius:12px;background:var(--pink);color:var(--pink-d);display:grid;place-items:center;flex:none}
+    .pr-vico svg{width:18px;height:18px}
+    .pr-vtxt{min-width:0}
+    .pr-vtxt b{display:block;font-size:15px;font-weight:800;letter-spacing:.1px}
+    .pr-vtxt p{margin-top:2px;font-size:13px;font-weight:600;color:var(--ink2);line-height:1.5}
+    .pr-vtag{margin-left:auto;flex:none;font-size:12px;font-weight:700;color:var(--pink-d);background:rgba(255,255,255,.66);
+      padding:5px 10px;border-radius:99px;white-space:nowrap}
+
+    .pr-foot{margin-top:auto;padding-top:20px;border-top:1px dashed rgba(25,25,25,.12);display:flex;align-items:center;gap:12px;
+      position:relative;z-index:1}
+    .pr-btn{padding:12px 22px;font-size:14px}
+    .pr-note{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--pink-d);
+      padding:6px 10px;border-radius:99px;transition:.18s}
+    .pr-note:hover{background:var(--pink)}
+    .pr-note svg{width:14px;height:14px}
+
+    .pr-side{display:flex;flex-direction:column;gap:14px;min-height:0}
+    .pr-sheet{padding:18px 18px 16px;flex:none}
+    .pr-sh-head{display:flex;align-items:baseline;justify-content:space-between}
+    .pr-sh-head h2{font-size:15.5px;font-weight:800}
+    .pr-sh-head span{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink3)}
+    .pr-sheet-grid{margin-top:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .pr-sq{aspect-ratio:1;border-radius:14px;background:#F1F0EC;display:grid;place-items:center;font-family:var(--mono);
+      font-size:14px;font-weight:700;color:var(--ink3);transition:.16s}
+    .pr-sq:hover{transform:translateY(-1px)}
+    .pr-sq.ok{background:var(--mint);color:var(--mint-d)}
+    .pr-sq.bad{background:var(--pink);color:var(--pink-d);box-shadow:inset 0 0 0 2px var(--pink-d)}
+    .pr-sq.now{box-shadow:inset 0 0 0 2px var(--pink-d),0 0 0 2px rgba(166,58,66,.16)}
+    .pr-sq.todo{background:#F4F3EF}
+    .pr-legend{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(25,25,25,.12);display:flex;align-items:center;gap:11px}
+    .pr-lg-cap{font-size:12px;font-weight:700;color:var(--ink3)}
+    .pr-lg{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink2)}
+    .pr-lg i{width:8px;height:8px;border-radius:3px;display:block}
+    .pr-lg i.ok{background:var(--mint)}
+    .pr-lg i.bad{background:var(--pink)}
+    .pr-lg i.todo{background:#E4E2DC}
+
+    .pr-today{padding:18px 18px 18px;display:flex;flex-direction:column;justify-content:space-between;flex:1;min-height:0}
+    .pr-td-head{display:flex;align-items:center;justify-content:space-between}
+    .pr-td-head h2{font-size:15.5px;font-weight:800}
+    .pr-td-head span{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink3)}
+    .pr-td-rate{display:flex;flex-direction:column;gap:3px}
+    .pr-td-cap{font-size:12.5px;font-weight:700;color:var(--ink2)}
+    .pr-td-rate .stat-num{font-size:58px}
+    .pr-td-track{height:8px;border-radius:99px;background:#EFEEEA;overflow:hidden}
+    .pr-td-track i{display:block;height:100%;width:78%;border-radius:99px;background:var(--ink)}
+    .pr-td-rows{display:flex;flex-direction:column;gap:8px}
+    .pr-td-rows div{display:flex;align-items:baseline;justify-content:space-between;padding-top:8px;border-top:1px dashed rgba(25,25,25,.1)}
+    .pr-td-rows span{font-size:13px;font-weight:600;color:var(--ink2)}
+    .pr-td-rows b{font-family:var(--mono);font-size:13px;font-weight:800}
+    .pr-td-note{font-size:12px;font-weight:600;color:var(--ink3)}

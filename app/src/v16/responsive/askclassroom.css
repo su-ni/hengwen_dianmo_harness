@@ -1,0 +1,268 @@
+/* askclassroom 响应式覆盖：有壳课堂页 + 右缘提问抽屉。
+   播放器/当堂测/右栏随主区铺满；播放器与当堂测按高度弹性分配；抽屉满高；矮窗整体压缩。 */
+.v16-root .page { overflow: hidden; }
+.cl-grid {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 404px);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 16px;
+}
+.cl-left {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.cl-player {
+  width: 100%;
+  height: auto;
+  flex: 1.55 1 0;
+  min-height: 0;
+  display: flex;
+  padding: 10px;
+}
+.cl-frame {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+/* 题面公式随视口微缩，保证 332 宽的文案列不被撑出 8px（1440 下也不压到右图） */
+.cl-formula { font-size: clamp(30px, 2.4vw, 35px); }
+/* 刻度/动作行随左栏铺满（原 740 固定宽，1920 下右侧空一截、按钮错位） */
+.cl-bar { width: 100%; }
+.cl-playbig {
+  top: auto;
+  bottom: 64px;
+}
+.cl-quiz {
+  width: 100%;
+  height: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.cl-right {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+/* 截图缩略图两列自适应：1440 下右栏内容区 375px，原 174×2+28=376 会裁掉 1px */
+.cl-thumbs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(12px, 2vw, 28px);
+}
+.cl-thumb { width: 100%; }
+.cl-thumb svg { width: 100%; height: 100%; }
+
+/* 遮罩与抽屉：贴右满高，宽度随视口；最小 432 = 底页右栏最大 404 + 页边 28，
+   保证 1440 下抽屉盖满右栏，不露出 28px 底页文字残条 */
+.ac-scrim { inset: 0; }
+.ac-drawer {
+  height: 100%;
+  width: max(432px, min(28vw, 460px));
+}
+.ac-thread {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ac-bubble { max-width: min(320px, 80%); }
+
+/* 大屏（如 1920）：抽屉最大 460 比底页右栏 404 + 页边 28 更宽，会压到左栏右缘 12px；
+   左栏让出 28px（收起后与抽屉保持 16px 间距），播放器/刻度行/当堂测右缘都不被抽屉压住 */
+@media (min-width: 1700px) {
+  .cl-left { width: calc(100% - 28px); }
+}
+
+/* 大屏高窗（如 1920×1080）：播放器/当堂测随主区放大后，
+   同步放大标题、公式、右侧曲线图与当堂测内容，避免深色帧和黄色卡内出现大块空白 */
+@media (min-width: 1700px) and (min-height: 830px) {
+  .cl-lead { width: 520px; top: 58px; }
+  .cl-vtitle { font-size: 36px; line-height: 46px; }
+  .cl-formula { margin-top: 10px; font-size: 48px; line-height: 58px; }
+  .cl-uline { margin-top: 12px; width: 72px; height: 7px; }
+  .cl-lchips { margin-top: 14px; height: 28px; gap: 8px; }
+  .cl-lchip { height: 28px; padding: 0 11px; font-size: 13px; }
+  .cl-plot {
+    top: 50%;
+    right: 28px;
+    width: clamp(340px, 22vw, 440px);
+    height: auto;
+    aspect-ratio: 320 / 210;
+    margin-top: -22px;
+    transform: translateY(-50%);
+  }
+  .cl-playbig { left: 28px; bottom: 64px; width: 54px; height: 54px; }
+
+  .cl-quiz { padding: 22px 24px; gap: 20px; }
+  .cl-q-l { width: 320px; }
+  .cl-q-head { height: 34px; gap: 10px; }
+  .cl-q-tag { height: 24px; padding: 0 9px; font-size: 13px; }
+  .cl-q-formula { font-size: 24px; line-height: 32px; }
+  .cl-q-meta { margin-top: 8px; font-size: 13px; line-height: 18px; }
+  .cl-q-actions { margin-top: 24px; height: 44px; gap: 12px; }
+  .cl-q-actions .btn { height: 44px; font-size: 15px; }
+  .cl-q-more { font-size: 15px; }
+  .cl-opts { gap: 12px; }
+  .cl-opt { height: 50px; padding: 0 16px; }
+  .cl-opt-k { font-size: 16px; }
+  .cl-opt-v { font-size: 13px; }
+  .cl-opt-v .ico { width: 15px; height: 15px; }
+}
+
+/* 矮窗（如 1536×730）：压缩底页/右栏/抽屉，保证首屏内容完整 */
+@media (max-height: 820px) {
+  /* 壳侧栏同步收紧，避免 730 高时整个壳被撑出滚动 */
+  .v16-root .side { padding: 10px 12px 10px; }
+  .side-brand { height: 34px; }
+  .side-ws { margin-top: 8px; height: 38px; }
+  .side-ai { margin-top: 6px; height: 38px; }
+  .side-nav { margin-top: 6px; gap: 2px; }
+  .side-h { height: 20px; }
+  .side-item { height: 26px; }
+  .side-foot { height: 24px; }
+  .page-head { height: 30px; margin-bottom: 8px; }
+  .cl-player { padding: 8px; }
+  .cl-lead { top: 44px; }
+  .cl-playbig { bottom: 56px; }
+  .cl-plot { top: 40px; width: 290px; height: 190px; }
+  .cl-bar { margin-top: 8px; height: 38px; }
+  .cl-acts .btn { height: 34px; }
+  .cl-quiz {
+    margin-top: 10px;
+    padding: 12px 16px;
+  }
+  .cl-q-actions { margin-top: 10px; height: 36px; }
+  .cl-opt { height: 36px; }
+
+  .cl-right { padding: 10px; }
+  .cl-lessons {
+    margin-top: 4px;
+    height: auto;
+    grid-auto-rows: 34px;
+    row-gap: 4px;
+  }
+  .cl-sep { margin: 5px 0; }
+  .cl-note { height: 30px; }
+  .cl-thumbs { margin-top: 4px; }
+
+  .ac-head { height: 50px; }
+  .ac-strip { height: 68px; padding: 8px 14px; }
+  .ac-frame { height: 52px; }
+  .ac-frame-thumb { height: 50px; }
+  .ac-thread { padding: 10px 14px 8px; gap: 10px; }
+  .ac-bubble { padding: 10px 18px 10px 12px; }
+  .ac-reply { padding: 9px 10px 10px; }
+  .ac-lead { line-height: 20px; }
+  .ac-steps { margin-top: 6px; padding: 5px 8px 6px; }
+  .ac-step { line-height: 20px; }
+  .ac-cite { margin-top: 6px; }
+  .ac-end { margin-top: 6px; line-height: 20px; }
+  .ac-sugg { gap: 6px; }
+  .ac-chip { height: 26px; }
+  .ac-foot { height: 122px; padding: 7px 14px 8px; }
+  .ac-composer { margin-top: 6px; height: 40px; }
+  .ac-nav { margin-top: 4px; height: 30px; }
+}
+
+/* ---------- 交互新状态：底页可点、播放/截帧/看完/胶囊/输入 ---------- */
+.ac-scrim { pointer-events: none; }
+.cl-lchip { cursor: pointer; user-select: none; }
+.cl-lchip.v16-on { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.cl-frame.v16-playing { box-shadow: inset 0 0 0 2px var(--accent); }
+.cl-acts .btn.v16-on {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--ok), var(--sh-btn-sm);
+  color: var(--ok-text);
+}
+.cl-acts .btn.v16-on .ico { color: var(--ok); }
+
+.v16-toast {
+  position: absolute; left: 50%; bottom: 56px; z-index: 5;
+  transform: translateX(-50%);
+  height: 28px; padding: 0 12px;
+  display: inline-flex; align-items: center;
+  border-radius: var(--r-pill);
+  background: var(--surface); color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+  font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap;
+}
+
+.ac-sp {
+  height: 24px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: none;
+  font-size: 14px; line-height: 22px; font-weight: 600; color: var(--ink);
+}
+.ac-sp:focus-visible { box-shadow: none; }
+.ac-composer:focus-within { box-shadow: 0 0 0 2px var(--accent-soft), var(--sh-btn-sm); }
+.ac-composer.v16-nudge { box-shadow: 0 0 0 2px var(--accent), var(--sh-btn-sm); }
+.ac-composer.v16-listening { box-shadow: 0 0 0 2px var(--accent), var(--sh-btn-sm); }
+.ac-mic.v16-on { background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+.ac-chip.v16-on { background: var(--accent-soft); color: var(--accent-soft-ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+.ac-chip.v16-on .ico { color: var(--accent-soft-ink); }
+
+/* ---------- 窄窗 / 半屏（≤1180）：底页课堂按单列自然排布（不被挤成窄条），右缘抽屉照常覆盖；整页可滚动 ---------- */
+@media (max-width: 1180px) {
+  .v16-root .page { overflow-y: auto !important; overflow-x: hidden; }
+  .cl-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: none !important;
+    height: auto !important; flex: none !important;
+    row-gap: 12px;
+  }
+  .cl-left { height: auto !important; }
+  .cl-player { flex: none !important; height: clamp(280px, 42vh, 400px) !important; min-height: 260px; padding: 8px; }
+  .cl-quiz { flex: none !important; height: auto !important; flex-wrap: wrap; overflow: visible; }
+  .cl-right { height: auto !important; overflow: visible; }
+  .cl-lead { left: 18px; top: 50px; width: min(60%, 360px); }
+  .cl-vtitle { font-size: 22px; line-height: 28px; white-space: normal; }
+  .cl-formula { font-size: clamp(22px, 3.4vw, 30px); line-height: 36px; white-space: normal; }
+  .cl-plot { width: 36%; right: 10px; top: 54px; bottom: 58px; }
+  .cl-bar { height: auto !important; flex-wrap: wrap; row-gap: 6px; }
+  .cl-lessons { flex: none !important; height: auto !important; }
+  .cl-thumbs { flex: none !important; height: auto !important; grid-template-rows: none !important; }
+  .cl-thumb { height: auto !important; aspect-ratio: 16 / 9; }
+}
+
+/* ---------- 真实数据补充：真实截帧图/缩略图、对话滚动与换行、空态行 ---------- */
+.ac-frame-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.cl-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ac-thread { overflow-y: auto; overflow-x: hidden; }
+.ac-lead, .ac-end, .ac-step { word-break: break-word; }
+.v16-agent-text { white-space: pre-wrap; font-weight: 600; }
+.cl-opt { cursor: pointer; }
+.cl-opt.sel { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--accent-strong), var(--sh-btn-sm); }
+.cl-opt-empty { justify-content: center; }
+.cl-opt-empty .cl-opt-k { color: var(--ink-3); font-weight: 600; }
+.cl-opt-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(100% - 4px); }
+.cl-q-formula { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cl-q-head { min-width: 0; }
+.cl-thumb-empty {
+  grid-column: 1 / -1; display: grid; place-items: center;
+  background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-3); font-size: 13px; font-weight: 600;
+}
+.cl-lesson-empty { grid-column: 1 / -1; justify-content: center; cursor: default; }
+.cl-lesson-empty .t { color: var(--ink-3); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-note-empty { cursor: default; }
+.cl-note-empty .cl-note-t { color: var(--ink-3); font-weight: 600; }
+.ac-sugg { padding-left: 34px; }
+.ac-chip[data-v16-suggest] { cursor: pointer; }
+.ap-q-f { white-space: normal; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 2026-12-24：课堂提问抽屉的讲次元数据/工具摘要可能很长，别让行把抽屉横向撑开 */
+.ac-drawer { overflow: hidden; min-width: 0; }
+.ac-thread > * { min-width: 0; max-width: 100%; }
+.ac-reply { min-width: 0; }
+.ac-lead, .ac-end { overflow-wrap: anywhere; word-break: break-word; }
+.ac-step { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }

@@ -1,0 +1,20 @@
+# 放到 /etc/nginx/conf.d/study.lumwall.top.conf，按需替换域名与证书路径
+server {
+    listen 80;
+    server_name study.lumwall.top;
+    # 生产环境请交给 certbot / 云厂商证书配置 443
+    location / {
+        proxy_pass http://127.0.0.1:8770;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # SSE / 流式工具：必须关缓冲，否则「边算边出」会变成攒一坨再吐
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+        client_max_body_size 200m;
+    }
+}

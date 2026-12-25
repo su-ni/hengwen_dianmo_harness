@@ -1,0 +1,454 @@
+/* aioffline · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 整屏对话（断网 / 模型不可用） */
+    .ao { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / airun 同构） ========== */
+    .ao-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ao-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .ao-brand-tx { display: flex; flex-direction: column; }
+    .ao-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .ao-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 数字 + 橙线 */
+    .ao-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ao-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .ao-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .ao-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ao-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .ao-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    .ao-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .ao-new:hover { background: var(--surface-3); }
+
+    .ao-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .ao-menu a:hover { color: var(--ink); }
+
+    .ao-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .ao-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .ao-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .ao-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ao-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .ao-sess a:hover { background: var(--hover); color: var(--ink); }
+    .ao-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ao-sess a.on .ico { color: var(--accent); }
+    .ao-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    .ao-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .ao-ws:hover { background: var(--surface-3); }
+    .ao-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .ao-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ao-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .ao-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ao-ws-arr { color: var(--accent); }
+
+    .ao-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .ao-newws .ico { color: var(--ink-3); }
+    .ao-newws:hover { color: var(--ink); }
+    .ao-newws:hover .ico { color: var(--ink); }
+
+    .ao-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .ao-foot-row { height: 16px; display: flex; align-items: center; }
+    .ao-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .ao-foot-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .ao-foot-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 点阵 ========== */
+    .ao-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .ao-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .ao-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .ao-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ao-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ao-crumb a { color: var(--ink-2); }
+    .ao-crumb a:hover { color: var(--ink); }
+    .ao-crumb i { font-style: normal; color: var(--line-2); }
+    .ao-crumb b { font-weight: 700; color: var(--ink); }
+    .ao-back { height: 34px; padding: 0 12px; }
+    .ao-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列居中 ---------- */
+    .ao-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .ao-thread {
+      width: 800px; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    /* 助手头行 32 */
+    .ao-head { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .ao-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .ao-ava .ico { width: 16px; height: 16px; }
+    .ao-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ao-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 用户气泡 46：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .ao-bubble {
+      position: relative;
+      margin-top: 12px; flex: none;
+      align-self: flex-end;
+      max-width: 560px;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .ao-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* ---------- 红气泡（失败那一轮）：淡红糖果面 + 2px 墨线 + 切角 + 硬影 ---------- */
+    .ao-err {
+      --err-1: color-mix(in srgb, var(--danger) 7%, var(--surface));
+      --err-2: color-mix(in srgb, var(--danger) 15%, var(--surface));
+      position: relative; flex: none;
+      display: flex; align-items: center;
+      background: linear-gradient(160deg, var(--err-1), var(--err-2));
+      color: var(--danger-text);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+
+    /* 例一：连不上本机服务 —— 整轮主对象 800 宽 */
+    .ao-err-hero {
+      margin-top: 12px;
+      width: 800px; min-height: 120px;
+      padding: 18px 20px;
+      gap: 16px;
+      border-radius: var(--r-hero);
+    }
+    .ao-err-ico {
+      flex: none; display: grid; place-items: center;
+      background: var(--surface);
+      color: var(--danger);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+    .ao-err-hero .ao-err-ico {
+      width: 48px; height: 48px;
+      border-radius: 14px 14px 4px 14px;
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink);
+    }
+    .ao-err-hero .ao-err-ico .ico { width: 24px; height: 24px; }
+
+    .ao-err-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .ao-err-main {
+      font-size: 20px; line-height: 30px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--danger-text); white-space: nowrap;
+    }
+    .ao-err-main .ao-dash { font-weight: 700; }
+    .ao-err-main .ao-addr { font-family: var(--mono); font-size: 19px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+    .ao-err-note {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 14px; line-height: 20px; font-weight: 700; color: var(--danger-text); white-space: nowrap;
+    }
+    .ao-err-note .ico { width: 12px; height: 12px; color: var(--danger); }
+
+    /* 断线图示：两端点之间断开，装在奶白内嵌小块里 */
+    .ao-net {
+      width: 172px; height: 56px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 14px 14px 4px 14px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), 2px 2px 0 color-mix(in srgb, var(--danger) 22%, var(--surface));
+    }
+    .ao-net svg { width: 132px; height: 40px; color: var(--danger); }
+
+    /* ---------- 黄底卡：这一轮它停在半路了（整张练习黄糖果面 + 2px 墨线 + 切角 + 硬影） ---------- */
+    .ao-halt {
+      margin-top: 12px; width: 800px; height: 72px; flex: none;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px 0 16px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .ao-halt-ico {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      color: var(--ink);
+    }
+    .ao-halt-ico .ico { width: 18px; height: 18px; }
+    .ao-halt-txt { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-yellow-d); white-space: nowrap; }
+    .ao-halt-acts { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+    .ao-retry { height: 36px; padding: 0 14px; }
+    .ao-go { height: 36px; padding: 0 14px; }
+    .ao-go .ico { width: 14px; height: 14px; }
+
+    /* 例二：模型不可用（紧凑红气泡） + 设置 */
+    .ao-err-sm {
+      margin-top: 12px;
+      align-self: flex-start;
+      height: 56px; padding: 0 10px 0 12px; gap: 10px;
+      border-radius: 16px 16px 4px 16px;
+      white-space: nowrap;
+    }
+    .ao-err-sm .ao-err-ico { width: 30px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 2px var(--line-ink); }
+    .ao-err-sm .ao-err-ico .ico { width: 16px; height: 16px; }
+    .ao-err-line { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--danger-text); white-space: nowrap; }
+    .ao-set { flex: none; height: 34px; padding: 0 12px; border-radius: 10px; }
+
+    /* ---------- 底部状态条：红色本机服务指示 + 上下文环 ---------- */
+    .ao-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .ao-svc {
+      height: 24px; padding: 0 9px 0 9px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .ao-dot-red {
+      width: 7px; height: 7px; flex: none; border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, var(--surface));
+    }
+    .ao-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+    .ao-svc-state { color: var(--danger-text); }
+    .ao-stat b { font-weight: 700; color: var(--ink-2); }
+    .ao-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .ao-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .ao-ring { width: 18px; height: 18px; flex: none; }
+    .ao-ring circle { fill: none; stroke-width: 3; }
+    .ao-ring .trk { stroke: var(--line-2); }
+    .ao-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：仍在，发送键可点 → airun ---------- */
+    .ao-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .ao-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .ao-add:hover { background: var(--surface-3); }
+    .ao-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .ao-caret-in { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .ao-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .ao-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ao-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .ao-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .ao-toolbtn .ico { width: 16px; height: 16px; }
+    .ao-send {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ao-send:hover { background: var(--accent-strong-2); }
+/* aioffline · 响应式铺满：外框随视口，报错列 800→宽屏 1040 居中，矮窗口压缩报错卡与间距 */
+.ao { width: 100%; height: 100%; min-width: 0; }
+.ao-side { height: 100%; }
+.ao-main { height: 100%; min-height: 0; overflow: hidden; }
+.ao-body { flex: 1; min-height: 0; }
+.ao-thread {
+  width: min(800px, 100%);
+  min-height: 0;
+  justify-content: flex-start;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.ao-thread::-webkit-scrollbar { width: 6px; }
+.ao-thread::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.ao-thread > * { flex-shrink: 0; }
+.ao-thread > :first-child { margin-top: auto; }
+.ao-thread > :last-child { margin-bottom: auto; }
+.ao-thread .ao-err-hero, .ao-thread .ao-halt { width: 100%; }
+.ao-err-sm { max-width: 100%; }
+.ao-stat, .ao-composer { width: min(800px, 100%); }
+
+@media (min-width: 1500px) {.ao-thread, .ao-stat, .ao-composer { width: min(1040px, 100%); }}
+
+@media (max-height: 820px) {.ao-top { margin-top: 10px; }
+  .ao-body { padding-bottom: 12px; }
+  .ao-thread > * { margin-top: 8px; }
+  .ao-err-hero { padding: 14px 16px; gap: 12px; }
+  .ao-err-hero .ao-err-ico { width: 42px; height: 42px; }
+  .ao-net { width: 150px; height: 50px; }
+  .ao-net svg { width: 112px; height: 34px; }
+  .ao-halt { margin-top: 8px; height: 64px; }
+  .ao-retry, .ao-go { height: 32px; }
+  .ao-err-sm { margin-top: 8px; height: 50px; }
+  .ao-stat { margin-top: 6px; }
+  .ao-composer { margin-top: 6px; height: 58px; }}
+
+/* ========== 交互补全状态（v16 interactive/aioffline.js） ========== */
+.ao-toolbtn.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+.ao-toolbtn .v16-val { margin-left: 3px; font-weight: 800; color: var(--ink); }
+.ao-field.v16-edit { outline: none; }
+
+/* ========== 真实数据接入（v16 defs/aioffline.ts） ========== */
+.ao [hidden] { display: none !important; }
+.ao-svc.v16-ok .ao-dot-red { background: var(--ok); }
+.ao-svc.v16-ok .ao-svc-state { color: var(--ok-text); }
+.ao-bubble { white-space: normal; max-width: 82%; overflow-wrap: anywhere; }
+.ao-err-main { white-space: normal; overflow-wrap: anywhere; }
+.ao-err-note { white-space: normal; }
+.ao-err-line { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.ao-err-sm { height: auto !important; min-height: 56px; padding-top: 8px; padding-bottom: 8px; white-space: normal; }
+.ao-err-sm { max-width: 100%; }
+.ao-retry:disabled, .ao-go:disabled, .ao-set:disabled, .ao-send:disabled { opacity: .5; cursor: default; }
+
+/* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
+@media (max-width: 1100px) {.ao-side { display: none; }
+  .ao-top { margin: 12px 16px 0; }
+  .ao-body { padding: 0 16px 14px; }
+  .ao-head, .ao-thread, .ao-card, .ao-stat, .ao-composer { width: min(800px, 100%); }}
+@media (max-width: 900px) {.ao-thread > * { max-width: 100%; }
+  .ao-head { flex-wrap: wrap; height: auto; row-gap: 6px; }}
+
+/* ---------- 很窄（≤900）：错误主卡折行，标题/地址可换行，断线图示落到下一行，避免叠到右侧图示上 ---------- */
+@media (max-width: 900px) {.ao-err-hero { flex-wrap: wrap; row-gap: 10px; padding: 14px 12px; }
+  .ao-err-main { white-space: normal; font-size: 18px; line-height: 26px; }
+  .ao-err-main .ao-addr { font-size: 16px; }
+  .ao-err-note { white-space: normal; line-height: 18px; }
+  .ao-net { width: 100%; height: 46px; }
+  .ao-net svg { width: 110px; height: 32px; }
+  .ao-halt { height: auto !important; min-height: 64px; flex-wrap: wrap; row-gap: 6px; padding: 10px 12px; }
+  .ao-halt-txt { white-space: normal; }
+  .ao-halt-acts { margin-left: 0; flex-wrap: wrap; }
+  .ao-err-sm { height: auto !important; min-height: 50px; flex-wrap: wrap; row-gap: 6px; padding: 8px 10px; white-space: normal; }
+  .ao-err-line { white-space: normal; }}

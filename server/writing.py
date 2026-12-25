@@ -21,10 +21,28 @@ from . import config, llm, model_router, store
 # 模型要输出的 JSON 形状（写死在这里，模型照着填）
 JSON_SCHEMA = ('{"dims":{"content":n,"language":n,"structure":n,"richness":n},'
                '"level":"一类/二类/三类/四类","summary":"一句话总评",'
-               '"errors":[{"at":"原文片段","why":"错在哪","fix":"怎么改"}],'
+               '"errors":[{"at":"原文片段","why":"错在哪","fix":"怎么改","type":"语法/拼写/用词/结构/格式"}],'
                '"advice":["一条建议"],"sample":"升格片段，英文 60 词内"}')
 
 _BANK = None
+
+# 作文体裁（kind）→ v16 五种题型。未知体裁按应用文显示，并在 note 里说明。
+TYPE_OF_KIND = {
+    "邀请信": "应用文", "书信": "应用文", "投诉信": "应用文", "求职信": "应用文",
+    "申请信": "应用文", "劝告信": "应用文", "贺信": "应用文", "简历": "应用文",
+    "议论文": "议论文", "通知": "通知", "图表作文": "图表作文", "演讲稿": "演讲稿",
+}
+WRITING_TYPES = ["应用文", "议论文", "通知", "图表作文", "演讲稿"]
+
+
+def type_of_kind(kind):
+    return TYPE_OF_KIND.get(str(kind or "").strip()) or "应用文"
+
+
+def paper_title(paper):
+    year = (paper or {}).get("year")
+    kind = (paper or {}).get("kind") or ""
+    return ("%s · %s" % (year, kind)).strip(" ·") if (year or kind) else ""
 
 
 def bank(force=False):
@@ -50,21 +68,30 @@ def get(pid):
     return next((x for x in bank() if x.get("id") == pid), None)
 
 
-def list_papers():
+def list_papers(workspace_id=None):
     """给界面列的题单：只给客观字段，不带任何「难度」之类的主观标签。"""
-    return [{"id": x.get("id"), "year": x.get("year"), "kind": x.get("kind"),
-             "max_score": x.get("max_score"), "min_words": x.get("min_words"),
-             "prompt": x.get("prompt"), "points": x.get("points") or [],
-             "vocab": x.get("vocab") or [],
-             "answered": _answered_count(x.get("id"))}
-            for x in bank()]
+    out = []
+    for x in bank():
+        kind = x.get("kind")
+        out.append({"id": x.get("id"), "year": x.get("year"), "kind": kind,
+                    "type": type_of_kind(kind),
+                    "title": paper_title(x),
+                    "max_score": x.get("max_score"), "min_words": x.get("min_words"),
+                    "prompt": x.get("prompt"), "points": x.get("points") or [],
+                    "vocab": x.get("vocab") or [],
+                    "answered": _answered_count(x.get("id"), workspace_id=workspace_id)})
+    return out
 
 
-def _answered_count(pid):
+def _answered_count(pid, workspace_id=None):
     if not pid:
         return 0
     con = store.connect()
     try:
+        if workspace_id:
+            return con.execute(
+                "SELECT COUNT(*) c FROM writings WHERE pid=? AND workspace_id=?",
+                (pid, workspace_id)).fetchone()["c"]
         return con.execute("SELECT COUNT(*) c FROM writings WHERE pid=?",
                            (pid,)).fetchone()["c"]
     except Exception:
@@ -123,16 +150,26 @@ def local_check(paper, essay):
 
     lines = [x for x in re.split(r"\n+", (essay or "").strip()) if x.strip()]
     kind = paper.get("kind") or ""
+    ptype = type_of_kind(kind)
     head = bool(re.search(r"(?im)^\s*(dear\b|notice\b|to whom)", essay or ""))
     tail = bool(re.search(r"(?im)^\s*(yours\b|sincerely\b|li hua\b|students.? union\b)",
                           essay or ""))
-    if kind == "议论文":
+    if ptype == "议论文":
         fmt_ok = len(lines) >= 3
         fmt_note = "议论文按段落数算：%d 段（少于 3 段扣结构分）" % len(lines)
-    else:
+    elif ptype == "通知":
+        has_title = bool(re.search(r"(?im)^\s*(notice|通知)\b", essay or ""))
+        fmt_ok = has_title and tail
+        fmt_note = ("通知看标题与落款：%s / %s" %
+                    ("有标题" if has_title else "缺标题", "有落款" if tail else "缺落款"))
+    elif ptype in ("应用文",):
         fmt_ok = head and tail
         fmt_note = ("应用文看称呼与落款：%s / %s" %
                     ("有称呼" if head else "缺称呼", "有落款" if tail else "缺落款"))
+    else:
+        # 图表作文 / 演讲稿等暂无专项格式规则：退回通用检查，并在 note 里标明
+        fmt_ok = len(lines) >= 2
+        fmt_note = ("%s暂无专项格式规则，按通用段落数算：%d 段" % (ptype, len(lines)))
 
     return {
         "words": n, "min_words": need, "words_ok": words_ok,
@@ -180,7 +217,9 @@ def grade(pid, essay, use_model=None):
 
     local = local_check(paper, essay)
     out = {"ok": True, "pid": pid, "year": paper.get("year"),
-           "kind": paper.get("kind"), "max_score": paper.get("max_score"),
+           "kind": paper.get("kind"), "type": type_of_kind(paper.get("kind")),
+           "paper_title": paper_title(paper),
+           "max_score": paper.get("max_score"),
            "local": local, "model": None, "score": None, "dims": None,
            "level": None, "summary": None, "errors": [], "advice": [],
            "sample": None, "note": None}
@@ -239,7 +278,9 @@ def grade(pid, essay, use_model=None):
         at = str(e.get("at") or "").strip()
         if not at or not _has(essay, at):
             continue
-        errs.append({"at": at, "why": e.get("why"), "fix": e.get("fix")})
+        errs.append({"at": at, "why": e.get("why"), "fix": e.get("fix"),
+                     "type": (str(e.get("type")).strip() or None)
+                     if e.get("type") not in (None, "") else None})
 
     out.update({
         "model": r.get("model"), "model_provider": r.get("provider"),

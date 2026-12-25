@@ -1,0 +1,337 @@
+.mv-layer[data-mv-file="todayplan.html"] .page-head{ height: 36px; }
+
+    /* ---------- 四格 KPI 156：3 张糖果面（统计绿 / 背单词粉 / 课堂蓝）+ 1 张白卡（绿数） ---------- */
+    .tp-kpis { width: 1160px; height: 156px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 16px; }
+    .tp-kpi {
+      display: flex; flex-direction: column;
+      height: 156px; padding: 16px 18px;
+      border-radius: var(--r-candy);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .tp-kpi:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .tp-kpi:focus-visible { box-shadow: var(--focus-ring); }
+    .tp-kpi-plain {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-candy);
+    }
+    .tp-kpi-plain:hover { box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy); }
+    .tp-kpi-top { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tp-kpi-k { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .tp-kpi-plain .tp-kpi-k { color: var(--ink-2); }
+    .tp-icob {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 3px 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--accent);
+    }
+    .tp-icob .ico { width: 16px; height: 16px; }
+    .tp-kpi-plain .tp-icob { background: var(--surface); }
+    .tp-kpi-val { margin-top: 8px; height: 48px; flex: none; display: flex; align-items: baseline; gap: 6px; }
+    .tp-kpi-val b { font-size: 44px; line-height: 48px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .tp-kpi-val span { font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+    .tp-kpi-val .tp-pct { margin-left: -3px; font-size: 20px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+    .tp-kpi-plain .tp-kpi-val { color: var(--ok-text); }
+    .tp-kpi-bot { margin-top: auto; height: 20px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tp-kpi-cap {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-kpi-plain .tp-kpi-cap { color: var(--ink-3); }
+    .tp-meter { position: relative; display: block; width: 92px; height: 8px; flex: none; border-radius: 4px; background: var(--c-line); }
+    .tp-meter b { display: block; height: 100%; border-radius: 4px; background: currentColor; }
+    .tp-kpi-plain .tp-meter { background: var(--line); }
+    .tp-kpi-plain .tp-meter b { background: var(--ok); }
+    .tp-thr {
+      position: absolute; left: 50%; top: 50%;
+      width: 2px; height: 14px; margin: -7px 0 0 -1px;
+      border-radius: 1px; background: var(--line-ink);
+      box-shadow: 0 0 0 2px var(--surface-2);
+    }
+    .tp-words {
+      width: 92px; flex: none;
+      display: grid; grid-template-columns: repeat(12, 4px); column-gap: 4px; row-gap: 4px;
+    }
+    .tp-words i { width: 4px; height: 7px; border-radius: 2px; background: var(--c-pink-d); }
+
+    /* ---------- 两栏 640 | 16 | 504（高 488） ---------- */
+    .tp-cols { margin-top: 16px; width: 1160px; height: 534px; flex: none; display: grid; grid-template-columns: 640px 504px; column-gap: 16px; }
+
+    /* 左：今天先做这个（主对象 · 奶白 + 2px 墨线 + 切角 + 4px 硬投影） */
+    .tp-hero { height: 534px; padding: 24px 28px; display: flex; flex-direction: column; }
+    .tp-hero-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .tp-hero-title { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-subj {
+      margin-left: auto; height: 24px; padding: 0 10px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .tp-subj i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blue-d); flex: none; }
+
+    .tp-lesson { margin-top: 18px; flex: none; display: flex; gap: 14px; }
+    .tp-lesson-bar { width: 3px; flex: none; border-radius: 2px; background: var(--c-blue-d); }
+    .tp-lesson-t { font-size: var(--fs-2xl); line-height: 42px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .tp-lesson-m {
+      margin-top: 4px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+
+    /* 进度舱：暖中性内块，装 64px 时间 + 橙下划条 + 时间轨 */
+    .tp-deck {
+      margin-top: 18px; flex: 1; min-height: 0;
+      padding: 14px 20px;
+      border-radius: var(--r-card);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .tp-pos-l { height: 20px; display: flex; align-items: center; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .tp-pos-v { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 10px; }
+    .tp-pos-v b {
+      font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .tp-pos-v span {
+      font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+    .tp-uline { display: block; margin-top: 6px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+    .tp-track { position: relative; margin-top: 18px; height: 12px; flex: none; border-radius: 6px; background: var(--line-2); }
+    .tp-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 66.5%; border-radius: 6px; background: var(--c-blue-d); }
+    .tp-track b {
+      position: absolute; left: 66.5%; top: 50%;
+      width: 16px; height: 16px; margin: -8px 0 0 -8px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 0 3px var(--surface-3);
+    }
+    .tp-track-l {
+      margin-top: 8px; height: 16px; display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); font-variant-numeric: tabular-nums;
+    }
+
+    .tp-hero-foot { margin-top: 16px; height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .tp-start { height: 48px; min-width: 152px; padding: 0 22px; gap: 8px; font-size: 16px; font-weight: 800; }
+    .tp-start .ico { width: 16px; height: 16px; }
+    .tp-facts {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-facts b { font-weight: 700; color: var(--ink-2); }
+    .tp-facts i { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+
+    /* 右：今日编排（白卡 504×488） */
+    .tp-plan {
+      height: 534px; padding: 16px;
+      background: var(--surface-2);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .tp-plan-head { height: 28px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .tp-plan-title { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-plan-head .tag { margin-left: auto; }
+
+    .tp-rows { margin-top: 12px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .tp-row {
+      flex: 1; min-height: 0;
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 14px;
+      border-radius: var(--r-btn);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .tp-row-hi {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+    }
+    .tp-num {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tp-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .tp-row-t { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .tp-row-m {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-row-hi .tp-row-t, .tp-row-hi .tp-row-m { color: var(--c-blue-d); }
+    .tp-row-btn { flex: none; height: 36px; min-width: 68px; padding: 0 13px; }
+
+    /* ---------- 页脚 38 ---------- */
+    .tp-foot {
+      margin-top: 12px; height: 38px; flex: none;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .tp-foot-l { display: flex; align-items: center; gap: 12px; }
+    .tp-ticks { display: flex; align-items: center; gap: 4px; }
+    .tp-ticks i { width: 12px; height: 6px; border-radius: 2px; background: var(--tick-rest); }
+    .tp-ticks i.on { background: var(--line-ink); }
+    .tp-foot-t {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-foot-t b { font-weight: 700; color: var(--ink); }
+    .tp-foot-r {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .tp-foot-r i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blue-d); flex: none; }
+.mv-layer[data-mv-file="todayplan.html"] .page{ overflow: hidden; }
+.tp-kpis {
+  width: 100%;
+  height: 160px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 16px;
+}
+.tp-kpi { height: 100%; min-width: 0; }
+.tp-cols {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 640fr) minmax(0, 504fr);
+  column-gap: 16px;
+}
+.tp-hero,
+.tp-plan {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.tp-deck { min-height: 0; }
+.tp-foot { width: 100%; }
+
+/* 高窗（≥1000，如 1920×1080）：放大进度舱与编排行内部字号/控件，
+   让卡片撑高时内容占比与 1440×900 设计稿接近，不在卡内留出大块空白 */
+@media (min-height: 1000px) {.tp-kpis { height: 172px; }
+  .tp-kpi { padding: 18px 20px; }
+  .tp-kpi-top { height: 30px; }
+  .tp-kpi-val { margin-top: 6px; height: 54px; }
+  .tp-kpi-val b { font-size: 50px; line-height: 54px; }
+  .tp-kpi-val .tp-pct { font-size: 22px; line-height: 26px; }
+  .tp-kpi-bot { height: 22px; }
+
+  .tp-hero { padding: 26px 30px; }
+  .tp-hero-head { height: 32px; }
+  .tp-hero-title { font-size: 22px; line-height: 30px; }
+  .tp-lesson { margin-top: 20px; gap: 16px; }
+  .tp-lesson-t { font-size: 40px; line-height: 48px; }
+  .tp-lesson-m { margin-top: 6px; font-size: 13px; line-height: 18px; }
+  .tp-deck { margin-top: 20px; padding: 18px 24px; }
+  .tp-pos-l { height: 22px; font-size: 15px; }
+  .tp-pos-v { margin-top: 4px; height: 88px; }
+  .tp-pos-v b { font-size: 88px; line-height: 88px; }
+  .tp-pos-v span { font-size: 15px; line-height: 22px; }
+  .tp-uline { margin-top: 10px; width: 72px; height: 7px; }
+  .tp-track { margin-top: 24px; height: 14px; border-radius: 7px; }
+  .tp-track i { border-radius: 7px; }
+  .tp-track b { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .tp-track-l { margin-top: 10px; height: 18px; font-size: 13px; }
+  .tp-hero-foot { margin-top: 20px; height: 52px; }
+  .tp-start { height: 50px; min-width: 168px; padding: 0 24px; font-size: 17px; }
+  .tp-facts { font-size: 13px; line-height: 18px; }
+
+  .tp-plan { padding: 18px; }
+  .tp-plan-head { height: 30px; }
+  .tp-plan-title { font-size: 22px; line-height: 30px; }
+  .tp-rows { margin-top: 14px; gap: 12px; }
+  .tp-row { padding: 0 18px; gap: 14px; }
+  .tp-num { width: 34px; height: 34px; font-size: 13px; }
+  .tp-row-tx { gap: 5px; }
+  .tp-row-t { font-size: 22px; line-height: 30px; }
+  .tp-row-m { font-size: 13px; line-height: 18px; }
+  .tp-row-btn { height: 40px; min-width: 76px; padding: 0 15px; font-size: 15px; }}
+
+/* 矮窗（如 1536×730）：压缩头/卡/脚，保证 KPI + 两栏 + 页脚完整可见 */
+@media (max-height: 820px) {
+.mv-layer[data-mv-file="todayplan.html"] .page-head{ height: 30px; margin-bottom: 8px; }
+  .tp-kpis { height: 110px; column-gap: 12px; }
+  .tp-kpi { padding: 9px 12px; }
+  .tp-kpi-top { height: 24px; }
+  .tp-kpi-val { margin-top: 2px; height: 38px; }
+  .tp-kpi-val b { font-size: 34px; line-height: 38px; }
+  .tp-kpi-val .tp-pct { font-size: 18px; line-height: 22px; }
+  .tp-kpi-bot { height: 18px; }
+  .tp-cols { margin-top: 10px; column-gap: 12px; }
+  .tp-hero { padding: 12px 16px 14px; }
+  .tp-hero-head { height: 26px; }
+  .tp-lesson { margin-top: 8px; }
+  .tp-lesson-t { font-size: 28px; line-height: 34px; }
+  .tp-deck { margin-top: 8px; padding: 8px 12px; }
+  .tp-pos-l { height: 18px; }
+  .tp-pos-v { margin-top: 2px; height: 44px; }
+  .tp-pos-v b { font-size: 44px; line-height: 44px; }
+  .tp-composer,
+  .tp-uline { margin-top: 4px; height: 5px; }
+  .tp-track { margin-top: 8px; height: 10px; }
+  .tp-track-l { margin-top: 4px; height: 16px; }
+  .tp-hero-foot { margin-top: 8px; height: 42px; }
+  .tp-start { height: 42px; min-width: 136px; padding: 0 18px; font-size: 15px; }
+  .tp-plan { padding: 12px; }
+  .tp-plan-head { height: 26px; }
+  .tp-rows { margin-top: 8px; gap: 8px; }
+  .tp-row { padding: 0 12px; }
+  .tp-foot { margin-top: 8px; height: 32px; padding-top: 6px; }}
+
+/* ---------- 交互新状态：编排项完成态 ---------- */
+.tp-row { cursor: pointer; }
+.tp-row.v16-on { box-shadow: inset 0 0 0 2px var(--ok), var(--sh-candy); }
+.tp-row-hi.v16-on { background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2)); }
+.tp-row.v16-on .tp-num { background: var(--ok); }
+.tp-row-hi.v16-on .tp-row-t, .tp-row-hi.v16-on .tp-row-m { color: var(--c-green-d); }
+
+/* ---------- 窄窗 / 半屏（≤1100）：KPI 2×2、两栏折成单列，整页可滚动（不裁切） ---------- */
+@media (max-width: 1100px) {
+.mv-layer[data-mv-file="todayplan.html"] .page{ overflow-y: auto !important; overflow-x: hidden; }
+.mv-layer[data-mv-file="todayplan.html"] .page-head{ height: auto !important; min-height: 36px; flex-wrap: wrap; row-gap: 6px; }
+  .v16-root .tp-kpis {
+    height: auto !important; flex: none !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    row-gap: 10px;
+  }
+  .v16-root .tp-kpi { height: 96px; }
+  .v16-root .tp-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important; flex: none !important;
+    row-gap: 12px;
+  }
+  .v16-root .tp-hero, .v16-root .tp-plan { height: auto !important; }
+  .v16-root .tp-rows { flex: none; }
+  .v16-root .tp-row { flex: none; min-height: 66px; padding: 10px 12px; }
+  .v16-root .tp-row-t { white-space: normal; line-height: 24px; }
+  .v16-root .tp-foot { height: auto !important; flex-wrap: wrap; row-gap: 6px; }}
+
+/* 960 等半屏：2×2 KPI 高度自适应，避免底部说明行溢出卡片盖到下一行 */
+@media (max-width: 1100px) {.v16-root .tp-kpi { height: auto !important; min-height: 104px; padding: 10px 12px; }
+  .v16-root .tp-kpi-top { height: 24px; }
+  .v16-root .tp-icob { width: 24px; height: 24px; }
+  .v16-root .tp-icob .ico { width: 13px; height: 13px; }
+  .v16-root .tp-kpi-k { font-size: 13px; line-height: 18px; }
+  .v16-root .tp-kpi-val { margin-top: 4px; height: 38px; }
+  .v16-root .tp-kpi-val b { font-size: 34px; line-height: 38px; }
+  .v16-root .tp-kpi-val .tp-pct { font-size: 17px; line-height: 22px; }
+  .v16-root .tp-kpi-bot { height: 18px; margin-top: auto; }}
+.mv-layer[data-mv-file="todayplan.html"] .page.v16-guard > :not(.page-head):not(.v16-empty){ display: none !important; }
+.v16-root .tp-row-empty .tp-row-t { color: var(--ink-2); font-size: 16px; }
+.v16-root .tp-row-empty .tp-row-m { white-space: normal; }
+.v16-root .tp-start.is-disabled { opacity: .55; pointer-events: none; }
+.v16-root .tp-row .tp-row-t { overflow: hidden; text-overflow: ellipsis; }
+.v16-root .tp-rows .tp-row { min-height: 0; }

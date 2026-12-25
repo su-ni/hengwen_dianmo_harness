@@ -175,6 +175,25 @@ def pick_quotes(stem, material, limit=3):
     return out
 
 
+_HEAD_WORD = re.compile(r"(Club|Center|Centre|Gym|Community|Library|Park|School|Hall|Fitness|Institute|College|University|Museum|Station|Restaurant|Hotel|Shop|Store)")
+_CAP_HEAD = re.compile(r"^([A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+){0,4})")
+
+
+def _section_heading(sents, idx):
+    """给一个句子找它所在段落的「标题句」（如 Power Station Gym / Wonder Ladies Club…）。
+    阅读题的选项常分布在不同的俱乐部/场馆段落里：只把命中的散句给模型，会分不清
+    member gatherings 是哪个场馆的活动（2023 真卷就栽在这）。把最近的小标题句一起带上，
+    模型才能按段落排除别组选项。"""
+    if not sents:
+        return None
+    for j in range(min(idx, len(sents) - 1), max(-1, idx - 12), -1):
+        t = str(sents[j] or "").strip()
+        m = _CAP_HEAD.match(t)
+        if m and _HEAD_WORD.search(m.group(1)):
+            return j
+    return None
+
+
 def _quote_in_material(quote, material):
     """引文必须能在原文里逐字找到（去掉空白后比对），否则这条证据作废。"""
     a = re.sub(r"\s+", "", str(quote or ""))
@@ -254,13 +273,16 @@ def gather(source, ref, chosen=None):
     if not item:
         return {"source": source, "ref": ref, "found": False,
                 "gaps": ["题源里找不到这道题：%s / %s" % (source, ref)]}
+    _subj_raw = item.get("subject")
+    _subj = datahub.canonical_subject_id(_subj_raw) or (_subj_raw or None)
     ev = {
         "source": source, "ref": ref, "found": True,
         "stem": item.get("stem"), "opts": item.get("opts"),
         "ans": item.get("ans"), "kind": item.get("kind"),
-        "judge": item.get("judge"),
+        "judge": item.get("judge"), "subject": _subj,
         "chosen": chosen,
         "topic": None, "origin": None,
+        "material": item.get("material") or "",
         "basis": [], "context": [], "gaps": [],
     }
 
@@ -276,7 +298,9 @@ def gather(source, ref, chosen=None):
         if exp:
             ev["basis"].append({"kind": "official", "text": exp,
                                 "where": "题库自带解析（人工整理，非模型）",
-                                "verified": True})
+                                "verified": True,
+                                "ref_type": "question", "source": source,
+                                "ref": str(q.get("no") or item.get("no") or ref)})
         else:
             ev["gaps"].append("这道语法题题库没带解析")
         return ev
@@ -293,6 +317,8 @@ def gather(source, ref, chosen=None):
         ev["origin"] = {"text": "%s · %s" % (paper.get("name"), group.get("label")),
                         "from": "exam_papers.json · 原卷"}
         mat = group.get("material")
+        ev["material"] = mat or ""
+        ev["material_label"] = group.get("label") or ""
         if mat:
             # 有原文的题型（阅读/完形/七选五）：引文是唯一正当依据。
             # 完形/语法填空的"题干"就是个编号，按题干词重合度去找句永远找不到 ——
@@ -309,18 +335,40 @@ def gather(source, ref, chosen=None):
                 if not picks:
                     ev["gaps"].append("题干里没有可检索的词，也没在原文里定位到这个空所在的句子")
             else:
-                picks = pick_quotes(stem_s, mat, limit=3)
+                # 阅读/七选五：题干往往很短（"At Power Station Gym, you can ."），
+                # 只拿题干检索会漏掉正确项所在句；把全部选项文本并入检索词，
+                # 再给命中句补上所属段落的标题句作为上下文（让模型能排除别组选项）。
+                opt_txt = " ".join(str(v) for v in (item.get("opts") or {}).values() if str(v or "").strip())
+                picks = pick_quotes((stem_s + " " + opt_txt).strip(), mat, limit=5)
+                sents_all = _sentences(mat)
+                seen_idx = {pp["index"] for pp in picks}
+                extras = []
+                for pp in picks[:4]:
+                    hi = _section_heading(sents_all, pp["index"])
+                    if hi is not None and hi not in seen_idx:
+                        seen_idx.add(hi)
+                        extras.append({"text": sents_all[hi].strip(), "index": hi,
+                                       "heading": True, "score": 0.0})
+                picks = picks + extras
+                # 按原文顺序重排：段落标题句必须排在它所属句子之前，模型才能看清归属
+                picks.sort(key=lambda pp: pp["index"])
             for p in picks:
                 ok = _quote_in_material(p["text"], mat)
                 ev["basis"].append({
                     "kind": "quote", "text": p["text"],
                     "where": "原文第 %d 句" % (p["index"] + 1),
-                    "verified": ok})
+                    "verified": ok,
+                    "ref_type": "exam_question", "source": source,
+                    "ref": "%s|%s" % (pid, item.get("no")),
+                    "paper_id": pid, "no": item.get("no")})
             if not picks:
                 ev["gaps"].append("题干与原文没有可对上的句子，这题不能靠原文定位")
             ev["context"].append({"text": mat[:600] + ("…" if len(mat) > 600 else ""),
                                   "where": "原文（共 %d 字 / %d 句）"
-                                           % (len(mat), len(_sentences(mat)))})
+                                           % (len(mat), len(_sentences(mat))),
+                                  "ref_type": "exam_question", "source": source,
+                                  "ref": "%s|%s" % (pid, item.get("no")),
+                                  "paper_id": pid, "no": item.get("no")})
         else:
             # 单选/语法填空：原卷没给解析，本机没有依据。
             # 但「没有依据」不等于「帮不上」—— 语法题库里有 781 条**带官方解析**的题，
@@ -355,20 +403,26 @@ def gather(source, ref, chosen=None):
         inside = re.sub(r"\s+", "", raw_a) in re.sub(r"\s+", "", str(full))
         ev["basis"].append({"kind": "card_full", "text": full,
                             "where": "卡片原文（含标准答案）",
-                            "verified": bool(inside)})
+                            "verified": bool(inside),
+                            "ref_type": "card", "source": source,
+                            "ref": str(item.get("no"))})
         if not inside:
             ev["gaps"].append("卡片的 full 里居然不含标准答案，这条依据不可信")
     elif ans:
         ev["basis"].append({"kind": "card_ans", "text": ans,
                             "where": "卡片标准答案（无全文）",
-                            "verified": True})
+                            "verified": True,
+                            "ref_type": "card", "source": source,
+                            "ref": str(item.get("no"))})
     else:
         ev["gaps"].append("这张卡这一条没有答案")
     # 同组其它条目当语境：说明这一组在讲什么，不作依据
     sibs = _card_group(source, item)[:4]
     for s in sibs:
         ev["context"].append({"text": "%s　→　%s" % (s.get("stem"), s.get("ans")),
-                              "where": "同组（%s）" % (s.get("part") or card.get("name"))})
+                              "where": "同组（%s）" % (s.get("part") or card.get("name")),
+                              "ref_type": "card", "source": source,
+                              "ref": str(s.get("no"))})
     return ev
 
 

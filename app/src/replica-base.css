@@ -1,0 +1,214 @@
+/* ============================================================================
+   v15 · 拼贴工作台 — 设计系统（唯一真源）
+   取自 v7 L3：暖灰底 / 糖果色块 / 24px 大圆角 / 宋体衬线大标题 / 黑胶囊顶栏
+   ============================================================================ */
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#E7E5DF}
+body{display:grid;place-items:center;font-family:var(--sans);color:var(--ink);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:14px;line-height:1.45}
+
+:root{
+  --bg:#F1F0EC; --ink:#191919; --ink2:#5C5B57; --ink3:#8C8A84;
+  --mint:#D7F2E4; --butter:#FFF0C2; --sky:#DCE9FF; --pink:#FCE4E4; --cream:#FFFFFF;
+  --mint-d:#175C43; --sky-d:#22479E; --butter-d:#7A5600; --pink-d:#A63A42;
+  --line:rgba(25,25,25,.08); --line2:rgba(25,25,25,.14);
+  --sh:0 1px 2px rgba(25,25,25,.04),0 10px 26px -14px rgba(25,25,25,.14);
+  --sh-h:0 2px 4px rgba(25,25,25,.05),0 18px 36px -16px rgba(25,25,25,.22);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC","Segoe UI",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Consolas,"Liberation Mono",monospace;
+}
+
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+svg{flex:none}
+::selection{background:var(--butter)}
+
+/* ---------------------------------------------------------------- 舞台 */
+.stage{width:1440px;height:900px;flex:none;background:var(--bg);position:relative;
+  overflow:hidden;display:flex;flex-direction:column;transform-origin:center center}
+
+/* ---------------------------------------------------------------- 顶栏 */
+.topbar{height:56px;flex:none;display:flex;align-items:center;gap:16px;padding:0 24px 0 28px;
+  position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand-mark{width:32px;height:32px;border-radius:10px;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-family:var(--serif);font-size:18px;font-weight:700}
+.brand-text{display:flex;align-items:baseline;gap:7px}
+.brand-name{font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:.5px;white-space:nowrap}
+.brand-tag{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink3)}
+.nav{display:flex;align-items:center;gap:2px;padding:4px;background:rgba(25,25,25,.05);
+  border-radius:999px;margin:0 auto}
+.nav a{font-size:13.5px;font-weight:600;color:var(--ink2);padding:7px 14px;border-radius:999px;
+  white-space:nowrap;transition:background .18s,color .18s}
+.nav a:hover{color:var(--ink);background:rgba(255,255,255,.6)}
+.nav a.on{background:var(--ink);color:#fff;box-shadow:0 2px 8px -2px rgba(25,25,25,.35)}
+.top-right{display:flex;align-items:center;gap:9px;flex:none}
+.status-pill{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;
+  color:var(--ink2);background:rgba(255,255,255,.72);padding:6px 12px;border-radius:999px;
+  box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#2FA36B;box-shadow:0 0 0 3px rgba(47,163,107,.18);flex:none}
+.search-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;
+  color:var(--ink2);background:rgba(255,255,255,.72);padding:6px 10px 6px 12px;border-radius:999px;
+  box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap;transition:.18s}
+.search-pill:hover{color:var(--ink);background:#fff}
+.search-pill svg{width:14px;height:14px}
+.search-pill kbd{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--ink3);
+  padding:2px 5px;border-radius:5px;background:rgba(25,25,25,.06)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#FFF0C2,#FCE4E4 55%,#DCE9FF);
+  display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:14px;
+  box-shadow:inset 0 0 0 1px rgba(25,25,25,.1);flex:none}
+
+/* ---------------------------------------------------------------- 页面脚手架 */
+.page{flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 28px 22px;gap:14px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex:none;padding:2px 2px 0}
+.ph-l{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ph-kicker{font-size:12.5px;font-weight:600;color:var(--ink3);letter-spacing:.02em}
+.ph-title{font-family:var(--serif);font-size:34px;font-weight:700;letter-spacing:.4px;line-height:1.2;white-space:nowrap}
+.ph-sub{font-size:13px;font-weight:600;color:var(--ink2)}
+.ph-r{display:flex;align-items:center;gap:8px;flex:none;padding-bottom:4px}
+.crumb{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink3);flex:none}
+.crumb a{color:var(--ink2)}
+.crumb a:hover{color:var(--ink);text-decoration:underline}
+.crumb span{color:var(--ink3)}
+
+/* ---------------------------------------------------------------- 卡片 */
+.card{border-radius:24px;background:var(--cream);box-shadow:var(--sh),inset 0 0 0 1px rgba(25,25,25,.045);
+  position:relative}
+.card.pad{padding:18px 20px}
+.card.flat{box-shadow:none}
+.bg-mint{background:var(--mint)} .bg-butter{background:var(--butter)}
+.bg-sky{background:var(--sky)} .bg-pink{background:var(--pink)} .bg-white{background:#fff}
+.tile-head{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15.5px;letter-spacing:.2px;flex:none}
+.tile-ico{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.74);display:grid;place-items:center;
+  flex:none;box-shadow:inset 0 0 0 1px rgba(25,25,25,.05)}
+.tile-ico svg{width:16px;height:16px}
+.tile-arrow{margin-left:auto;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.74);
+  display:grid;place-items:center;transition:.22s;flex:none;box-shadow:inset 0 0 0 1px rgba(25,25,25,.05);color:var(--ink)}
+.tile-arrow svg{width:14px;height:14px}
+.tile:hover .tile-arrow{background:var(--ink);color:#fff;transform:rotate(45deg)}
+.tile-foot{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.tile-foot b{font-weight:800;color:var(--ink)}
+.tile-foot em{font-style:normal;margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--ink2)}
+
+/* ---------------------------------------------------------------- 按钮 */
+.btn{border:0;font-weight:700;font-size:13px;padding:8px 14px;border-radius:99px;display:inline-flex;
+  align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:.18s;white-space:nowrap}
+.btn svg{width:14px;height:14px}
+.btn.ink{background:var(--ink);color:#fff}
+.btn.ink:hover{transform:translateY(-1px);box-shadow:0 6px 14px -6px rgba(25,25,25,.5)}
+.btn.white{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(25,25,25,.08)}
+.btn.white:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(25,25,25,.3),inset 0 0 0 1px rgba(25,25,25,.14)}
+.btn.ghost{background:transparent;color:var(--ink2);box-shadow:inset 0 0 0 1px rgba(25,25,25,.16)}
+.btn.ghost:hover{background:rgba(255,255,255,.62);color:var(--ink)}
+.btn.sm{font-size:12.5px;padding:7px 12px}
+.btn.full{width:100%}
+.btn[disabled],.btn.disabled{background:#C9C7C0;color:#fff;cursor:not-allowed;box-shadow:none;transform:none}
+
+/* ---------------------------------------------------------------- 分段 / 标签 */
+.tabs{display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(25,25,25,.055)}
+.tab{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap;transition:.18s}
+.tab:hover{color:var(--ink);background:rgba(255,255,255,.55)}
+.tab.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(25,25,25,.06),inset 0 0 0 1px rgba(25,25,25,.04)}
+.tab b{font-weight:800;color:var(--ink3);font-family:var(--mono);font-size:11px;margin-left:3px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:0;font-size:12.5px;font-weight:600;color:var(--ink);
+  background:#fff;padding:6px 12px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(25,25,25,.12);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:4px 9px;
+  border-radius:99px;background:rgba(255,255,255,.72);color:var(--ink2);white-space:nowrap}
+.pill.mint{background:var(--mint);color:var(--mint-d)}
+.pill.sky{background:var(--sky);color:var(--sky-d)}
+.pill.butter{background:var(--butter);color:var(--butter-d)}
+.pill.pink{background:var(--pink);color:var(--pink-d)}
+.pill.ink{background:var(--ink);color:#fff}
+
+/* ---------------------------------------------------------------- 小工具类 */
+.muted{color:var(--ink2)} .muted3{color:var(--ink3)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.grow{flex:1;min-height:0}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.gap8{gap:8px} .gap12{gap:12px} .gap16{gap:16px}
+.w-full{width:100%}
+.link-arrow{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.link-arrow:hover{color:var(--ink)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+/* 常见数字读数 */
+.stat-num{font-family:var(--serif);font-size:44px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums}
+.stat-cap{font-size:12.5px;font-weight:700;color:var(--ink2);margin-top:6px}
+
+/* 卡片 hover 抬起（仅 a.tile / a.card 用） */
+a.tile,a.card{display:block;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+a.tile:hover,a.card:hover{transform:translateY(-3px);box-shadow:var(--sh-h),inset 0 0 0 1px rgba(25,25,25,.06)}
+
+@keyframes screenIn{from{opacity:0;transform:translateY(8px) scale(.996)}to{opacity:1;transform:none}}
+.anim{animation:screenIn .34s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------------------------------------------------------------- v15.3 工作区侧栏 — 轻、干净、像正经产品
+   浅底整条侧栏（不是卡片、不是深色块）：顶部工作区 → 黑色「问点墨」主按钮 → 学习/工作台分组。
+   文字不用编号；每项仍有一句「这是干什么的」但收成标灰小字。 */
+.shell{display:flex;flex:1;min-height:0;min-width:0}
+.has-side .page{padding-left:20px;min-width:0}
+.topbar .top-right{margin-left:auto}
+.tb-crumb{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;
+  color:var(--ink2);white-space:nowrap;margin-left:4px}
+.tb-crumb i{font-style:normal;color:var(--ink3);font-weight:400}
+.tb-crumb b{font-weight:800;color:var(--ink)}
+.top-ai{display:inline-flex;align-items:center;gap:5px;background:var(--ink);color:#fff;
+  padding:7px 12px 7px 10px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;
+  box-shadow:0 4px 12px -6px rgba(25,25,25,.45);transition:.18s}
+.top-ai:hover{transform:translateY(-1px);box-shadow:0 8px 16px -8px rgba(25,25,25,.5)}
+.top-ai svg{width:13px;height:13px}
+
+/* 整条浅色侧栏：与页面同色系，只靠一条细线隔开 */
+.side{width:224px;flex:none;padding:16px 14px 14px 20px;background:#F7F5EF;
+  border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+
+/* 顶部工作区：一行小头像 + 名称，不做大色块 */
+.side-ws{display:flex;align-items:center;gap:9px;padding:4px 6px 4px 2px;border-radius:12px;flex:none;color:var(--ink)}
+.side-ws:hover{background:rgba(25,25,25,.05)}
+.side-ws-ava{width:30px;height:30px;border-radius:9px;background:var(--ink);color:#fff;display:grid;
+  place-items:center;font-family:var(--serif);font-size:15px;font-weight:700;flex:none}
+.side-ws-tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.side-ws-tx b{font-size:13.5px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-ws-tx em{font-style:normal;font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.side-ws-chev{color:var(--ink3);font-size:12px;flex:none}
+
+/* 最显眼的 AI 主按钮：黑底白字，紧跟工作区，像「新对话」 */
+.side-ai{display:flex;align-items:center;gap:9px;background:var(--ink);color:#fff;border-radius:14px;
+  padding:10px 11px;flex:none;transition:.18s;box-shadow:0 8px 18px -14px rgba(25,25,25,.55)}
+.side-ai:hover{transform:translateY(-1px);box-shadow:0 12px 22px -14px rgba(25,25,25,.6)}
+.side-ai-ico{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.11);display:grid;place-items:center;flex:none}
+.side-ai-ico svg{width:15px;height:15px}
+.side-ai-tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.side-ai-tx b{font-size:14.5px;font-weight:800;line-height:1.2}
+.side-ai-tx em{font-style:normal;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.55);white-space:nowrap}
+.side-ai-go{opacity:.55;font-size:15px;font-weight:700}
+.side-ai.on{box-shadow:0 0 0 2px var(--butter),0 10px 20px -14px rgba(25,25,25,.55)}
+
+.side-nav{display:flex;flex-direction:column;gap:1px;min-height:0;margin-top:2px}
+.side-h{font-size:10.5px;font-weight:800;color:var(--ink3);letter-spacing:.18em;padding:8px 8px 3px}
+.side-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;
+  color:var(--ink2);transition:.15s;flex:none}
+.side-item:hover{background:rgba(25,25,25,.055);color:var(--ink)}
+.side-item.on{background:var(--butter);color:var(--ink);font-weight:800}
+.side-ico{width:16px;height:16px;flex:none;opacity:.75;display:grid;place-items:center}
+.side-ico svg{width:16px;height:16px}
+.side-item.on .side-ico{opacity:1}
+.side-tx{display:flex;align-items:baseline;gap:7px;min-width:0;flex:1}
+.side-tx b{font-size:13.5px;font-weight:800;line-height:1.3;white-space:nowrap}
+.side-tx em{font-style:normal;font-size:11px;font-weight:600;color:var(--ink3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-arr{width:12px;height:12px;opacity:0;flex:none;color:var(--ink2)}
+.side-item:hover .side-arr,.side-item.on .side-arr{opacity:.7}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:5px;padding:10px 6px 0 4px;
+  border-top:1px solid var(--line);flex:none}
+.side-eng{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.side-eng b{margin-left:auto;color:#2F7A46;font-weight:800}
+.side-mini{display:flex;gap:10px;font-size:11px;font-weight:600;color:var(--ink3)}
+.side-mini b{font-family:var(--mono);color:var(--ink);font-size:11px}
+.side-links{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700}
+.side-links a{color:var(--ink2)}
+.side-links a:hover{color:var(--ink);text-decoration:underline}

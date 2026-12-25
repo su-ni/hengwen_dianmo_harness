@@ -1,0 +1,521 @@
+/* aiconfirm · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 整屏对话；主对象 = 写盘前需确认黄卡 */
+    .cf { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / aiask / airun / aiintake 同构） ========== */
+    .cf-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .cf-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .cf-brand-tx { display: flex; flex-direction: column; }
+    .cf-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .cf-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白底 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 巨型数字 + 橙线 */
+    .cf-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .cf-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .cf-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .cf-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .cf-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .cf-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    /* ＋新会话：奶白底 + 2px 墨线，不实底 */
+    .cf-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .cf-new:hover { background: var(--surface-3); }
+
+    .cf-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .cf-menu a:hover { color: var(--ink); }
+
+    .cf-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .cf-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .cf-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .cf-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .cf-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .cf-sess a:hover { background: var(--hover); color: var(--ink); }
+    .cf-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .cf-sess a.on .ico { color: var(--accent); }
+    .cf-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    /* 工作区卡 64 */
+    .cf-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .cf-ws:hover { background: var(--surface-3); }
+    .cf-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .cf-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .cf-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .cf-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cf-ws-arr { color: var(--accent); }
+
+    .cf-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .cf-newws .ico { color: var(--ink-3); }
+    .cf-newws:hover { color: var(--ink); }
+    .cf-newws:hover .ico { color: var(--ink); }
+
+    .cf-side-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .cf-side-foot-row { height: 16px; display: flex; align-items: center; }
+    .cf-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .cf-side-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .cf-side-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 20px 点阵 ========== */
+    .cf-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .cf-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .cf-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .cf-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .cf-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cf-crumb a { color: var(--ink-2); }
+    .cf-crumb a:hover { color: var(--ink); }
+    .cf-crumb i { font-style: normal; color: var(--line-2); }
+    .cf-crumb b { font-weight: 700; color: var(--ink); }
+    .cf-back { height: 34px; padding: 0 12px; }
+    .cf-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列 ---------- */
+    .cf-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* 助手头行 32 */
+    .cf-head { width: 800px; margin-top: 14px; height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .cf-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .cf-ava .ico { width: 16px; height: 16px; }
+    .cf-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .cf-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 对话流：在可用高度里垂直居中 */
+    .cf-thread { width: 800px; flex: 1; min-height: 0; padding-top: 14px; display: flex; flex-direction: column; justify-content: center; }
+
+    /* 用户气泡：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .cf-bubble {
+      position: relative;
+      align-self: flex-end;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .cf-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 工具行 36：红点 · 排今天的任务 · 等确认 */
+    .cf-tool {
+      margin-top: 10px; width: 100%; height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      white-space: nowrap;
+    }
+    .cf-red { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--danger); }
+    .cf-tool-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .cf-tool-code {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+    }
+    .cf-wait {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--danger-text); white-space: nowrap;
+    }
+
+    /* ---------- 主对象 · 需确认黄卡（800 × 223）：练习黄糖果面 + 2px 墨线 + 切角 + 4px 硬投影 ---------- */
+    .cf-card {
+      position: relative;
+      margin-top: 10px; width: 100%; flex: none;
+      padding: 16px 22px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .cf-card-head { height: 34px; display: flex; align-items: center; gap: 10px; }
+    .cf-warn-ico {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .cf-warn-ico .ico { width: 18px; height: 18px; }
+    .cf-card-h {
+      font-size: var(--fs-xl); line-height: 34px;
+      font-weight: 800; letter-spacing: -.02em;
+      color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .cf-tag {
+      display: inline-flex; align-items: center;
+      height: 24px; padding: 0 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1.5px solid var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+
+    .cf-act { margin-top: 10px; height: 24px; display: flex; align-items: baseline; gap: 12px; }
+    .cf-act-t { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--c-yellow-d); white-space: nowrap; }
+    .cf-facts {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-yellow-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 等宽参数块 48：奶白内块 + 2px 墨线 + 2px 硬影 + 左 4px 甜橙竖条 */
+    .cf-code {
+      margin-top: 10px; height: 48px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .cf-code-bar { width: 4px; height: 22px; border-radius: 2px; background: var(--accent); flex: none; }
+    .cf-code-tx {
+      font-family: var(--mono); font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: .01em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cf-code-tx .k { color: var(--ink-2); }
+    .cf-code-tx .v { color: var(--accent-strong); font-weight: 800; }
+
+    /* 卡底行：权限档 pill + 算了 / 执行 */
+    .cf-foot {
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px dashed var(--c-line);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .cf-gate {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 26px; padding: 0 10px 0 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1.5px solid var(--line-ink);
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-3); white-space: nowrap;
+    }
+    .cf-gate .ico { width: 13px; height: 13px; color: var(--accent); }
+    .cf-gate b { font-weight: 800; color: var(--ink); }
+    .cf-acts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .cf-drop { height: 40px; padding: 0 18px; }
+    .cf-exec { height: 40px; padding: 0 18px; gap: 6px; }
+    .cf-exec .ico { width: 14px; height: 14px; }
+
+    /* 被拦工具行 42：红点 · 只看不改档 · 改本机的操作被挡住了 · 点开见原因 */
+    .cf-blocked {
+      margin-top: 10px; width: 100%; height: 42px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px 0 12px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      border: 1px dashed var(--line-2);
+      white-space: nowrap;
+    }
+    .cf-mode {
+      display: inline-flex; align-items: center;
+      height: 24px; padding: 0 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2);
+    }
+    .cf-blocked-tx { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); }
+    .cf-reason {
+      margin-left: auto;
+      height: 28px; padding: 0 6px 0 8px;
+      display: inline-flex; align-items: center; gap: 3px;
+      border-radius: 7px;
+      font-size: 14px; font-weight: 700; line-height: 1; color: var(--accent-strong);
+      white-space: nowrap;
+    }
+    .cf-reason:hover { background: var(--hover); }
+    .cf-reason .ico { width: 14px; height: 14px; }
+
+    /* ---------- 底部状态条：本机服务 + 轮次 + 等确认 + 上下文环 ---------- */
+    .cf-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 10px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cf-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .cf-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .cf-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .cf-stat b { font-weight: 700; color: var(--ink-2); }
+    .cf-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .cf-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .cf-ring { width: 18px; height: 18px; flex: none; }
+    .cf-ring circle { fill: none; stroke-width: 3; }
+    .cf-ring .trk { stroke: var(--line-2); }
+    .cf-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：工具条权限档显示「先问我」，发送键换成红色停止键 ---------- */
+    .cf-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .cf-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .cf-add:hover { background: var(--surface-3); }
+    .cf-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .cf-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .cf-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .cf-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .cf-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .cf-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .cf-toolbtn .ico { width: 16px; height: 16px; }
+    .cf-perm {
+      gap: 4px; padding: 0 6px 0 7px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      border: 1.5px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-weight: 700;
+    }
+    .cf-perm:hover { background: var(--accent-soft); color: var(--accent-soft-ink); }
+    .cf-perm .ico { width: 14px; height: 14px; }
+    .cf-perm .cf-sh { color: var(--accent-strong); }
+    .cf-perm b { font-weight: 800; }
+    .cf-perm .cf-chev { width: 12px; height: 12px; margin-left: 1px; }
+    .cf-stop {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--danger);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 15px; font-weight: 800; line-height: 1; letter-spacing: .02em;
+    }
+    .cf-stop:hover { background: var(--danger-text); }
+/* aiconfirm · 响应式铺满：外框随视口，确认列 800→宽屏 1040 居中，矮窗口压缩间距 */
+.cf { width: 100%; height: 100%; min-width: 0; }
+.cf-side { height: 100%; }
+.cf-main { height: 100%; min-height: 0; overflow: hidden; }
+.cf-body { flex: 1; min-height: 0; }
+.cf-head, .cf-thread, .cf-stat, .cf-composer { width: min(800px, 100%); }
+.cf-thread {
+  min-height: 0;
+  justify-content: flex-start;
+  overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+.cf-thread::-webkit-scrollbar { width: 6px; }
+.cf-thread::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+.cf-thread > * { flex-shrink: 0; }
+.cf-thread > :first-child { margin-top: auto; }
+.cf-thread > :last-child { margin-bottom: auto; }
+.cf-thread .cf-card, .cf-thread .cf-blocked { width: 100%; }
+
+@media (min-width: 1500px) {.cf-head, .cf-thread, .cf-stat, .cf-composer { width: min(1040px, 100%); }}
+
+@media (max-height: 820px) {.cf-top { margin-top: 10px; }
+  .cf-body { padding-bottom: 12px; }
+  .cf-head { margin-top: 8px; }
+  .cf-thread { padding-top: 8px; }
+  .cf-bubble { margin-top: 8px; }
+  .cf-tool { margin-top: 7px; height: 34px; }
+  .cf-card { margin-top: 8px; padding: 12px 18px; }
+  .cf-card-head { height: 32px; }
+  .cf-code { margin-top: 8px; height: 44px; }
+  .cf-foot { margin-top: 8px; padding-top: 8px; }
+  .cf-drop, .cf-exec { height: 36px; }
+  .cf-blocked { margin-top: 8px; height: 38px; }
+  .cf-stat { margin-top: 6px; }
+  .cf-composer { margin-top: 6px; height: 58px; }}
+
+/* ========== 交互补全状态（v16 interactive/aiconfirm.js） ========== */
+.cf-reason-panel {
+  display: none; margin-top: 8px; width: 100%; flex: none;
+  padding: 10px 14px; border-radius: var(--r-tile);
+  background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-2), var(--sh-candy);
+  font-size: 14px; line-height: 22px; font-weight: 600; color: var(--ink-2);
+}
+.cf-reason-panel.v16-open { display: block; }
+.cf-reason[aria-expanded="true"] .ico { transform: rotate(180deg); }
+.cf-toolbtn.v16-on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+.cf-toolbtn .v16-val { margin-left: 3px; font-weight: 800; color: var(--ink); }
+.cf-field.v16-edit { outline: none; }
+
+/* ========== 真实数据接入（v16 defs/aiconfirm.ts） ========== */
+.cf [hidden] { display: none !important; }
+.cf-card { max-height: 56vh; overflow-y: auto; }
+.cf-act { height: auto; min-height: 24px; flex-wrap: wrap; row-gap: 2px; }
+.cf-act-t { white-space: normal; overflow-wrap: anywhere; }
+.cf-facts { white-space: normal; text-align: right; }
+.cf-code { height: auto; min-height: 48px; padding: 10px 14px; align-items: flex-start; max-height: 150px; overflow: auto; }
+.cf-code-bar { height: auto; align-self: stretch; min-height: 22px; }
+.cf-code-tx { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 20px; }
+.cf-say {
+  margin-top: 10px; width: 100%; flex: none;
+  font-size: 14px; line-height: 22px; font-weight: 500; color: var(--ink);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.cf-say.v16-err { color: var(--danger-text); font-weight: 700; }
+.cf-wait.v16-err { color: var(--danger-text); }
+.cf-tool[hidden], .cf-blocked[hidden], .cf-card[hidden] { display: none !important; }
+.cf-exec:disabled, .cf-drop:disabled, .cf-stop:disabled { opacity: .5; cursor: default; }
+.cf-blocked { height: auto; min-height: 42px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+.cf-blocked-tx { min-width: 0; overflow-wrap: anywhere; }
+.cf-bubble { white-space: normal; max-width: 82%; overflow-wrap: anywhere; }
+.cf-reason-panel { overflow-wrap: anywhere; }
+
+/* ---------- 窄窗 / 半屏（≤1100）：隐藏首页式左栏，主体对话列整幅居中 ---------- */
+@media (max-width: 1100px) {.cf-side { display: none; }
+  .cf-top { margin: 12px 16px 0; }
+  .cf-body { padding: 0 16px 14px; }
+  .cf-head, .cf-thread, .cf-card, .cf-stat, .cf-composer { width: min(800px, 100%); }}
+@media (max-width: 900px) {.cf-thread > * { max-width: 100%; }
+  .cf-head { flex-wrap: wrap; height: auto; row-gap: 6px; }}

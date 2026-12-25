@@ -1,0 +1,969 @@
+/* ============================================================================
+   衡文点墨 · v16 正式入口「墨引纸覆」壳层样式（全屏铺满 + hash 路由）
+   ----------------------------------------------------------------------------
+   源自 designs/v16/motion-mvp/shell.css，去掉动效稿工具条 #mv-deck 与 1440×900 缩放画布：
+     .v16-root / .stage / .shell 铺满视口（fill.css 管尺寸）；#stage 只做叠放基准。
+   与 motion/shell.js 的单向契约：
+     墨块      .mv-nav-ink { --mv-ink-y / --mv-ink-sy / --mv-ink-o / --mv-ink-w / --mv-ink-h }
+               .mv-nav-ink.mv-instant  零毫秒到位（键盘 / 直达 / 减少动效）
+     页面层    .mv-layer[.mv-anim .mv-from-down|.mv-from-up]，> main.page 或 > .mv-full-page
+               .mv-leaving / .mv-entering / .mv-settled / .mv-over / .mv-covered / .mv-morph*
+     共享元素  .mv-ghost（挂在 #stage 里，坐标 = #stage CSS px）
+     无壳容器  #mv-full / #stage.mv-full / .mv-keep-shell / .mv-keep-full / .mv-raise-chrome
+     面包屑    .tb-crumb [data-mv-crumb] / [data-mv-leaf] / .mv-crumb-swap
+     慢放      html.mv-slow  → --mv-k: 4
+     减少动效  html.mv-reduce 与 @media (prefers-reduced-motion: reduce) 同规则
+   ============================================================================ */
+
+/* ------------------------------------------------------------------ 令牌（全部引用 common.css） */
+:root {
+  --mv-k: 1;                          /* 慢放倍数：1 正常 / 4 = 0.25× */
+  --mv-t100: 100ms;
+  --mv-t160: 160ms;
+  --mv-t220: 220ms;
+  --mv-t260: 260ms;
+  --mv-t320: 320ms;
+  --mv-t380: 380ms;
+  --mv-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --mv-ease-move: cubic-bezier(.16, 1, .3, 1);
+  --mv-ease-soft: cubic-bezier(.32, .72, 0, 1);
+  --mv-ease-in: cubic-bezier(.4, 0, 1, 1);
+
+  --mv-fit: 1;                        /* 正式入口全屏铺满，恒为 1（content.js 用它换算宽度） */
+  --mv-ink-y: 0px;                    /* 墨块纵向位移 */
+  --mv-ink-sy: 1;                     /* 墨块纵向拉伸 1–1.06 */
+  --mv-ink-o: 0;                      /* 默认无选中项：墨块透明待命，shell.js 有目标后置 1 */
+  --mv-ink-w: 198px;                  /* 项宽，shell.js 实测写入 */
+  --mv-shift: 24px;                   /* 纸面内层同步位移，shell.js 按距离改 16/22/28 */
+  --mv-page-dur: var(--mv-t260);      /* 纸面裁切时长，shell.js 按 |Δ| 改 */
+  --mv-ct: 0%;                        /* 新纸面裁切：上边距 */
+  --mv-cb: 0%;                        /* 新纸面裁切：下边距 */
+  --mv-crumb-dy: 6px;
+  --mv-home-side: 280px;              /* 首页侧栏宽度真源：宽屏 280 / 半屏 232 / 窄屏窄轨 96 */
+}
+@media (max-width: 1100px) { :root { --mv-home-side: 232px; } }
+@media (max-width: 900px) { :root { --mv-home-side: 96px; } }
+
+/* ------------------------------------------------------------------ 正式入口：全屏铺满
+   fill.css 已把 .v16-root 固定满屏、.stage/.shell 宽高 100%（侧栏 224 + 主区铺满）。
+   这里只补动效稿所需的叠放基准；工具条与 1440×900 缩放都不在正式入口里。 */
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ 持久壳：常驻不重建 */
+/* 刻意不写 z-index：无壳容器 #mv-full（z 40）要能整块盖住壳；
+   需要把壳里的纸抬到无壳层之上时由 .mv-layer.mv-over 承担。 */
+#mv-shell { position: relative; }
+
+.main-col { min-height: 0; }
+
+/* 页面区：定位容器；不加 z-index / transform，避免自成层叠上下文 */
+#mv-page-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------------ 侧栏分组间距
+   原稿：组与组之间只有 .side-nav 的 gap 4px（矮窗 2px），而组标题自身高 24/18px，
+   四个组看起来贴在一起、分隔感弱。这里把「组标题」当成真正的分隔行：
+     组标题上下各留一段呼吸空间，组与组之间再加一条 1px 虚线（像纸上的分栏线），
+   同时把 .side-nav 的 gap 收到 0，避免和间距叠加成一大块空白。
+   墨块坐标仍按 .side-item 的 offsetTop 实测，不受影响。 */
+.side-nav { position: relative; gap: 0; }
+.side-nav .side-group + .side-group {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line-2);
+}
+.side-nav .side-h {
+  margin-top: 4px;
+  margin-bottom: 2px;
+  height: 22px;
+}
+.side-nav .side-group:first-child .side-h { margin-top: 0; }
+
+.side-item {
+  position: relative;
+  z-index: 1;                  /* 文字压在墨块之上 */
+}
+
+/* 组标题（开始 / 学习 / 资料 / 工作台）在墨块之上、且带着侧栏底色：
+   墨块从「今日」滑到「课堂」会横穿「学习」这一行。若压在它下面，组名被整块盖住
+   45–67ms（慢放 270–360ms）；只抬 z-index 而不给底色，深灰组名会直接压在墨绿墨块上
+   （对比度约 2.7，仍读不出）。所以这里同时抬层级 + 铺侧栏同色底：
+   墨块看起来是从组标题「背后」穿过，组名全程落在纸底上、始终可读。 */
+.side-nav .side-h {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-side);
+}
+
+/* 选中只由墨块承担：关掉项自身的墨底与橙条，保留 .on 的字重 / aria-current。
+   文字色不随 .on 变 —— 见下面 .mv-nav-lit。 */
+.side-item.on,
+.side-item.on:hover { background: transparent; }
+.side-item.on::before { content: none; }
+.side-item.on { color: var(--ink); font-weight: 700; }
+.side-item.on .ico { color: var(--ink-2); }
+
+/* 导航拆成两层，逐像素对齐，字色由「像素是否落在墨块里」决定：
+     .mv-nav-base  真实可点层（深字），裁切 = 整块导航挖掉墨块矩形（evenodd）
+     .mv-nav-lit   奶油字副本（aria-hidden），裁切 = 只留墨块矩形
+   两层裁切由 shell.js 每帧写同一组数字，所以不存在「半截奶油字压米纸」
+   （按项切颜色的老做法实测会掉到 1.0–1.5 对比度），也不需要靠 JS 猜时长。 */
+/* 底座保持 static：这样 .side-item 的 offsetTop 仍以 .side-nav 为基准（墨块坐标同源），
+   而奶油层用 absolute inset:0 覆盖在同一坐标系上，两层逐字对齐。 */
+.mv-nav-base { position: static; }
+.mv-nav-lit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  white-space: nowrap;
+  clip-path: inset(0 0 100% 0);
+  color: var(--accent-ink);
+  /* 必须是 block 且无 gap：底座 .mv-nav-base 是普通块（组之间靠 .side-nav 的 gap:4px 分隔），
+     若这里用 flex + gap，每跨一组会多出 4px，累计到最后一组偏 11.4px。 */
+  display: block;
+}
+/* 奶油层不再复制一套盒模型：位置/宽高由 shell.js 逐项量真实 .side-item 后写死
+   （矮窗下各屏响应式会把 .side-item 压到 25/26/27px、组间距改成 1–3px，
+   写死的 32px + 2px 会逐行累计错位，墨块里画出别的项的名字）。
+   这里只负责让绝对定位相对 .mv-nav-lit 生效，并去掉组容器自身的布局影响。 */
+.mv-nav-lit > .side-group { display: block; }
+/* 组与组之间的 4px 由 .side-nav 的 gap 提供；底座是普通块、不重复计一次，
+   奶油层同理不能再加 margin，否则每跨一组多 4px（累计到末组偏 11.4px）。 */
+.mv-nav-lit .mv-lit-item {
+  /* 与 .side-item 同构的字体/内边距；几何由 JS 实测写入 left/top/width/height */
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--accent-ink);
+}
+.mv-nav-lit .mv-lit-item.on { font-weight: 700; }
+.mv-nav-lit .mv-lit-item .ico { color: var(--accent-ink); }
+/* 组标题只由底座显示：奶油层里同位置的标题要隐形，避免两套字叠出毛边 */
+.mv-nav-lit .side-h { visibility: hidden; }   /* 组名只由底座显示 */
+
+.side-item,
+.side-item .ico {
+  transition: transform calc(var(--mv-k, 1) * 140ms) var(--mv-ease-soft),
+    box-shadow calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft),
+    background-color calc(var(--mv-k, 1) * 160ms) var(--mv-ease-soft);
+}
+
+/* 矮窗壳尺寸只此一份：原稿每屏 responsive 各写一套（25/26/27px），
+   壳常驻时跟着屏样式进出会让侧栏每换一屏重排一次。屏 CSS 里的壳规则已在构建时剔除。
+   阈值按工具条下方的实际视口高度算（窗口 900 时视口 856，落在这一档）。 */
+@media (max-height: 870px) {
+  .v16-root .side { padding: 10px 10px 8px; }
+  .v16-root .side-brand { height: 32px; gap: 8px; }
+  .v16-root .side-ws { margin-top: 8px; height: 36px; }
+  .v16-root .side-ai { margin-top: 6px; height: 36px; }
+  .v16-root .side-nav { margin-top: 8px; }
+  .v16-root .side-group { gap: 1px; }
+  .v16-root .side-h { height: 18px; }
+  .v16-root .side-item { height: 27px; }
+  .v16-root .side-foot { height: 22px; }
+  /* 矮窗更紧：分隔线保留，呼吸空间收一半 */
+  .v16-root .side-nav .side-group + .side-group { padding-top: 4px; }
+  .v16-root .side-nav .side-h { margin-top: 2px; margin-bottom: 1px; }
+}
+
+.mv-nav-ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: var(--mv-ink-w);
+  /* 高度跟随实测项高：矮窗下各屏把 .side-item 压到 25/26/27，墨块写死 32 会盖住下一行。
+     默认 32 是 1440×900 设计画布下的项高，--mv-ink-h 由 shell.js 按实测写入。 */
+  height: var(--mv-ink-h, 32px);
+  border-radius: 10px;
+  background: var(--line-ink);
+  opacity: var(--mv-ink-o);
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  /* 位移由 shell.js 每帧写（与文字色同一 tick）；这里只留颜色/透明度这类不参与同步的过渡。
+     留 transform 过渡会让位置跑在合成器线程、文字色跑在主线程，任一帧都可能不同步。 */
+  transform: translate(var(--mv-ink-x, 0px), var(--mv-ink-y)) scaleY(var(--mv-ink-sy));
+  transition: opacity calc(var(--mv-t100) * var(--mv-k)) var(--mv-ease-soft);
+  will-change: transform;
+}
+
+/* 左缘甜橙缺口：宽 4、上下各缩 6、右角微圆（同原 .side-item.on::before 造型） */
+.mv-nav-ink::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+/* 键盘 / 直达 / 减少动效：零毫秒到位 */
+.mv-nav-ink.mv-instant,
+html.mv-reduce .mv-nav-ink { transition: none; }
+
+/* 侧栏分隔线接力：有壳（224）↔ 无壳（280）换页时，
+   一条 2px 墨线替身从旧位置滑到新位置，纸面同步覆上，落定正好与真实分隔线重合。 */
+.mv-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 56;
+  width: 2px;
+  background: var(--line-ink);
+  pointer-events: none;
+  will-change: transform;
+}
+html.mv-reduce .mv-rail { display: none; }
+
+/* 线在滑动时，两侧真实侧栏的右边线先隐去，避免出现「两条线」并排 */
+html.mv-railing #mv-side,
+html.mv-railing .mv-layer .side,
+html.mv-railing .mv-layer .hm-side,
+html.mv-railing .mv-layer .ar-side,
+html.mv-railing .mv-layer .ai-side,
+html.mv-railing .mv-layer .ask-side,
+html.mv-railing .mv-layer .cf-side,
+html.mv-railing .mv-layer .pl-side,
+html.mv-railing .mv-layer .ao-side,
+html.mv-railing .mv-layer .as-side {
+  border-right-color: transparent !important;
+}
+
+/* ------------------------------------------------------------------ 页面层（转场双层叠放） */
+.mv-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* 页面层常驻一个合成层：内容入场动画期间与结束后的文字栅格化方式保持一致。
+     否则 Chromium 只对正在动画的元素关掉子像素抗锯齿（ClearType），动画一停又开回来，
+     整页字会在最后一帧“突然变锐一下”（课表/练习/背单词/笔记/画布/截图/作文都能看到）。
+     只压在 .mv-layer 上而不动持久壳：侧栏/顶栏的静态文字仍保持子像素抗锯齿。 */
+  will-change: transform;
+}
+
+/* 只有正在动的那一层挂 .mv-anim：此时才启用裁切与过渡。
+   静止层不带 clip-path —— 否则 .v16-toast 这类 fixed 元素会被一起裁掉。
+   起始裁切（.mv-from-*）与终态 inset(0) 同属 inset，百分比之间可插值。
+   纸面本身不铺底色（设计说明 3.3）：新纸只裁自己的内容，未盖到的区域露出旧页，
+   旧页下面就是同一片光斑与点阵——转场全程底色连续，落定后无需擦除任何底。 */
+.mv-layer.mv-anim {
+  overflow: hidden;
+  clip-path: inset(var(--mv-ct) 0 var(--mv-cb) 0);
+  transition: clip-path calc(var(--mv-page-dur) * var(--mv-k)) var(--mv-ease-move);
+  will-change: clip-path;
+}
+
+/* 落定兜底：清掉任何残余裁切 */
+.mv-layer.mv-settled { clip-path: none; }
+
+/* 减少动效：旧层不做让位裁切，直接由新纸终态替换 */
+html.mv-reduce .mv-layer.mv-covered { clip-path: none; transition: none; }
+
+/* 新纸面起始裁切：下方来 = 上边距 100%；上方来 = 下边距 100% */
+.mv-layer.mv-from-down { --mv-ct: 100%; }
+.mv-layer.mv-from-up { --mv-cb: 100%; }
+
+/* 旧层：原地定住，不淡出、不位移、不缩放，只交出点击与读屏。
+   唯一例外是「已被新纸盖到的那一半」（.mv-covered）：新纸不铺底色（见上，
+   铺了就抹掉光斑点阵、落定时整列跳回），所以旧页必须在新纸已盖到的区域
+   同步收掉可见区，否则两层文字叠成重影。边界与新纸同一条、同曲线、同时长；
+   旧页自身不位移、不缩放，只让出已被盖住的部分。 */
+.mv-layer.mv-leaving { z-index: 1; pointer-events: none; }
+.mv-layer.mv-entering { z-index: 2; }
+
+.mv-layer.mv-covered {
+  overflow: hidden;
+  transition: clip-path calc(var(--mv-page-dur) * var(--mv-k)) var(--mv-ease-move);
+  will-change: clip-path;
+}
+/* 下方来：新纸自下沿覆上 → 旧页收掉下半（保留上半） */
+.mv-layer.mv-covered.mv-cover-down { clip-path: inset(0 0 0 0); }
+.mv-layer.mv-covered.mv-cover-down.mv-cover-on { clip-path: inset(0 0 100% 0); }
+/* 上方来：新纸自上沿覆下 → 旧页收掉上半（保留下半） */
+.mv-layer.mv-covered.mv-cover-up { clip-path: inset(0 0 0 0); }
+.mv-layer.mv-covered.mv-cover-up.mv-cover-on { clip-path: inset(100% 0 0 0); }
+
+/* 无壳 → 有壳：新纸面临时抬到 #mv-full（z 40）之上，落定后归位 */
+.mv-layer.mv-over { z-index: 50; }
+
+/* 有壳：main.page 是层内唯一子级（1216×844，不参与弹性压缩）
+   页面主体允许纵向滚动：内容比一屏长时（课表、作文、长列表）不再被视口裁掉；
+   滚动条由 common.css 的全站细墨条统一样式。 */
+.mv-layer > main.page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+}
+/* 画布编辑是铺满视口的固定工作台、问点墨是定高双栏对话：内部自己分区滚动，不做整页滚动 */
+.mv-layer[data-mv-file="canvasedit.html"] > main.page,
+.mv-layer[data-mv-file="chat.html"] > main.page { overflow: hidden !important; }
+
+/* 无壳：整段舞台内容包一层纸面。转场期间用 --mv-page-bg 糊住旧层文字
+   （值由 shell.js 按目标屏 .stage 的计算背景写入），落定后回到透明，
+   让 #stage 自己的光斑与点阵照常透出。 */
+.mv-layer > .mv-full-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--mv-page-bg, transparent);
+}
+
+/* 内层同步位移：与裁切同进度、同曲线，只共享这一个整体动作 */
+.mv-layer.mv-anim.mv-entering > main.page,
+.mv-layer.mv-anim.mv-entering > .mv-full-page {
+  transition: transform calc(var(--mv-page-dur) * var(--mv-k)) var(--mv-ease-move);
+  will-change: transform;
+}
+
+.mv-layer.mv-entering.mv-from-down > main.page,
+.mv-layer.mv-entering.mv-from-down > .mv-full-page { transform: translateY(var(--mv-shift)); }
+
+.mv-layer.mv-entering.mv-from-up > main.page,
+.mv-layer.mv-entering.mv-from-up > .mv-full-page { transform: translateY(calc(-1 * var(--mv-shift))); }
+
+/* ------------------------------------------------------------------ 共享元素接力（内容关联转场）
+   点中「今日计划行 / 错题行 / KPI 卡」这类入口时，不再整页上下盖：
+     新层 .mv-morph 的裁切从目标卡片矩形（--mv-mt/mr/mb/ml，相对层的 px）向四周长满整页；
+     旧层 .mv-morph-out 快速淡出；
+     .mv-ghost 是舞台坐标里的一张纸卡，从源卡片矩形飞到目标卡片矩形（WAAPI 写 left/top/width/height）。
+   全部由 shell.js 加类/写变量，落点同一帧换成真实目标卡。 */
+.mv-layer.mv-morph {
+  overflow: hidden;
+  clip-path: inset(var(--mv-mt, 0px) var(--mv-mr, 0px) var(--mv-mb, 0px) var(--mv-ml, 0px) round 22px);
+  transition: clip-path calc(var(--mv-page-dur) * var(--mv-k)) var(--mv-ease-move);
+  will-change: clip-path;
+}
+.mv-layer.mv-morph.mv-morph-on { clip-path: inset(0px 0px 0px 0px round 0px); }
+.mv-layer.mv-settled { clip-path: none; }
+
+.mv-layer.mv-morph-out {
+  transition: opacity calc(var(--mv-t100) * var(--mv-k)) var(--mv-ease-out);
+  pointer-events: none;
+}
+.mv-layer.mv-morph-out.mv-morph-out-on { opacity: 0; }
+
+.mv-ghost {
+  position: absolute;
+  z-index: 70;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 0;
+  pointer-events: none;
+  /* 不要写 will-change：left/top/width/height 不是可合成属性，挂了会把整个幽灵卡
+     提成独立层逐帧重栅格（实测 rAF 120ms 卡顿，幽灵停在半路像遮罩，卡顿后直接消失）。
+     普通主线程重排/重绘实测 60fps 无掉帧。 */
+}
+.mv-ghost > * { pointer-events: none; }
+
+html.mv-reduce .mv-layer.mv-morph,
+html.mv-reduce .mv-layer.mv-morph.mv-morph-on {
+  clip-path: none;
+  transition: none;
+}
+html.mv-reduce .mv-ghost { display: none; }
+html.mv-reduce .mv-layer.mv-morph-out { transition: none; }
+
+/* ------------------------------------------------------------------ 技能中心：滚动条适配
+   .sk-card 与 .sk-doc 是页内滚动容器，原稿未写滚动条样式，会露出系统粗条。
+   收成 6px 墨线色细条（与 AI 线程滚动条同一套），不挡正文、不改变卡片布局。 */
+.mv-layer[data-mv-file="skills.html"] .sk-card,
+.mv-layer[data-mv-file="skills.html"] .sk-doc {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  overscroll-behavior: contain;
+}
+.mv-layer[data-mv-file="skills.html"] .sk-card::-webkit-scrollbar,
+.mv-layer[data-mv-file="skills.html"] .sk-doc::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.mv-layer[data-mv-file="skills.html"] .sk-card::-webkit-scrollbar-track,
+.mv-layer[data-mv-file="skills.html"] .sk-doc::-webkit-scrollbar-track {
+  background: transparent;
+}
+.mv-layer[data-mv-file="skills.html"] .sk-card::-webkit-scrollbar-thumb,
+.mv-layer[data-mv-file="skills.html"] .sk-doc::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 3px;
+}
+.mv-layer[data-mv-file="skills.html"] .sk-card::-webkit-scrollbar-thumb:hover,
+.mv-layer[data-mv-file="skills.html"] .sk-doc::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------ 问练习：抽屉改为「点了才出来」
+   原稿把提问抽屉与遮罩写成常驻显示，一进页面右侧 420px 就被盖住、
+   整页还被压了一层遮罩，主页面（题纸 + 答题卡）看不全。
+   这里收成默认收起，点「问助手」才滑出：遮罩淡入、抽屉右滑 380ms；
+   关闭按钮 / 点遮罩 / Esc 收回。布局（题纸自然高度、错题条紧随其后）也一并修正。 */
+.mv-layer[data-mv-file="askpractice.html"] .ap-scrim {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity calc(var(--mv-t160) * var(--mv-k)) var(--mv-ease-soft),
+    visibility 0s linear calc(var(--mv-t160) * var(--mv-k));
+}
+.mv-layer[data-mv-file="askpractice.html"] .ap-drawer {
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform calc(var(--mv-t380) * var(--mv-k)) var(--mv-ease-out),
+    visibility 0s linear calc(var(--mv-t380) * var(--mv-k));
+}
+.mv-layer[data-mv-file="askpractice.html"] .page.mv-ask-open .ap-scrim {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity calc(var(--mv-t160) * var(--mv-k)) var(--mv-ease-soft), visibility 0s;
+}
+.mv-layer[data-mv-file="askpractice.html"] .page.mv-ask-open .ap-drawer {
+  transform: none;
+  visibility: visible;
+  transition: transform calc(var(--mv-t380) * var(--mv-k)) var(--mv-ease-out), visibility 0s;
+}
+html.mv-reduce .mv-layer[data-mv-file="askpractice.html"] .ap-drawer,
+html.mv-reduce .mv-layer[data-mv-file="askpractice.html"] .ap-scrim { transition: none; }
+
+/* 题纸不再硬撑满整列：按内容自然高度，答题格紧随其后，
+   错题条紧接在下方；剩下的一点空间留在整列尾部，而不是在题纸中间留一个大洞。 */
+.mv-layer[data-mv-file="askpractice.html"] .ap-paper { flex: 0 0 auto; }
+.mv-layer[data-mv-file="askpractice.html"] .ap-sheet { margin-top: 20px; }
+.mv-layer[data-mv-file="askpractice.html"] .ap-under-main { gap: 0; }
+.mv-layer[data-mv-file="askpractice.html"] .ap-wrong { margin-top: 14px; }
+/* 讲题左卡是滚动容器：讲解可能很长，必须尊重滚动条（不再为了藏闪而永久隐藏）。
+   入场时只有淡入（不改高度/不位移），不会把 scrollHeight 临时撑大；滚动条统一细条样式。 */
+/* 讲题页：滚动条整层隐藏（内容仍可用滚轮/触控/键盘滚动），避免在纸面卡片里显得脏 */
+.mv-layer[data-mv-file="explain.html"] > main.page,
+.mv-layer[data-mv-file="explain.html"] .ex-main {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+  overscroll-behavior: contain;
+}
+.mv-layer[data-mv-file="explain.html"] > main.page::-webkit-scrollbar,
+.mv-layer[data-mv-file="explain.html"] .ex-main::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* 转场进行中壳零位移：这里刻意不写任何 transform / filter / opacity */
+html.mv-transitioning #mv-side,
+html.mv-transitioning #mv-topbar { transform: none; }
+
+/* ------------------------------------------------------------------ 壳 ↔ 无壳：顶栏/品牌平滑交接
+   首页无壳、工作区有壳；只在这两种转换挂 class，壳↔壳转场不受影响（壳零位移）。
+   时长与曲线对齐首页↔工作区 320ms 的 swap 过渡（普通无壳屏仍按 300/260ms 走）。 */
+#stage.mv-enter-shell #mv-topbar { animation: mv-chrome-in calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) both; }
+#stage.mv-enter-shell #mv-side .side-brand { animation: mv-chrome-in calc(var(--mv-k, 1) * 300ms) var(--mv-ease-out) both; }
+#stage.mv-leave-shell #mv-topbar { z-index: 46; animation: mv-chrome-out calc(var(--mv-k, 1) * 260ms) var(--mv-ease-soft) both; }
+@keyframes mv-chrome-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes mv-chrome-out { from { opacity: 1; } to { opacity: 0; } }
+html.mv-reduce #stage.mv-enter-shell #mv-topbar,
+html.mv-reduce #stage.mv-enter-shell #mv-side .side-brand,
+html.mv-reduce #stage.mv-leave-shell #mv-topbar { animation: none; }
+
+/* ------------------------------------------------------------------ 末级面包屑换字 */
+.tb-crumb [data-mv-crumb],
+.tb-crumb [data-mv-leaf] {
+  display: inline-block;
+  transition:
+    opacity calc(var(--mv-t160) * var(--mv-k)) var(--mv-ease-soft),
+    transform calc(var(--mv-t160) * var(--mv-k)) var(--mv-ease-move);
+}
+
+.tb-crumb [data-mv-crumb][hidden],
+.tb-crumb [data-mv-leaf][hidden],
+.tb-crumb i[hidden] { display: none; }
+
+/* 换字：旧字退 6px、新字从反侧进 6px（--mv-crumb-dy 正负由 shell.js 给方向） */
+.mv-crumb-swap { opacity: 0; transform: translateY(var(--mv-crumb-dy)); }
+
+/* ------------------------------------------------------------------ 无壳屏容器 */
+#mv-full {
+  position: absolute;
+  inset: 0;
+  z-index: 40;                 /* 高于壳（含顶栏 z 20），整块舞台换面 */
+  overflow: hidden;
+}
+
+#stage.mv-full #mv-shell { display: none; }
+#stage:not(.mv-full) #mv-full { display: none; }
+
+/* 互切过渡：旧底必须留在原处，不能被 display 规则立刻摘掉 */
+#stage.mv-full.mv-keep-shell #mv-shell { display: grid; }
+#stage.mv-keep-full #mv-full { display: block; }
+
+/* 无壳 → 有壳：侧栏与顶栏先以静态终态出现（零动画），压在 #mv-full（z 40）之上，
+   新纸面再由 .mv-over（z 50）覆上内容列；否则收尾时侧栏会整块跳出来。 */
+#stage.mv-raise-chrome #mv-side,
+#stage.mv-raise-chrome #mv-topbar { z-index: 45; }
+
+/* ------------------------------------------------------------------ 慢放 */
+html.mv-slow { --mv-k: 4; }
+
+/* ------------------------------------------------------------------ 减少动效
+   去掉裁切 / 位移 / 墨块滑行 / 拉伸 / 硬边，只留 ≤120ms 的颜色或透明度，或即时替换。
+   同时把方向变量归零，避免「起始类选择器优先级更高」把位移留在屏上。 */
+html.mv-reduce .mv-layer,
+html.mv-reduce .mv-layer.mv-anim,
+html.mv-reduce .mv-layer > main.page,
+html.mv-reduce .mv-layer > .mv-full-page {
+  transition: none;
+  clip-path: none;
+  transform: none;
+}
+
+html.mv-reduce .mv-layer {
+  --mv-ct: 0%;
+  --mv-cb: 0%;
+  --mv-shift: 0px;
+}
+
+html.mv-reduce .mv-nav-ink {
+  --mv-ink-sy: 1;
+  transition: opacity 120ms linear;
+  transform: translate(var(--mv-ink-x, 0px), var(--mv-ink-y));
+}
+
+html.mv-reduce .tb-crumb [data-mv-crumb],
+html.mv-reduce .tb-crumb [data-mv-leaf],
+html.mv-reduce .mv-crumb-swap {
+  --mv-crumb-dy: 0px;
+  transition: opacity 120ms linear;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-layer,
+  .mv-layer.mv-anim,
+  .mv-layer.mv-morph,
+  .mv-layer.mv-morph-out,
+  .mv-layer > main.page,
+  .mv-layer > .mv-full-page {
+    transition: none;
+    clip-path: none;
+    transform: none;
+  }
+  .mv-ghost { display: none; }
+
+  .mv-layer {
+    --mv-ct: 0%;
+    --mv-cb: 0%;
+    --mv-shift: 0px;
+  }
+
+  .mv-nav-ink {
+    --mv-ink-sy: 1;
+    transition: opacity 120ms linear;
+    transform: translate(var(--mv-ink-x, 0px), var(--mv-ink-y));
+  }
+
+
+  .tb-crumb [data-mv-crumb],
+  .tb-crumb [data-mv-leaf],
+  .mv-crumb-swap {
+    --mv-crumb-dy: 0px;
+    transition: opacity 120ms linear;
+    transform: none;
+  }
+}
+
+
+/* ------------------------------------------------------------------ 工作区侧栏折叠（仅壳屏；首页无壳不参与）
+   收起后 64px 图标栏：只留品牌墨标 / 工作区方钮 / 问点墨方钮 / 导航图标 / 折叠钮；墨块随实测宽度收窄。 */
+.v16-root .shell { grid-template-columns: var(--mv-side-w, 224px) minmax(0, 1fr) !important; transition: grid-template-columns 240ms var(--mv-ease-move); }
+#mv-side { position: relative; width: var(--mv-side-w, 224px); transition: width 240ms var(--mv-ease-move), padding 240ms var(--mv-ease-move); }
+.side-toggle {
+  position: absolute; top: 15px; right: 6px; z-index: 5;
+  width: 24px; height: 24px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--ink-3);
+  transition: background-color 140ms var(--mv-ease-soft), color 140ms var(--mv-ease-soft), transform 240ms var(--mv-ease-move);
+}
+.side-toggle:hover { background: var(--surface-3); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ink); }
+.side-toggle .ico { width: 14px; height: 14px; }
+#mv-side.mv-collapsed { padding-left: 8px; padding-right: 8px; }
+#mv-side.mv-collapsed .side-brand { justify-content: center; gap: 0; }
+#mv-side.mv-collapsed .side-brand-tx { display: none; }
+#mv-side.mv-collapsed .side-toggle { position: static; order: -1; margin: 0 auto 4px; transform: rotate(180deg); }
+#mv-side.mv-collapsed .side-ws,
+#mv-side.mv-collapsed .side-ai { width: 40px; height: 36px; padding: 0; margin-left: auto; margin-right: auto; justify-content: center; gap: 0; }
+#mv-side.mv-collapsed .side-ws-name,
+#mv-side.mv-collapsed .side-ws-arr,
+#mv-side.mv-collapsed .side-ai-name,
+#mv-side.mv-collapsed .side-ai-arr { display: none; }
+#mv-side.mv-collapsed .side-nav { margin-top: 8px; width: 100%; }
+#mv-side.mv-collapsed .side-group + .side-group { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-2); }
+#mv-side.mv-collapsed .side-h { display: none; }
+#mv-side.mv-collapsed .side-group { gap: 2px; }
+#mv-side.mv-collapsed .side-item { width: 40px; padding: 0; margin: 0 auto; justify-content: center; gap: 0; }
+#mv-side.mv-collapsed .side-item > span { display: none; }
+#mv-side.mv-collapsed .side-item .side-ico { margin: 0; }
+#mv-side.mv-collapsed .mv-nav-lit .mv-lit-item { padding: 0; justify-content: center; gap: 0; }
+#mv-side.mv-collapsed .mv-nav-lit .mv-lit-item > span { display: none; }
+#mv-side.mv-collapsed .side-foot { justify-content: center; padding: 0; gap: 0; }
+#mv-side.mv-collapsed .side-foot > span { display: none; }
+#mv-side.mv-collapsed .side-foot .dot { display: block; }
+html.mv-reduce #mv-side, html.mv-reduce .v16-root .shell, html.mv-reduce .side-toggle { transition: none; }
+/* 首屏启动期（shell.js start→首个屏落定）：侧栏宽度/列宽不做过渡，折叠态一次到位，墨块量得准 */
+html.mv-boot #mv-side,
+html.mv-boot .v16-root .shell { transition: none; }
+
+/* ------------------------------------------------------------------ 首页 ↔ 工作区：侧栏接力过渡
+   首页无壳（#mv-full，侧栏 --mv-home-side）与工作区有壳（侧栏 224 / 折叠 64）互切时，
+   shell.js 只在「首页→有壳」与「有壳→首页」挂 #stage 类；壳↔壳不挂，零位移约束不受影响：
+     .mv-swap-work  去工作区：旧首页侧栏在上方收窄 280→实际壳侧栏宽，主区交给新纸面
+     .mv-swap-home  回首页：首页侧栏从实际壳侧栏宽展开到 --mv-home-side
+     .mv-swap-on    层就绪后加：宽度过渡 + 两侧内容错峰淡入/淡出一起起走
+   墨线由 .mv-rail 全程接力（宽度与 .hm-side 过渡同曲线同时长），落定后 shell.js 清掉类与变量。 */
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"] .hm-side { width: var(--mv-home-side, 280px); }
+#stage.mv-swap-home .mv-layer[data-mv-file="home.html"] .hm-side { width: var(--mv-swap-side, 224px); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-side {
+  width: var(--mv-swap-side, 224px);
+  transition: width calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move);
+}
+#stage.mv-swap-home.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-side {
+  width: var(--mv-home-side, 280px);
+  transition: width calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move);
+}
+
+/* 去工作区：旧首页层临时抬到新纸面（z50）之上，只露侧栏 —— 主区用 .hm-main 裁切与纸面同曲线让位；
+   壳侧栏透明、置顶（z53），让首页侧栏充当可见侧栏；其内容在 .mv-swap-on 后克制的淡入。 */
+#stage.mv-swap-work #mv-full { z-index: 52; }
+#stage.mv-swap-work #mv-side {
+  z-index: 53;
+  background-color: transparent;
+  border-right-color: transparent;
+}
+#stage.mv-swap-work #mv-side .side-toggle,
+#stage.mv-swap-work #mv-side .side-brand,
+#stage.mv-swap-work #mv-side .side-ws,
+#stage.mv-swap-work #mv-side .side-ai,
+#stage.mv-swap-work #mv-side .side-nav,
+#stage.mv-swap-work #mv-side .side-foot { opacity: 0; }
+/* 过渡预备期压掉 mv-enter-shell 的品牌淡入动画，避免首页品牌还在时壳品牌叠上来 */
+#stage.mv-swap-work #mv-side .side-brand { animation: none; }
+
+/* 旧首页内容列冻结在原首页侧栏宽度：侧栏收窄时不重排旧内容（只由裁切让位） */
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"] .hm-main {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--mv-home-side, 280px);
+}
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered {
+  clip-path: none !important;
+  transition: none !important;
+  overflow: visible;
+}
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered .hm-main {
+  transition: clip-path calc(var(--mv-page-dur) * var(--mv-k)) var(--mv-ease-move);
+  will-change: clip-path;
+}
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered.mv-cover-down .hm-main { clip-path: inset(0 0 0 0); }
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered.mv-cover-down.mv-cover-on .hm-main { clip-path: inset(0 0 100% 0); }
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered.mv-cover-up .hm-main { clip-path: inset(0 0 0 0); }
+#stage.mv-swap-work .mv-layer[data-mv-file="home.html"].mv-covered.mv-cover-up.mv-cover-on .hm-main { clip-path: inset(100% 0 0 0); }
+
+/* 去工作区 · 首页独有块错峰淡出/收拢（0–112ms 起，单条 140ms；会话逐条错峰） */
+@keyframes mv-swap-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-6px); }
+}
+@keyframes mv-swap-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mv-swap-brand {
+  from { opacity: 1; transform: translate(var(--mv-swap-bx, 6px), var(--mv-swap-by, 2px)); }
+  to { opacity: 1; transform: none; }
+}
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-brand { visibility: hidden; }
+/* 收窄过程中裁掉旧侧栏溢出文字（如折叠到 64 时仍 nowrap 的块），不让它压到内容列上 */
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-side { overflow: hidden; }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] :is(.hm-exam, .hm-new, .hm-menu, .hm-group, .hm-ws, .hm-newws, .hm-foot) {
+  animation: mv-swap-out calc(var(--mv-k, 1) * 120ms) var(--mv-ease-soft) both;
+  pointer-events: none;
+}
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-exam { animation-delay: 0ms; }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-new { animation-delay: calc(var(--mv-k, 1) * 18ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-menu { animation-delay: calc(var(--mv-k, 1) * 32ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-group { animation-delay: calc(var(--mv-k, 1) * 40ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-foot { animation-delay: calc(var(--mv-k, 1) * 52ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-ws { animation-delay: calc(var(--mv-k, 1) * 64ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-newws { animation-delay: calc(var(--mv-k, 1) * 76ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-sess a {
+  animation: mv-swap-out calc(var(--mv-k, 1) * 120ms) var(--mv-ease-soft) both;
+  pointer-events: none;
+}
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-sess a:nth-child(1) { animation-delay: calc(var(--mv-k, 1) * 36ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-sess a:nth-child(2) { animation-delay: calc(var(--mv-k, 1) * 48ms); }
+#stage.mv-swap-work.mv-swap-on .mv-layer[data-mv-file="home.html"] .hm-sess a:nth-child(3) { animation-delay: calc(var(--mv-k, 1) * 60ms); }
+
+/* 去工作区 · 壳侧栏内容（工作区卡 / 问点墨 / 导航 / 页脚）克制的淡入 + 6px 横移；
+   等首页独有块基本退完（~110ms 起）再进，避免两套侧栏文字叠在一起；
+   品牌从旧首页品牌位置起步（--mv-swap-bx/by 由 shell.js 实测），保持位置连续。 */
+#stage.mv-swap-work.mv-swap-on #mv-side .side-toggle,
+#stage.mv-swap-work.mv-swap-on #mv-side .side-ws,
+#stage.mv-swap-work.mv-swap-on #mv-side .side-ai,
+#stage.mv-swap-work.mv-swap-on #mv-side .side-nav,
+#stage.mv-swap-work.mv-swap-on #mv-side .side-foot {
+  animation: mv-swap-in calc(var(--mv-k, 1) * 140ms) var(--mv-ease-out) both;
+}
+#stage.mv-swap-work.mv-swap-on #mv-side .side-toggle { animation-delay: calc(var(--mv-k, 1) * 50ms); }
+#stage.mv-swap-work.mv-swap-on #mv-side .side-ws { animation-delay: calc(var(--mv-k, 1) * 120ms); }
+#stage.mv-swap-work.mv-swap-on #mv-side .side-ai { animation-delay: calc(var(--mv-k, 1) * 134ms); }
+#stage.mv-swap-work.mv-swap-on #mv-side .side-nav { animation-delay: calc(var(--mv-k, 1) * 148ms); }
+#stage.mv-swap-work.mv-swap-on #mv-side .side-foot { animation-delay: calc(var(--mv-k, 1) * 162ms); }
+#stage.mv-swap-work.mv-swap-on #mv-side .side-brand {
+  animation: mv-swap-brand calc(var(--mv-k, 1) * 320ms) var(--mv-ease-move) both;
+}
+
+/* 回首页：壳侧栏内容快速淡出让位（旧层在下，新首页纸面自上覆入），首页侧栏宽度在过渡里展开 */
+#stage.mv-swap-home.mv-swap-on #mv-side .side-toggle,
+#stage.mv-swap-home.mv-swap-on #mv-side .side-brand,
+#stage.mv-swap-home.mv-swap-on #mv-side .side-ws,
+#stage.mv-swap-home.mv-swap-on #mv-side .side-ai,
+#stage.mv-swap-home.mv-swap-on #mv-side .side-nav,
+#stage.mv-swap-home.mv-swap-on #mv-side .side-foot {
+  animation: mv-swap-out calc(var(--mv-k, 1) * 110ms) var(--mv-ease-soft) both;
+  pointer-events: none;
+}
+#stage.mv-swap-home.mv-swap-on #mv-side .side-ws { animation-delay: calc(var(--mv-k, 1) * 6ms); }
+#stage.mv-swap-home.mv-swap-on #mv-side .side-ai { animation-delay: calc(var(--mv-k, 1) * 12ms); }
+#stage.mv-swap-home.mv-swap-on #mv-side .side-nav { animation-delay: calc(var(--mv-k, 1) * 18ms); }
+#stage.mv-swap-home.mv-swap-on #mv-side .side-foot { animation-delay: calc(var(--mv-k, 1) * 24ms); }
+
+/* 折叠钮在转场中不可点，避免侧栏宽度/分隔线中途换目标 */
+html.mv-transitioning #mv-side .side-toggle { pointer-events: none; }
+
+/* ------------------------------------------------------------------ 首页内容入场节奏（仅改时长/延迟，不改 animation-name）
+   首页侧栏改为纯淡入（mv-c-fade）：content.css 的 mv-c-slide-l 会把侧栏左移 16px，
+   与接力中的 .mv-rail / 真实侧栏边缘错开一条缝；animation-name 仍属 mv-c-* 内容入场体系。
+   其余块把原稿最晚 720ms 的错峰收进 ~370ms：首页↔工作区纸面 ~160ms 就覆完，
+   过慢的错峰会在纸面落定后留下半屏空档；节奏仍保持由侧栏 → 气泡 → 过程 → 回执 → 输入坞的次序。 */
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-side {
+  animation-name: mv-c-fade;
+  animation-duration: calc(var(--mv-k, 1) * 220ms);
+  animation-delay: 0ms;
+}
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-bubble { animation-duration: calc(var(--mv-k, 1) * 260ms); animation-delay: 0ms; }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-proc { animation-duration: calc(var(--mv-k, 1) * 300ms); animation-delay: calc(var(--mv-k, 1) * 10ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-pstep {
+  animation-duration: calc(var(--mv-k, 1) * 240ms);
+  animation-delay: calc(var(--mv-k, 1) * (40ms + var(--mv-i, 0) * 30ms));
+}
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-receipt { animation-duration: calc(var(--mv-k, 1) * 260ms); animation-delay: calc(var(--mv-k, 1) * 90ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-receipt-ico { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 130ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-enter { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 140ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-ai { animation-duration: calc(var(--mv-k, 1) * 260ms); animation-delay: calc(var(--mv-k, 1) * 100ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-input { animation-duration: calc(var(--mv-k, 1) * 260ms); animation-delay: calc(var(--mv-k, 1) * 40ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-exam { animation-duration: calc(var(--mv-k, 1) * 260ms); animation-delay: calc(var(--mv-k, 1) * 20ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-new { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 30ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-group { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 40ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-sess a { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 50ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-sess a:nth-child(2) { animation-delay: calc(var(--mv-k, 1) * 64ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-sess a:nth-child(3) { animation-delay: calc(var(--mv-k, 1) * 78ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-ws { animation-duration: calc(var(--mv-k, 1) * 240ms); animation-delay: calc(var(--mv-k, 1) * 80ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-newws { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 100ms); }
+#stage .mv-layer.mv-play[data-mv-file="home.html"] .hm-foot { animation-duration: calc(var(--mv-k, 1) * 220ms); animation-delay: calc(var(--mv-k, 1) * 70ms); }
+
+/* 减少动效：swap 过渡不挂类；这里再兜一层，任何残留类都不产生位移/过渡 */
+html.mv-reduce #stage.mv-swap-work .mv-layer[data-mv-file="home.html"] .hm-side,
+html.mv-reduce #stage.mv-swap-home .mv-layer[data-mv-file="home.html"] .hm-side { transition: none; }
+html.mv-reduce #stage.mv-swap-work #mv-side *,
+html.mv-reduce #stage.mv-swap-home #mv-side *,
+html.mv-reduce #stage.mv-swap-work .mv-layer[data-mv-file="home.html"] .hm-side * { animation: none; }
+
+/* ------------------------------------------------------------------ 画布编辑：铺满整个视口
+   固定满屏盖过侧栏与顶栏；返回其他页时照常作为纸面让位，不触发底层页面重排。
+   画布库（canvas.html）恢复正常壳内布局：侧栏 + 顶栏 + 主区，不再 fixed 满屏。 */
+.mv-layer[data-mv-file="canvasedit.html"] {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(760px 540px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+    radial-gradient(820px 580px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+  background-repeat: no-repeat;
+}
+.mv-layer[data-mv-file="canvasedit.html"] > main.page { padding: 12px 20px 16px !important; }
+
+/* ------------------------------------------------------------------ 窄窗 / 半屏兜底（≤1100px）
+   全站页面允许纵向滚动，多栏布局折成单栏，避免卡片/文字顶出容器。 */
+@media (max-width: 1100px) {
+  .mv-layer > main.page { overflow-y: auto !important; overflow-x: hidden; }
+  .mv-layer > main.page > * { flex-shrink: 0; }
+
+  /* 今日 / 统计总览 */
+  .mv-layer[data-mv-file="today.html"] .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; flex: none !important; height: auto !important; }
+  .mv-layer[data-mv-file="today.html"] .st-kpi { height: 96px; }
+  .mv-layer[data-mv-file="today.html"] .st-row1,
+  .mv-layer[data-mv-file="today.html"] .st-row2,
+  .mv-layer[data-mv-file="today.html"] .st-row3 { display: grid !important; grid-template-columns: 1fr !important; flex: none !important; height: auto !important; gap: 10px; }
+  .mv-layer[data-mv-file="today.html"] .st-card { height: auto !important; min-height: 150px; }
+  .mv-layer[data-mv-file="today.html"] .st-ex-body { grid-template-columns: 1fr !important; height: auto !important; }
+  .mv-layer[data-mv-file="today.html"] .st-ex-body .st-vsep { display: none; }
+  .mv-layer[data-mv-file="today.html"] .st-third { grid-template-columns: 1fr !important; }
+  .mv-layer[data-mv-file="today.html"] .st-third .st-vsep { display: none; }
+  .mv-layer[data-mv-file="today.html"] .st-ci-body { flex-wrap: wrap; height: auto !important; }
+  .mv-layer[data-mv-file="today.html"] .st-foot { height: auto !important; flex-wrap: wrap; gap: 4px; }
+  .mv-layer[data-mv-file="today.html"] .page-head { height: auto !important; min-height: 36px; flex-wrap: wrap; gap: 6px; }
+  .mv-layer[data-mv-file="today.html"] .td-quick { flex-wrap: wrap; }
+
+  /* 练习：窄窗不再压缩字号/卡片，改为自然高度 + 整页滚动 */
+  .mv-layer[data-mv-file="practice.html"] .pr-bar { flex-wrap: wrap; height: auto !important; gap: 6px; }
+  .mv-layer[data-mv-file="practice.html"] .pr-set { flex-direction: column; height: auto !important; flex: none !important; min-height: 0; gap: 12px; padding: 16px 16px 18px; }
+  .mv-layer[data-mv-file="practice.html"] .pr-perf { display: none; }
+  .mv-layer[data-mv-file="practice.html"] .pr-stub { width: 100% !important; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .mv-layer[data-mv-file="practice.html"] .pr-below { grid-template-columns: 1fr !important; flex: none !important; height: auto !important; min-height: 0; }
+  .mv-layer[data-mv-file="practice.html"] .pr-card { min-height: 0; }
+
+  /* 背单词 */
+  .mv-layer[data-mv-file="vocab.html"] .vc-grid { grid-template-columns: minmax(0, 1fr) !important; height: auto !important; flex: none !important; }
+  .mv-layer[data-mv-file="vocab.html"] .vc-queue,
+  .mv-layer[data-mv-file="vocab.html"] .vc-side { display: none !important; }
+  .mv-layer[data-mv-file="vocab.html"] .vc-mid { height: auto !important; }
+  .mv-layer[data-mv-file="vocab.html"] .vc-card { min-height: 480px; }
+
+  /* 课表 */
+  .mv-layer[data-mv-file="schedule.html"] .page-head .ph-r { flex-wrap: wrap; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-board { overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-col { min-width: 128px; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-bottom { grid-template-columns: 1fr !important; height: auto !important; width: 100% !important; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-cuts { width: 100% !important; height: auto !important; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-cut-grid { grid-template-columns: 1fr 1fr; }
+
+  /* 截图库 */
+  .mv-layer[data-mv-file="shots.html"] .sh-bar { flex-wrap: wrap; height: auto !important; }
+  .mv-layer[data-mv-file="shots.html"] .sh-tools { flex-wrap: wrap; height: auto !important; width: 100%; }
+  .mv-layer[data-mv-file="shots.html"] .sh-main { grid-template-columns: 1fr !important; height: auto !important; width: 100% !important; }
+  .mv-layer[data-mv-file="shots.html"] .sh-left { width: 100% !important; height: auto !important; }
+  .mv-layer[data-mv-file="shots.html"] .sh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .mv-layer[data-mv-file="shots.html"] .sh-board { height: 420px; }
+  .mv-layer[data-mv-file="shots.html"] .sh-lb { height: auto !important; min-height: 360px; }
+  .mv-layer[data-mv-file="shots.html"] .sh-lb-pic { height: 240px; }
+
+  /* 作文 */
+  .mv-layer[data-mv-file="writing.html"] .wr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; height: auto !important; width: 100% !important; }
+  .mv-layer[data-mv-file="writing.html"] .wr-kpi { height: 84px; }
+  .mv-layer[data-mv-file="writing.html"] .wr-bar { width: 100% !important; height: 40px !important; align-items: center; margin-bottom: 10px; }
+  .mv-layer[data-mv-file="writing.html"] .wr-segs { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap !important; height: 40px !important; max-width: none; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+  .mv-layer[data-mv-file="writing.html"] .wr-main { grid-template-columns: 1fr !important; height: auto !important; width: 100% !important; }
+  .mv-layer[data-mv-file="writing.html"] .wr-paper, .mv-layer[data-mv-file="writing.html"] .wr-result { height: auto !important; min-height: 480px; }
+
+  /* 笔记列表 */
+  .mv-layer[data-mv-file="notesall.html"] .nt-bar { width: 100% !important; height: auto !important; flex-wrap: wrap; }
+  .mv-layer[data-mv-file="notesall.html"] .nt-board { width: 100% !important; height: auto !important; min-height: 500px; }
+  .mv-layer[data-mv-file="notesall.html"] .nt-flow { grid-template-columns: 1fr !important; }
+
+  /* 考场 */
+  .mv-layer[data-mv-file="exam.html"] .xm-body { flex-direction: column; height: auto !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-sheet { min-height: 360px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-side { width: 100% !important; height: auto !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-mk { height: auto !important; flex-wrap: wrap; padding: 8px 10px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-sh, .mv-layer[data-mv-file="exam.html"] .xm-row { grid-template-columns: minmax(0, 1fr) 70px 110px 120px 96px; }
+
+  /* 图库 / 画布：全屏页窄窗也收成单列 */
+  .mv-layer[data-mv-file="canvas.html"] .cv-cards { grid-template-columns: 1fr !important; }
+  .mv-layer[data-mv-file="canvas.html"] .cv-wall { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .mv-layer[data-mv-file="canvasedit.html"] .ce-body { grid-template-columns: 1fr !important; }
+  .mv-layer[data-mv-file="canvasedit.html"] .ce-left,
+  .mv-layer[data-mv-file="canvasedit.html"] .ce-insp { display: none; }
+  .mv-layer[data-mv-file="canvasedit.html"] .ce-stage { min-height: 420px; }
+
+  /* 问点墨对话（首页的窄窗/半屏规则由 responsive/home.css 负责） */
+  .mv-layer[data-mv-file="chat.html"] .td-col { width: 100% !important; }
+}
+
+/* 今日 AI 建议条：标签与正文同一行高，垂直居中一条线 */
+.mv-layer[data-mv-file="today.html"] .st-verdict-k { line-height: 20px; }
+.mv-layer[data-mv-file="today.html"] .st-verdict-t { line-height: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* 窄窗补充：页脚文字可折 / 课表 KPI 2 列 / 考场统计条换行 / 背单词阶段条换行 */
+@media (max-width: 1100px) {
+  .mv-layer[data-mv-file="today.html"] .st-foot span { white-space: normal; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-kpis { grid-template-columns: 1fr 1fr !important; height: auto !important; flex: none !important; }
+  .mv-layer[data-mv-file="schedule.html"] .sc-kpi { height: 96px; }
+  .mv-layer[data-mv-file="exam.html"] .xm-stats { flex-wrap: wrap; height: auto !important; }
+  .mv-layer[data-mv-file="vocab.html"] .vc-stagebar { flex-wrap: wrap; height: auto !important; row-gap: 6px; }
+  .mv-layer[data-mv-file="vocab.html"] .vc-wordrow { flex-wrap: wrap; height: auto !important; min-height: 92px; row-gap: 4px; }
+  .mv-layer[data-mv-file="writing.html"] .wr-words { flex-wrap: wrap; height: auto !important; min-height: 26px; }
+  .mv-layer[data-mv-file="notesall.html"] .nt-board { overflow-x: auto; }
+}
+/* 很窄（≈1366 半屏 / 820 窗口）：侧栏自动收成 64px 图标栏，让主区多出 160px */
+@media (max-width: 900px) {
+  .v16-root .shell { grid-template-columns: 64px minmax(0, 1fr) !important; }
+  #mv-side { width: 64px !important; padding: 10px 8px !important; overflow: hidden; }
+  #mv-side .side-brand { justify-content: center; gap: 0; }
+  #mv-side .side-brand-tx { display: none; }
+  #mv-side .side-toggle { display: none; }
+  #mv-side .side-ws, #mv-side .side-ai { width: 40px; height: 36px; padding: 0; margin-left: auto; margin-right: auto; justify-content: center; gap: 0; }
+  #mv-side .side-ws-name, #mv-side .side-ws-arr, #mv-side .side-ai-name, #mv-side .side-ai-arr { display: none; }
+  #mv-side .side-h { display: none; }
+  #mv-side .side-item { width: 40px; padding: 0; margin: 0 auto; justify-content: center; gap: 0; }
+  #mv-side .side-item > span { display: none; }
+  #mv-side .mv-nav-lit .mv-lit-item { padding: 0; justify-content: center; gap: 0; }
+  #mv-side .mv-nav-lit .mv-lit-item > span { display: none; }
+  #mv-side .side-foot { justify-content: center; padding: 0; }
+  #mv-side .side-foot > span { display: none; }
+  .mv-layer > main.page { padding-left: 14px !important; padding-right: 14px !important; }
+  .mv-layer[data-mv-file="writing.html"] .wr-kpis { grid-template-columns: 1fr 1fr !important; }
+  .mv-layer[data-mv-file="exam.html"] .xm-sh, .mv-layer[data-mv-file="exam.html"] .xm-row { grid-template-columns: minmax(0, 1fr) 60px 96px 104px 88px; padding-left: 8px; padding-right: 8px; }
+  .mv-layer[data-mv-file="chat.html"] .td-head { flex-wrap: wrap; height: auto !important; row-gap: 6px; }
+  .mv-layer[data-mv-file="chat.html"] .td-sugg { grid-template-columns: 1fr 1fr !important; }
+}
+
+/* 窄窗收尾：交卷页下一步/底部按钮、故障页中轴列、光环页舞台与面板 */
+@media (max-width: 1100px) {
+  .mv-layer[data-mv-file="examresult.html"] .xr-next { width: 100% !important; grid-template-columns: minmax(0, 1fr) !important; height: auto !important; }
+  .mv-layer[data-mv-file="examresult.html"] .xr-step { min-width: 0; height: auto; min-height: 46px; white-space: normal; padding: 6px 10px; }
+  .mv-layer[data-mv-file="examresult.html"] .xr-step-tx b, .mv-layer[data-mv-file="examresult.html"] .xr-step-tx span { white-space: normal; overflow: visible; }
+  .mv-layer[data-mv-file="examresult.html"] .xr-wrow { flex-wrap: wrap; height: auto; padding: 8px 10px; white-space: normal; row-gap: 4px; }
+  .mv-layer[data-mv-file="examresult.html"] .xr-foot { flex-wrap: wrap; height: auto !important; }
+  .mv-layer[data-mv-file="examresult.html"] .xr-foot .btn-primary { margin-left: 0; }
+  .mv-layer[data-mv-file="bootfail.html"] .bf-col { position: relative !important; left: auto !important; top: auto !important; transform: none !important; width: min(760px, calc(100% - 24px)) !important; margin: 16px auto 0; align-items: center; }
+  .mv-layer[data-mv-file="bootfail.html"] .bf-fail { width: 100% !important; padding: 20px 16px; }
+  .mv-layer[data-mv-file="bootfail.html"] .bf-loading { height: auto !important; flex-wrap: wrap; padding: 14px 16px !important; row-gap: 10px; }
+  .mv-layer[data-mv-file="bootfail.html"] .bf-cells { margin-left: 0 !important; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; width: 100% !important; gap: 8px !important; }
+  .mv-layer[data-mv-file="bootfail.html"] .bf-cell { width: auto !important; height: 62px; min-width: 0; }
+  .mv-layer[data-mv-file="haloflux.html"] .hf { width: 100% !important; height: auto !important; min-height: 100%; padding: 10px 14px; }
+  .mv-layer[data-mv-file="haloflux.html"] .hf-stage { width: 100% !important; height: auto !important; min-height: 420px; }
+  .mv-layer[data-mv-file="haloflux.html"] .hf-panels { width: 100% !important; height: auto !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: none !important; }
+  .mv-layer[data-mv-file="haloflux.html"] .hf-p { min-height: 96px; }
+}
+
+/* ---------- 很窄（≤760）：顶栏面包屑不压到右侧按钮——隐藏工作区级面包屑与搜索快捷键，末级省略 ---------- */
+@media (max-width: 760px) {
+  .topbar { padding: 0 14px; gap: 8px; }
+  .tb-crumb { flex: 1 1 auto; overflow: hidden; min-width: 0; }
+  .tb-crumb > a:first-child, .tb-crumb > a:first-child + i { display: none; }
+  .tb-crumb [data-mv-crumb], .tb-crumb [data-mv-leaf] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-search kbd { display: none; }
+}

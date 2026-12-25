@@ -1,0 +1,186 @@
+<div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>课表</b></div>
+          <div class="ph-meta">正在读取…</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+          <a class="pill-link" href="coursehome.html">课程主页</a>
+          <a class="pill-link" href="classroom.html">课堂</a>
+          <span class="sc-vp-on" aria-current="page">课表</span>
+          <a class="pill-link" href="practice.html">练习</a>
+          <a class="pill-link" href="notes.html">笔记</a>
+          <a class="pill-link" href="vocab.html">背单词</a>
+        </div>
+      </div>
+
+      <!-- 计划设置入口（无考试日期/每日时长时显示；真实写入走工作区设置） -->
+      <section class="sc-setup" id="sc-setup" aria-label="计划设置" hidden>
+        <span class="sc-setup-tx" id="sc-setup-tx">还没设每日时长 / 考试日期，先设一下</span>
+        <span class="sc-setup-legacy" id="sc-setup-legacy" hidden>
+          <span class="sc-setup-legacy-tx" id="sc-setup-legacy-tx"></span>
+          <button class="sc-setup-btn sc-setup-primary" type="button" data-act="legacy-copy">写入当前工作区</button>
+        </span>
+        <span class="sc-setup-err" id="sc-setup-err" role="status"></span>
+        <span class="sc-setup-acts">
+          <button class="sc-setup-btn sc-setup-primary" type="button" data-act="open-exam">去设置</button>
+        </span>
+      </section>
+
+      <!-- 顶四格 96 -->
+      <div class="sc-kpis">
+        <section class="sc-kpi sc-kpi-green" aria-label="距考试">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">距考试</span>
+            <a class="sc-set" href="agent.html">
+              <span>去设置考试日期</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span>天</span></div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap">正在读取…</span></div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="待学">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">待学</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20v5H6.5A2.5 2.5 0 0 1 4 18.5z"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span>小时</span></div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap">正在读取…</span></div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="吃下 / 砍掉">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">吃下 / 砍掉</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val"><b>—</b><span class="sc-of">/ — 小时</span></div>
+          <div class="sc-kpi-bot">
+            <i class="sc-meter" aria-hidden="true"><b style="width:0%"></b></i>
+            <span class="sc-kpi-cap">正在读取…</span>
+          </div>
+        </section>
+
+        <section class="sc-kpi sc-kpi-plain" aria-label="每天">
+          <div class="sc-kpi-top">
+            <span class="sc-kpi-k">每天</span>
+            <span class="sc-icob">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            </span>
+          </div>
+          <div class="sc-kpi-val">
+            <b>—</b><span>分钟</span>
+            <button class="sc-re" type="button">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+              <span>重排</span>
+            </button>
+          </div>
+          <div class="sc-kpi-bot"><span class="sc-kpi-cap"><i class="sc-pdot"></i>正在读取…</span></div>
+        </section>
+      </div>
+
+      <!-- 主对象：这一周七天 1160×360 -->
+      <section class="sc-board" aria-label="这一周七天">
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+        <div class="sc-col">
+          <div class="sc-col-head"><b class="sc-wd">—</b><span class="sc-daymin">—</span></div>
+          <div class="sc-date">—</div>
+          <div class="sc-slots">
+            <div class="sc-blk-blank" aria-label="未排课"><b class="sc-blank-n">—</b><span class="sc-blank-k">未排课</span></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 底栏：本周合计 444 ｜ 砍掉的讲次 704 -->
+      <div class="sc-bottom">
+        <section class="sc-sum" aria-label="本周合计">
+          <div class="sc-sum-head">
+            <h2 class="sc-sum-t">本周合计</h2>
+            <span class="sc-sum-range">— → —</span>
+          </div>
+          <div class="sc-sum-big">
+            <div class="sc-sum-n"><b>—</b><span>分钟</span></div>
+            <i class="sc-uline" aria-hidden="true"></i>
+          </div>
+          <div class="sc-sum-bar" aria-hidden="true">
+            <i class="sc-b-blue"></i><i class="sc-b-pink"></i>
+          </div>
+          <div class="sc-sum-leg">
+            <span class="sc-leg"><i class="sc-i-blue" aria-hidden="true"></i><b>—</b><span>— 分钟</span></span>
+            <span class="sc-leg"><i class="sc-i-pink" aria-hidden="true"></i><b>—</b><span>— 分钟</span></span>
+          </div>
+        </section>
+
+        <section class="sc-cuts" aria-label="砍掉的讲次">
+          <div class="sc-cuts-head">
+            <h2 class="sc-cuts-t">砍掉的讲次</h2>
+            <span class="tag">0 讲</span>
+            <span class="sc-cuts-n"></span>
+          </div>
+          <div class="sc-cut-grid">
+            <article class="sc-cut sc-cut-empty">
+              <i class="sc-cut-bar" aria-hidden="true"></i>
+              <div class="sc-cut-in">
+                <div class="sc-cut-why">正在读取…</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>

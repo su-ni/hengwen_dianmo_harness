@@ -7,6 +7,7 @@
 每个工具返回 dict，main.py 会补上 ok / ts / perm / ms / note。
 工具自身永远不抛给前端——出错就返回 ok=False + error，别把 500 甩到界面上。
 """
+import base64
 import datetime as dt
 import io
 import json
@@ -18,8 +19,8 @@ import time
 import uuid
 
 from . import (asr, bcz, bili, config, context, datahub, decider, evidence, explain,
-               fsops, intake, intent, kb, model_router, notesrc, perm, planner,
-               platform_ai, store, streamer, websearch, writing, xmind)
+               fsops, intake, intent, kb, llmcfg, model_router, notesrc, perm, planner,
+               platform_ai, redact, store, streamer, translate, websearch, writing, xmind)
 from . import silent as _silent
 
 # ---- 断开 tools ↔ agent 的模块级循环依赖 ----
@@ -169,25 +170,80 @@ def _pick_subject(subject):
 
 # ========================================================== 讲次 / 课堂
 @tool("get_current_lesson", config.PERM_LOCAL, "取当前讲次与断点位置")
-def t_current_lesson(subject=None, **_):
+def t_current_lesson(subject=None, lesson_id=None, workspace_id=None, **_):
     """当前这一讲 = 用户最近动过的那一讲；没动过才回落到「下一讲」。
 
     以前这里只认 derive_next 推出来的 next，pick_lesson 写进 lesson_progress
     的那一条根本不读 —— 结果就是用户点目录里别的 P，界面纹丝不动。
     pick_lesson 不是「记个笔记」，它语义上就是「我现在要学这一讲」。
+    lesson_id 给了 = 只读深链跳帧：查得到就返回，不写任何进度/事件。
     """
-    _w, _s = _ws_scope()
-    if _w and not _s:
+    p = datahub.proto()
+    wid, subs = _ws_scope() if workspace_id is None else (workspace_id, store.workspace_subjects(workspace_id))
+    if lesson_id:
+        owner, hit = datahub.find_lesson(p, lesson_id)
+        if not hit:
+            return {"error": "没有这一讲: %s" % lesson_id}
+        if wid and subs is not None and owner and owner.get("id") not in subs:
+            return {"error": "这一讲不属于当前工作区的科目: %s" % lesson_id}
+        rec = store.get_lesson(lesson_id, workspace_id=wid) or {}
+        done = _planner_done(wid)
+        sp = datahub.subject_progress(p, owner, done, workspace_id=wid) if owner else {"lessons_done": 0, "lessons_total": 0}
+        return {
+            "subject": {"id": owner.get("id"), "name": owner.get("name"),
+                        "score": owner.get("score"), "video_up": owner.get("video_up"),
+                        "mode": owner.get("mode"), "cover": owner.get("cover"),
+                        "cls": _cls(owner.get("id"))} if owner else None,
+            "lesson": hit, "lesson_id": lesson_id,
+            "pos_sec": rec.get("pos_sec") or 0,
+            "status": rec.get("status") or "idle",
+            "lessons_done": sp.get("lessons_done", 0),
+            "lessons_total": sp.get("lessons_total", 0),
+            "picked_by": "deep_link", "read_only": True,
+        }
+    if wid and not subs:
         return {"lesson": None, "note": "这个工作区还没挂科目"}
-    sub, why = _pick_subject(subject)
+    sub, why = None, None
+    if subject:
+        sub, why = _pick_subject(subject)
+    elif wid and subs:
+        # 没传科目时优先看本工作区最近动过的讲次 / 选过的当前讲次，
+        # 不能拿全局「已上过课 / 学分最高」的科目推到别的课上去。
+        rec0 = store.recent_lesson(workspace_id=wid)
+        if rec0:
+            owner0, _hit0 = datahub.find_lesson(p, rec0.get("lesson_id"))
+            if owner0 and owner0.get("id") in subs:
+                sub, why = owner0, "按本工作区最近动过的讲次推：%s" % owner0.get("name")
+        if not sub:
+            for s0 in p.get("subjects") or []:
+                sid0 = s0.get("id")
+                if sid0 not in subs:
+                    continue
+                picked0 = store.kv_get("cur_lesson:" + str(sid0))
+                if not picked0:
+                    continue
+                owner0, hit0 = datahub.find_lesson(p, picked0)
+                if hit0 and owner0 and owner0.get("id") == sid0:
+                    sub, why = s0, "按本工作区选过的当前讲次推：%s" % s0.get("name")
+                    break
+        if not sub:
+            cand, w = _pick_subject(None)
+            if cand and cand.get("id") in subs:
+                sub, why = cand, w
+            else:
+                for s0 in p.get("subjects") or []:
+                    if s0.get("id") in subs:
+                        sub, why = s0, "按本工作区挂的第一门课推：%s" % s0.get("name")
+                        break
+    else:
+        sub, why = _pick_subject(None)
     if not sub:
         return {"error": why}
-    p = datahub.proto()
-    done = datahub.done_ids()
-    sp = datahub.subject_progress(p, sub, done)
+    done = _planner_done(wid) if wid else datahub.done_ids()
+    sp = datahub.subject_progress(p, sub, done, workspace_id=wid)
     nxt = sp["next"]
     # 先看人真正动过哪儿（pick / 播放 / 截帧都会更新 updated_ts）
-    rec = store.recent_lesson(sub["id"])
+    rec = store.recent_lesson(sub["id"], workspace_id=wid)
     lesson = nxt
     how = "derive_next"
     # ① 用户明确点过的那一讲（pick_lesson 落 kv）优先 —— 这是「我现在要学这个」，
@@ -205,7 +261,7 @@ def t_current_lesson(subject=None, **_):
         if hit and owner and owner.get("id") == sub["id"]:
             lesson = hit
             how = "recent"
-    pos = store.get_lesson(lesson["id"]) if lesson else None
+    pos = store.get_lesson(lesson["id"], workspace_id=wid) if lesson else None
     return {
         "subject": {"id": sub["id"], "name": sub["name"], "score": sub.get("score"),
                     "video_up": sub.get("video_up"), "mode": sub.get("mode"),
@@ -218,15 +274,23 @@ def t_current_lesson(subject=None, **_):
         "lessons_done": sp["lessons_done"],
         "lessons_total": sp["lessons_total"],
         "done": [d["id"] for d in sp["done"]],
-        "source": "SQLite 事件库 + progress.json",
+        "source": "SQLite 事件库（本工作区）" if wid else "SQLite 事件库 + progress.json",
     }
+
+
+def _planner_done(wid):
+    if wid:
+        return {r["lesson_id"] for r in store.lessons_done(workspace_id=wid)}
+    return datahub.done_ids()
 
 
 @tool("list_subjects", config.PERM_LOCAL, "列出全部科目与进度")
 def t_list_subjects(workspace_id=None, all_workspaces=False, **_):
     wid = None if all_workspaces else _ws_or(workspace_id)
     p = datahub.proto()
-    done = datahub.done_ids()
+    # 工作区口径与 base/stats/planner 统一：有 wid 只认本工作区的 lesson_progress，
+    # 不把全局 progress.json 的 done 算到别的（新）工作区头上
+    done = _planner_done(wid) if wid else datahub.done_ids()
     allow = None
     if wid:
         allow = store.workspace_subjects(wid)
@@ -234,7 +298,7 @@ def t_list_subjects(workspace_id=None, all_workspaces=False, **_):
     for s in p.get("subjects") or []:
         if allow is not None and s.get("id") not in allow:
             continue
-        sp = datahub.subject_progress(p, s, done)
+        sp = datahub.subject_progress(p, s, done, workspace_id=wid)
         out.append({"id": s["id"], "name": s["name"], "score": s.get("score"),
                     "kind": s.get("kind"), "cls": _cls(s["id"]),
                     # 每门课自己的封面/B站号/UP主：以前这里没带出来，界面只能全用一张占位图
@@ -262,7 +326,11 @@ def t_list_lessons(subject=None, workspace_id=None,
         return {"error": why}
     p = datahub.proto()
     sid = sub["id"]
-    done = datahub.done_ids(sid)
+    # 与 base/stats/planner 同口径：只认本工作区的 lesson_progress（不读全局 progress.json）。
+    # 不能用 lid.split("-")[0] == sid：同科第二门课的 id 是 english-bvxxxx，
+    # 讲次 id 也是 english-bvxxxx-001，按第一个连字符切会把进度算丢。
+    done_all = _planner_done(wid) if wid else set(datahub.done_ids())
+    done = {l.get("id") for l in (sub.get("lessons") or []) if l.get("id") in done_all}
     idx = (p.get("wordmap") or {}).get("lesson_index") or {}
     chapters, order = {}, []
     for l in sub.get("lessons") or []:
@@ -372,7 +440,9 @@ def _bili_push_quiet(lesson_id, pos_sec):
 def t_log_playback(lesson_id=None, pos_sec=0, seconds=0, **_):
     if not lesson_id:
         return {"error": "没指定讲次"}
-    rec = store.set_lesson(lesson_id, status="doing", pos_sec=pos_sec)
+    _sub, _les = datahub.find_lesson(datahub.proto(), lesson_id)
+    rec = store.set_lesson(lesson_id, subject=(_sub or {}).get("id"),
+                           status="doing", pos_sec=pos_sec)
     sec = max(0.0, round(float(seconds or 0), 1))
     store.add_event("play", lesson_id=lesson_id, seconds=sec,
                     payload="pos=%.0f" % float(pos_sec or 0))
@@ -455,145 +525,17 @@ def sync_progress_file():
 # ========================================================== 今日编排
 @tool("plan_today", config.PERM_LOCAL, "按断点/到期/未开科目生成今日编排")
 def t_plan_today(**_):
-    wid, subs = _ws_scope()
-    # 3.5) 熟练度驱动（D37）—— **放在「没挂科目」的提前返回之前**。
-    #
-    # 为什么必须提前：熟练度是跨科目的「他哪些知识点不牢」，
-    # 跟这个工作区有没有挂科目**没有关系**。
-    # 实测踩过：工作区没挂科目时 plan_today 在开头直接 return，
-    # 我加在后面的熟练度段一次都没跑过 —— 修了两轮才发现位置错了。
-    rows = []
-    # 3.5) 熟练度驱动（D37）：今天该复习的 + 最不牢的
-    # 前四类回答「哪些内容还没过一遍」，这一类回答「哪些过了但没学会」。
-    # 两类都排：到期项是 FSRS 算「时间到了」，薄弱项是判断出来的 ——
-    # 一条可以「还没到期但已经很薄」，那种最危险，只能靠薄弱项捞出来。
-    try:
-        from . import mastery as _ma
-        _wid2 = (store.kv_get("ws.current") or None)
-        _due = _ma.due_items(workspace_id=_wid2, limit=3)
-        _st = _ma.stats(workspace_id=_wid2)
-        _weak = [w for w in (_st.get("weak") or []) if (w.get("score") or 0) < 0.5][:2]
-        _seen_ids = set()
-        for r in _due + _weak:
-            _iid = str(r.get("item_id") or "").strip()
-            if not _iid or _iid in _seen_ids:
-                continue
-            _seen_ids.add(_iid)
-            _is_due = any(str(x.get("item_id")) == _iid for x in _due)
-            _sc = r.get("model_score") or r.get("score") or 0
-            _why = r.get("model_reason") or ""
-            # **必须带 subject**：`rows` 在 _WS_LIST_FIELDS 里（按科目筛的数据列表）。
-            # 少这个字段，整段会被清空成 [] —— 而 say 还写着"排了 2 项"。
-            # 这是坑 11 第三次踩到，实测表现极具迷惑性：文字对、数据是空的。
-            rows.append({
-                "cls": "en",
-                "title": ("复习 · " if _is_due else "补一补 · ") + _iid,
-                "meta": "掌握 %d%%%s%s" % (
-                    round(float(_sc) * 100),
-                    (" · " + str(_why)[:26]) if _why else "",
-                    " · 今天到期" if _is_due else " · 一直没练牢",
-                ),
-                "action": "去练", "page": "practice",
-                "subject": r.get("subject") or "mastery",
-                "mastery_id": _iid,
-            })
-    except Exception as _e:
-        _silent.log_squash(__name__, _e)
-    if wid and not subs:
-        # 不直接 return 空 —— rows 里可能已经有熟练度驱动的行。
-        # 「没挂科目」只挡「按讲次排课」，不该挡「哪些知识点不牢」。
-        if not rows:
-            return {"rows": [], "say": "这个工作区还没挂科目，没东西可排"}
-        # 字段名不能叫 rows —— 它在 _WS_LIST_FIELDS 里，工作区没挂科目时
-        # 会被无条件清空成 []（坑 11 第四次）。用一个不参与过滤的名字带出去，
-        # 前端按 mastery_rows 读。这不是绕过隔离：这些行是关于「他」的熟练度，
-        # 本来就不属于某个科目。
-        return {"rows": rows, "mastery_rows": rows,
-                "say": "今天按熟练度排了 %d 项（工作区还没挂科目，讲次暂时排不了）。" % len(rows),
-                "effect": "%d rows planned" % len(rows),
-                "rule": "熟练度驱动（今天到期 > 最不牢）",
-                "due_today": 0}
-    p = datahub.proto()
-    done = datahub.done_ids()
-    rows = []
-
-    # 1) 断点续学：**任何**一科里最近动过、还没上完的那一讲（不再只看英语）
-    cur = None
-    for s in p.get("subjects") or []:
-        sp = datahub.subject_progress(p, s, done)
-        nxt = sp["next"]
-        if not nxt:
-            continue
-        pos = store.get_lesson(nxt["id"]) or {}
-        touched = pos.get("updated_ts") or ""
-        if cur is None or touched > (cur[2] or ""):
-            cur = (s, nxt, touched, pos)
-    if cur:
-        s, nxt, _touched, pos = cur
-        p_sec = pos.get("pos_sec") or 0
-        rows.append({
-            "cls": _cls(s["id"]), "title": "继续上一讲 · " + (nxt.get("title") or ""),
-            "meta": "%s · %s · %s%s" % (s["name"], nxt.get("chapter") or "—",
-                                         "%d 分钟" % round((nxt.get("dur") or 0) / 60),
-                                         ("，上次看到 %d:%02d" % (p_sec // 60, p_sec % 60)) if p_sec else "，还没开始"),
-            "action": "开始", "page": "classroom", "subject": s["id"],
-            "lesson_id": nxt.get("id"),
-        })
-
-    # 2) 到期复习：SQLite 里的到期词
-    # 只在真有词可背的时候才给这一行。空库（没有词表 / 没有到期）时这一行会变成
-    # 「背一组词 ·  0 词 · 到期 0 词」，点进去还是空的 —— 宁可少一行，不摆空待办。
-    mem = store.mem_stats()
-    cur = datahub.current_group(p)
-    if (cur.get("count") or 0) > 0 or mem["due_today"] > 0:
-        rows.append({
-            "cls": "vo",
-            "title": "背一组词 · %s %s" % (cur.get("unit") or "", cur.get("lesson") or ""),
-            "meta": "%d 词 · 到期 %d 词" % (cur.get("count") or 0, mem["due_today"]),
-            "action": "去背", "page": "vocab", "group": cur.get("key"),
-        })
-
-    # 3) 练习：优先补最大错因考点，没错就从头刷
-    errs = [e for e in store.error_by_part() if e["wrong"] > 0]
-    bank = p.get("exercise_bank") or {}
-    if errs:
-        top = errs[0]
-        meta = "错因最重 · 已做 %d 错 %d" % (top["done"], top["wrong"])
-        part = top["part"]
-    else:
-        parts = bank.get("parts") or []
-        part = (parts[0] or {}).get("name") if parts else None
-        meta = "还没有错题记录 · 从第一个考点开始"
-    if part:
-        rows.append({"cls": "en", "title": "练习 · " + re.sub(r"^第[一二三四五六七八九十]+部分：", "", part),
-                     "meta": meta, "action": "去练", "page": "practice", "part": part})
-
-
-    # 4) 未动过的最高分科目：开新坑
-    cand = None
-    for s in sorted(p.get("subjects") or [], key=lambda x: -(x.get("score") or 0)):
-        if s.get("score") and datahub.subject_progress(p, s, done)["lessons_done"] == 0:
-            cand = s
-            break
-    if cand:
-        n2 = datahub.subject_progress(p, cand, done)["next"] or {}
-        rows.append({
-            "cls": _cls(cand["id"]),
-            "title": "开新坑 · %s" % cand["name"],
-            "meta": "%s 分科目还没动过 · 第一讲「%s」%d 分钟" % (
-                cand.get("score"), n2.get("title") or "", round((n2.get("dur") or 0) / 60)),
-            "action": "试水", "page": "classroom", "subject": cand["id"],
-            "lesson_id": n2.get("id"),
-        })
-
-    store.add_event("plan_today", payload="%d rows" % len(rows))
-    return {"rows": rows,
-            "say": "排出了今天的 %d 项：%s。按「断点续学 > 到期复习 > 最大错因 > 未开科目」排的。" % (
-                len(rows), "、".join(str(r.get("title") or "")[:26] for r in rows[:4])
-                or "（什么都没有，本机数据还不够排）"),
-            "effect": "%d rows planned" % len(rows),
-            "rule": "断点续学（五科一起比，按最近动过的）> 到期复习 > 最大错因 > 未开科目",
-            "due_today": mem["due_today"]}
+    """今日编排：口径由 planner.today_rows(wid) 统一提供（按有效工作区过滤），
+    工具调用时照旧记一条 plan_today 事件（只读接口 /api/today/overview 不记）。"""
+    wid, _subs = _ws_scope()
+    d = planner.today_rows(wid)
+    rows = d.get("rows") or []
+    store.add_event("plan_today", payload="%d rows" % len(rows), workspace_id=wid)
+    out = dict(d)
+    out["effect"] = "%d rows planned" % len(rows)
+    if d.get("mastery_rows") is not None:
+        out["mastery_rows"] = d["mastery_rows"]
+    return out
 
 
 @tool("plan_set_budget", config.PERM_CONFIRM,
@@ -691,15 +633,17 @@ def t_plan_budget(**_):
 
 
 @tool("plan_week", config.PERM_LOCAL, "排未来几天每天学哪几讲（一讲看不完就分到第二天）")
-def t_plan_week(days=7, **_):
+def t_plan_week(days=7, workspace_id=None, **_):
     wid, subs = _ws_scope()
+    b = planner.budget(wid)
     if wid and not subs:
-        return {"days": [], "empty": True, "empty_reason": "这个工作区还没挂科目"}
+        return {**b, "days": [], "empty": True,
+                "empty_reason": "这个工作区还没挂科目", "no_subjects": True}
     try:
         days = int(days)
     except (TypeError, ValueError):
         days = 7
-    return planner.plan_week(days)
+    return planner.plan_week(days, workspace_id=wid)
 
 
 @tool("pick_next_task", config.PERM_LOCAL, "决定下一个训练动作")
@@ -725,13 +669,13 @@ def t_list_item_sources(subject=None, workspace_id=None,
 
 @tool("pick_question_part", config.PERM_LOCAL, "选定题源与分组并取题（不含答案）")
 def t_pick_part(part=None, n=config.QUIZ_DEFAULT_SIZE, offset=0,
-                source=None, workspace_id=None, all_workspaces=False, **kw):
+                source=None, kind=None, workspace_id=None, all_workspaces=False, **kw):
     if not all_workspaces:
         wid, subs = _ws_scope()
         if wid and not subs:
             return {"questions": [], "count": 0,
                     "say": "这个工作区还没挂科目，没有题"}
-    r = datahub.source_questions(source, part, n, offset)
+    r = datahub.source_questions(source, part, n, offset, kind=kind)
     if r.get("error"):
         return r
     # 兼容老参数：政治/计算机的「分组名」直接当 part 传进来也能用
@@ -747,37 +691,105 @@ def t_pick_part(part=None, n=config.QUIZ_DEFAULT_SIZE, offset=0,
 
 
 @tool("make_quiz", config.PERM_LOCAL, "按题源生成一组练习（不含答案）")
-def t_make_quiz(part=None, n=config.QUIZ_DEFAULT_SIZE, source=None, offset=0, **_):
+def t_make_quiz(part=None, n=config.QUIZ_DEFAULT_SIZE, source=None, offset=0,
+                kind=None, **_):
     # offset 必须透传：题库几百题，界面要能「从第几题开始刷」，
     # 少这一个参数就永远只能刷到最前面那一组 —— 后面那些题等于没有。
-    return t_pick_part(part=part, n=n, offset=offset, source=source)
+    return t_pick_part(part=part, n=n, offset=offset, source=source, kind=kind)
+
+
+_PURE_LETTERS = re.compile(r'^[A-Za-z]{1,8}$')
+
+
+def _serialize_choice(x):
+    """把作答/答案统一成字符串：list/tuple/set → 大写字母去重排序拼接；其余 str.strip()。"""
+    if x is None:
+        return ""
+    if isinstance(x, (list, tuple, set)):
+        letters, others = [], []
+        for e in x:
+            t = str(e).strip()
+            if not t:
+                continue
+            if _PURE_LETTERS.match(t) and len(t) == 1:
+                letters.append(t.upper())
+            elif _PURE_LETTERS.match(t):
+                letters.extend(list(t.upper()))
+            else:
+                others.append(t)
+        if letters and not others:
+            return "".join(sorted(set(letters)))
+        if letters:
+            return "".join(sorted(set(letters))) + "/" + "/".join(others)
+        return "/".join(others)
+    return str(x).strip()
+
+
+def _is_choice_question(q):
+    """题面带选项即选择题（当前题目 opts 为空 = 填空/主观题）。"""
+    return bool(isinstance(q, dict) and isinstance(q.get("opts"), dict) and q.get("opts"))
+
+
+def _norm_choice(chosen_s, ans_s, is_choice):
+    """判分比较：选择题仅当两边都是纯 ASCII 字母时按去重排序集合比；
+    其余一律 strip + casefold 原串全等。"""
+    c = _serialize_choice(chosen_s)
+    a = _serialize_choice(ans_s)
+    if is_choice and _PURE_LETTERS.match(c) and _PURE_LETTERS.match(a):
+        return "".join(sorted(set(c.upper()))) == "".join(sorted(set(a.upper())))
+    return c.strip().casefold() == a.strip().casefold()
 
 
 @tool("grade_answer", config.PERM_LOCAL, "判一道题并把作答写库（题源决定判分档）")
 def t_grade_answer(qno=None, chosen=None, kind="practice", part=None,
-                   source=None, ref=None, **_):
+                   source=None, ref=None, reveal=True, **_):
     if qno is None and ref is not None:
         qno = ref
     if qno is None:
         return {"error": "没给题号"}
+    reveal = bool(reveal)
     if kind == "exam":
         # 考场：真卷判分。part = paper_id，qno = 卷内题号
         p, g, q = datahub.exam_question(part, qno)
         if not q:
             return {"error": "这套卷里没有第 %s 题" % qno}
-        ok = (chosen == q.get("ans"))
-        # 考场作答也记一条 answers：以前只写 events，导致「错因归因/只看错题」
-        # 永远看不到真卷里错的题（这也是题库半边空的原因之一）
-        store.add_answer(q.get("no"), part, chosen, q.get("ans"), bool(ok),
-                         source=datahub.SRC_EXAM, subject="english")
+        sub = p.get("subject") or "english"
+        wid = store.current_workspace_id()
+        chosen_s = _serialize_choice(chosen)
+        ans_raw = q.get("ans")
+        ans_s = _serialize_choice(ans_raw)
+        is_choice = _is_choice_question(q)
+        before = (store.exam_state_all(workspace_id=wid).get(part) or {})
+        if not ans_s:
+            # 无标准答案：不判分、不写作答/事件，避免污染正确率与错题
+            out = {"qno": q.get("no"), "kind": "exam", "paper": part,
+                   "chosen": chosen_s, "type": (g or {}).get("type"),
+                   "judged": False, "received": True,
+                   "note": "这套卷没有标准答案，不判分",
+                   "answered": len(before),
+                   "right": len([1 for v in before.values() if v == 1]),
+                   "wrong": len([1 for v in before.values() if v == 0])}
+            if reveal:
+                out["ans"] = ans_raw
+                out["ok"] = None
+            return out
+        ok = _norm_choice(chosen_s, ans_s, is_choice)
+        store.add_answer(q.get("no"), part, chosen_s, ans_s, bool(ok),
+                         source=datahub.SRC_EXAM, subject=sub, workspace_id=wid)
         store.add_event("exam_answer", part=part, qno=int(qno), ok=ok,
-                        subject="english", payload="chosen=%s" % chosen)
-        st = (store.exam_state_all().get(part) or {})
-        return {"qno": q.get("no"), "kind": "exam", "paper": part, "chosen": chosen,
-                "ans": q.get("ans"), "ok": bool(ok), "type": (g or {}).get("type"),
-                "answered": len(st),
-                "right": len([1 for v in st.values() if v == 1]),
-                "wrong": len([1 for v in st.values() if v == 0])}
+                        subject=sub, payload="chosen=%s" % chosen_s,
+                        workspace_id=wid)
+        st = (store.exam_state_all(workspace_id=wid).get(part) or {})
+        out = {"qno": q.get("no"), "kind": "exam", "paper": part,
+               "chosen": chosen_s, "type": (g or {}).get("type"),
+               "judged": True, "received": True,
+               "answered": len(st),
+               "right": len([1 for v in st.values() if v == 1]),
+               "wrong": len([1 for v in st.values() if v == 0])}
+        if reveal:
+            out["ans"] = ans_raw
+            out["ok"] = bool(ok)
+        return out
     # 练习：题源决定这道题长什么样、怎么判（以前只认英语语法题库）
     item = datahub.item_by_ref(source, qno)
     if not item:
@@ -817,35 +829,47 @@ def t_analyze_errors(**_):
 
 
 @tool("list_errors", config.PERM_LOCAL, "列出做错过的题（真源 answers）")
-def t_list_errors(limit=20, **_):
-    p = datahub.proto()
-    bank = p.get("exercise_bank") or {}
-    wrong = {}
-    for q in bank.get("questions") or []:
-        pass
+def t_list_errors(limit=20, workspace_id=None, **_):
+    wid = _ws_or(workspace_id)
     con = store.connect()
     try:
+        conds, args = ["ok=0"], []
+        if wid:
+            conds.append("workspace_id=?")
+            args.append(wid)
+        args.append(int(limit or 20))
         rows = [dict(r) for r in con.execute(
-            "SELECT qno, part, chosen, ans, source, subject FROM answers WHERE ok=0"
-            " ORDER BY id DESC LIMIT ?", (limit,)).fetchall()]
+            "SELECT qno, part, chosen, ans, source, subject FROM answers WHERE "
+            + " AND ".join(conds) + " ORDER BY id DESC LIMIT ?", tuple(args)).fetchall()]
+        cnt_conds, cnt_args = ["ok=0"], []
+        if wid:
+            cnt_conds.append("workspace_id=?")
+            cnt_args.append(wid)
+        counts = {}
+        for r in con.execute(
+                "SELECT qno, part, COUNT(*) c FROM answers WHERE "
+                + " AND ".join(cnt_conds) + " GROUP BY qno, part", tuple(cnt_args)).fetchall():
+            counts[(r["qno"], r["part"])] = r["c"]
     finally:
         con.close()
+    tags = store.tagged_qnos(workspace_id=wid)
     out = []
     for r in rows:
-        # 错题按**它自己所属的题源**取原文：以前一律去英语语法库找，
+        # 错题按**它自己所属的题源**取原文：以前一律去英语语法题库找，
         # 计算机/政治的错题在这里会变成「题干空白」的空壳行。
         q = datahub.item_by_ref(r.get("source"), r["qno"])
         if not q:
             continue
         r.update({"stem": q.get("stem"), "opts": q.get("opts"),
                   "explain": q.get("explain"), "title": q.get("topic"),
-                  "id": q.get("id")})
+                  "id": q.get("id"),
+                  "tag": tags.get(r.get("qno")),
+                  "wrong_count": counts.get((r.get("qno"), r.get("part")), 1)})
         out.append(r)
     return {"errors": out, "count": len(out),
             "note": "每道错题按它自己的题源取原文；取不到原文的不列，不摆空壳"}
 
 
-# ========================================================== 背单词
 @tool("resolve_vocab_group", config.PERM_LOCAL, "讲次 → (Unit, Lesson) 词组映射")
 def t_resolve_group(lesson_id=None, key=None, workspace_id=None,
                     all_workspaces=False, **_):
@@ -1478,10 +1502,20 @@ def t_stats(workspace_id=None, all_workspaces=False, **_):
     bank = p.get("exercise_bank") or {}
     pods = [c for c in (p.get("point_cards") or [])
             if allow is None or c.get("subject") in allow]
+    _time = dict(store.learning_seconds(workspace_id=wid))
+    _time["today_minutes"] = round((_time.get("today") or 0) / 60.0, 1)
+    _time["total_minutes"] = round((_time.get("total") or 0) / 60.0, 1)
+    _eb_total = next((x.get("total") for x in datahub.item_sources()
+                      if x.get("id") == datahub.SRC_EXAM), 0)
+    if wid:
+        _srcs = {x.get("id"): x.get("subject") for x in datahub.item_sources()}
+        if not (allow and _srcs.get(datahub.SRC_EXAM) in allow):
+            _eb_total = 0
     return {
         "lessons": {"done": len(done), "total": sum(len(s.get("lessons") or [])
                                                      for s in subs_scope)},
         "words": {"in_memory": mem["words"], "due_today": mem["due_today"],
+                  "due_total": mem["words"],
                   "total": ((p.get("vocab") or {}).get("lists") or [{}])[0].get("count"),
                   "boxes": mem["boxes"]},
         "bank": ({"name": bank.get("name"), "total": bank.get("total")}
@@ -1492,9 +1526,8 @@ def t_stats(workspace_id=None, all_workspaces=False, **_):
         "exam_papers": len(datahub.exam_paper_meta(
             subject_ids=([x["id"] for x in subs_scope] if wid else None),
             workspace_id=wid)),
-        # 真题可判分题数：拿题源自报的 total，别在页面上写死一个 995。
-        "exam_bank_total": next((x.get("total") for x in datahub.item_sources()
-                                 if x.get("id") == datahub.SRC_EXAM), 0),
+        # 真题可判分题数：只算当前工作区挂了的科目；空工作区/没挂英语 → 0
+        "exam_bank_total": _eb_total,
         # 词量：以前只取第一本书（3790），后拉进来的 419/3287/4056 全不进计数。
         # 这里把每本都报出来，前端自己决定显示哪一本、合计多少。
         # 词书清单：工作区没挂科目时一本都不给
@@ -1506,8 +1539,10 @@ def t_stats(workspace_id=None, all_workspaces=False, **_):
                               if (allow is None or allow) else 0),
         "point_cards": [{"name": c["name"], "count": c["count"]} for c in pods],
         "days7": store.last_7d_minutes(workspace_id=wid),
-        "time": store.learning_seconds(workspace_id=wid),
-        "note": "全部数字来自本机数据文件与 SQLite，没有估算值",
+        "time": _time,
+        "note": ("全部数字来自本机数据文件与 SQLite，没有估算值。"
+                 "time.total/today 单位是秒；*_minutes 是分钟。"
+                 "words.due_total=在记的词总数（in_memory），due_today=今日到期。"),
     }
 
 
@@ -1759,10 +1794,19 @@ def t_exam_papers(workspace_id=None, all_workspaces=False, **_):
     if wid:
         subs = store.workspace_subjects(wid)
     ps = datahub.exam_paper_meta(subject_ids=subs, workspace_id=wid)
+    for p in ps:
+        try:
+            sm = store.exam_session_summary(p["id"], workspace_id=wid)
+        except Exception:
+            sm = {"attempts": 0, "best": None, "last_session": None}
+        p["attempts"] = sm.get("attempts", 0)
+        p["best"] = sm.get("best")
+        p["last_session"] = sm.get("last_session")
+        p["in_progress"] = False
     return {"papers": ps,
             "total_questions": sum(x["total"] or 0 for x in ps),
             "answered_all": sum(x["answered"] for x in ps),
-            "note": "题量来自 exam_papers.json 实际条目；已答/对错来自本机作答记录"}
+            "note": "题量来自 exam_papers.json 实际条目；已答/对错/交卷记录来自本机作答记录（按工作区）"}
 
 
 @tool("get_exam_paper", config.PERM_LOCAL, "取一套真题卷的题组与题目（不含答案）")
@@ -1775,12 +1819,20 @@ def t_get_exam_paper(paper_id=None, group_index=0, with_answer=False, **_):
     return datahub.exam_paper(paper_id, group_index, with_answer=bool(with_answer))
 
 
+def _paper_name(paper_id):
+    return next((p["name"] for p in datahub.exam_paper_meta()
+                 if p["id"] == paper_id), paper_id)
+
+
 @tool("submit_exam", config.PERM_LOCAL, "交卷：按题型权重算分并落一次交卷记录")
-def t_submit_exam(paper_id=None, seconds=None, **_):
+def t_submit_exam(paper_id=None, seconds=None, answers=None, **_):
     """D4 整卷模考评分。
 
-    只算**本机真的答过**的题（事件库 kind=exam_answer）。没答的题就是没答，
-    不补 0 分以外的任何推测——但会如实告诉用户"还有 N 题没做"。
+    两种入口：
+      · answers 非 None（v16 批量交卷）：只按本次 answers 判分，写 answers/exam_answer，
+        可判分题计分、无答案/非判分题型进 pending_review（不写 answers，不污染正确率）；
+      · answers is None（旧逐题 flow）：按本机 events(kind='exam_answer') 计分，保持兼容。
+    所有写入落在有效当前工作区（不接受外部跨工作区 workspace_id）。
     """
     if not paper_id:
         ps = datahub.exam_paper_meta()
@@ -1790,64 +1842,198 @@ def t_submit_exam(paper_id=None, seconds=None, **_):
     shape = datahub.exam_paper_shape(paper_id)
     if not shape:
         return {"error": "没有这套卷: %s" % paper_id}
-    st = store.exam_state_all().get(paper_id) or {}
+    wid = store.current_workspace_id()
+    name = _paper_name(paper_id)
+    detail, wrong, pending_review = [], [], []
+    duplicate_qnos, skipped = [], 0
 
-    rows, detail, raw, max_raw = [], [], 0.0, 0.0
-    for grp in shape:
-        rule = config.EXAM_TYPE_RULES.get(grp["type"]) or {}
-        each = float(rule.get("each") or 1.0)
-        judgeable = bool(grp["judgeable"])
-        nos = grp["nos"]
-        done = [n for n in nos if n in st]
-        hit = [n for n in done if st[n] == 1]
-        if judgeable:
-            raw += len(hit) * each
-            max_raw += len(nos) * each
-        rows.append({
-            "type": grp["type"], "label": grp["label"], "each": each,
-            "judgeable": judgeable,
-            "total": len(nos), "answered": len(done), "right": len(hit),
-            "wrong": len(done) - len(hit),
-            "got": (round(len(hit) * each, 2) if judgeable else None),
-            "full": (round(len(nos) * each, 2) if judgeable else None),
-            "src": rule.get("src") or "",
-        })
-        for n in nos:
-            if n in st:
+    if answers is not None:
+        # ---- 新批量路径：按本次提交的 answers 评分（不看历史事件）----
+        if not isinstance(answers, (list, tuple)):
+            return {"error": "answers 要是 [{qno, chosen}, ...] 数组"}
+        shape_by_no = {}
+        for grp in shape:
+            rule = config.EXAM_TYPE_RULES.get(grp["type"]) or {}
+            each = float(rule.get("each") or 1.0)
+            judgeable = bool(grp["judgeable"])
+            for n in grp["nos"]:
+                shape_by_no[int(n)] = {"type": grp["type"], "label": grp["label"],
+                                       "judgeable": judgeable, "each": each}
+        chosen_map = {}
+        for it in answers:
+            if not isinstance(it, dict):
+                skipped += 1
+                continue
+            raw_no = it.get("qno", it.get("no"))
+            try:
+                n = int(raw_no)
+            except (TypeError, ValueError):
+                skipped += 1
+                continue
+            if n in chosen_map:
+                if n not in duplicate_qnos:
+                    duplicate_qnos.append(n)
+            chosen_map[n] = it.get("chosen")
+
+        rows, raw, max_raw = [], 0.0, 0.0
+        for gi, grp in enumerate(shape):
+            rule = config.EXAM_TYPE_RULES.get(grp["type"]) or {}
+            each = float(rule.get("each") or 1.0)
+            judgeable = bool(grp["judgeable"])
+            nos = [int(x) for x in grp["nos"]]
+            answered_n = right_n = 0
+            for n in nos:
+                if n not in chosen_map:
+                    continue
+                p, g, q = datahub.exam_question(paper_id, n)
+                if not q:
+                    skipped += 1
+                    continue
+                info = shape_by_no.get(n) or {"type": grp["type"], "label": grp["label"],
+                                              "judgeable": judgeable, "each": each}
+                sub = p.get("subject") or "english"
+                chosen_s = _serialize_choice(chosen_map[n])
+                ans_raw = q.get("ans")
+                ans_s = _serialize_choice(ans_raw)
+                is_choice = _is_choice_question(q)
+                can_judge = bool(info.get("judgeable")) and bool(ans_s) and bool(rule.get("judgeable", True))
+                if can_judge:
+                    ok = _norm_choice(chosen_s, ans_s, is_choice)
+                    store.add_answer(q.get("no"), paper_id, chosen_s, ans_s, bool(ok),
+                                     source=datahub.SRC_EXAM, subject=sub,
+                                     workspace_id=wid)
+                    store.add_event("exam_answer", part=paper_id, qno=n, ok=ok,
+                                    subject=sub, payload="chosen=%s" % chosen_s,
+                                    workspace_id=wid)
+                    detail.append({"qno": n, "type": grp["type"], "ok": 1 if ok else 0,
+                                   "each": each, "chosen": chosen_s, "ans": ans_s,
+                                   "judgeable": True})
+                    answered_n += 1
+                    if ok:
+                        right_n += 1
+                    else:
+                        wrong.append({"qno": n, "type": grp["type"], "label": grp["label"],
+                                      "stem": q.get("stem"), "opts": q.get("opts") or {},
+                                      "chosen": chosen_s, "ans": ans_s, "each": each,
+                                      "ref": "%s|%s" % (paper_id, n)})
+                else:
+                    reason = ("本机不判分（无标准答案）" if not ans_s else
+                              "本机不判分（非判分题型），待人工评阅")
+                    detail.append({"qno": n, "type": grp["type"], "ok": None,
+                                   "each": None, "chosen": chosen_s, "ans": None,
+                                   "judgeable": False})
+                    pending_review.append({"qno": n, "type": grp["type"],
+                                           "label": grp["label"], "reason": reason})
+            if judgeable:
+                got = round(right_n * each, 2)
+                full = round(len(nos) * each, 2)
+                raw += right_n * each
+                max_raw += len(nos) * each
+            else:
+                got, full = None, None
+            rows.append({
+                "type": grp["type"], "label": grp["label"], "each": each,
+                "judgeable": judgeable,
+                "total": len(nos), "answered": answered_n if judgeable else 0,
+                "right": right_n if judgeable else 0,
+                "wrong": (answered_n - right_n) if judgeable else 0,
+                "got": got, "full": full, "src": rule.get("src") or "",
+            })
+        judgeable_total = sum(r["total"] for r in rows if r["judgeable"])
+        answered = sum(r["answered"] for r in rows)
+        right = sum(r["right"] for r in rows)
+        pending = len(pending_review)
+        scored = (round(raw / max_raw * config.EXAM_TOTAL_SCORE, 1) if max_raw else None)
+    else:
+        # ---- 旧逐题路径：按本机 events(kind='exam_answer') 计分 ----
+        st = (store.exam_state_all(workspace_id=wid).get(paper_id) or {})
+        chosen_ev = store.exam_chosen_map(paper_id, workspace_id=wid)
+        rows, raw, max_raw = [], 0.0, 0.0
+        pending = 0
+        for grp in shape:
+            rule = config.EXAM_TYPE_RULES.get(grp["type"]) or {}
+            each = float(rule.get("each") or 1.0)
+            judgeable = bool(grp["judgeable"])
+            nos = [int(x) for x in grp["nos"]]
+            done = [n for n in nos if n in st]
+            hit = [n for n in done if st[n] == 1]
+            if judgeable:
+                raw += len(hit) * each
+                max_raw += len(nos) * each
+            rows.append({
+                "type": grp["type"], "label": grp["label"], "each": each,
+                "judgeable": judgeable,
+                "total": len(nos), "answered": len(done), "right": len(hit),
+                "wrong": len(done) - len(hit),
+                "got": (round(len(hit) * each, 2) if judgeable else None),
+                "full": (round(len(nos) * each, 2) if judgeable else None),
+                "src": rule.get("src") or "",
+            })
+            for n in nos:
+                if n not in st:
+                    continue
+                _, _, q = datahub.exam_question(paper_id, n)
+                ans_raw = (q or {}).get("ans")
+                chosen_s = chosen_ev.get(n)
                 detail.append({"qno": n, "type": grp["type"], "ok": int(st[n]),
-                               "each": each if judgeable else None})
+                               "each": each if judgeable else None,
+                               "chosen": chosen_s,
+                               "ans": _serialize_choice(ans_raw) or None,
+                               "judgeable": judgeable})
+                if not judgeable:
+                    pending += 1
+                    pending_review.append({"qno": n, "type": grp["type"],
+                                           "label": grp["label"],
+                                           "reason": "本机不判分（非判分题型），待人工评阅"})
+                elif st[n] == 0:
+                    wrong.append({"qno": n, "type": grp["type"], "label": grp["label"],
+                                  "stem": (q or {}).get("stem"),
+                                  "opts": (q or {}).get("opts") or {},
+                                  "chosen": chosen_s,
+                                  "ans": _serialize_choice(ans_raw) or None,
+                                  "each": each,
+                                  "ref": "%s|%s" % (paper_id, n)})
+        judgeable_total = sum(r["total"] for r in rows if r["judgeable"])
+        answered = sum(r["answered"] for r in rows)
+        right = sum(r["right"] for r in rows)
+        scored = (round(raw / max_raw * config.EXAM_TOTAL_SCORE, 1) if max_raw else None)
 
-    judgeable_total = sum(r["total"] for r in rows if r["judgeable"])
-    answered = sum(r["answered"] for r in rows)
-    right = sum(r["right"] for r in rows)
-    scored = (round(raw / max_raw * config.EXAM_TOTAL_SCORE, 1) if max_raw else None)
-    best = store.exam_best(paper_id)
     sid = store.save_exam_session(paper_id, judgeable_total, answered, right,
-                                  raw, max_raw, scored, seconds or 0, detail)
+                                  raw, max_raw, scored, seconds or 0, detail,
+                                  workspace_id=wid)
     store.add_event("exam_submit", part=paper_id, ok=None,
-                    payload="scored=%s answered=%d/%d" % (
-                        scored, answered, judgeable_total))
-    _ptt = {"judgeable": judgeable_total, "answered": answered, "right": right,
-            "wrong": answered - right, "unanswered": judgeable_total - answered,
-            "raw": round(raw, 2), "max_raw": round(max_raw, 2),
-            "scored": scored, "full": config.EXAM_TOTAL_SCORE,
-            "pass": (None if scored is None else scored >= config.EXAM_PASS_SCORE),
-            "pass_line": config.EXAM_PASS_SCORE,
-            "accuracy": (round(right * 100.0 / answered, 1) if answered else None)}
-    _nm = next((p["name"] for p in datahub.exam_paper_meta()
-                if p["id"] == paper_id), paper_id)
+                    payload="scored=%s answered=%d/%d" % (scored, answered, judgeable_total),
+                    workspace_id=wid)
+    if seconds and float(seconds) > 0:
+        try:
+            store.add_event("exam_tick", part=paper_id, seconds=float(seconds),
+                            ok=None, payload="submit", workspace_id=wid)
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
+    best = store.exam_best(paper_id, workspace_id=wid)
+    totals = {
+        "judgeable": judgeable_total, "answered": answered, "right": right,
+        "wrong": answered - right, "unanswered": judgeable_total - answered,
+        "raw": round(raw, 2), "max_raw": round(max_raw, 2),
+        "scored": scored, "full": config.EXAM_TOTAL_SCORE,
+        "pass": (None if scored is None else scored >= config.EXAM_PASS_SCORE),
+        "pass_line": config.EXAM_PASS_SCORE,
+        "accuracy": (round(right * 100.0 / answered, 1) if answered else None),
+        "pending": pending,
+        "answered_all": answered + pending,
+    }
     if scored is None:
         _ans_ok = next((p.get("answers") for p in datahub.exam_paper_meta()
                         if p["id"] == paper_id), True)
         _say = (("%s 是网上拉来的卷，原页没找到答案，只能当练习、不判分（答了 %d 题、对不了对错）。"
-                 % (_nm, answered))
+                 % (name, answered))
                 if _ans_ok is False else
                 ("%s 交卷了，但这份卷子里没有可判分的题，算不出分数。"
-                 "答了 %d 题、对 %d 题。" % (_nm, answered, right)))
+                 "答了 %d 题、对 %d 题。" % (name, answered, right)))
     else:
         _say = ("%s 交卷：%.1f / %d 分（%s），答了 %d/%d 题，对 %d、错 %d、没答 %d。"
                 "这次记录已落库。" % (
-                    _nm, scored, config.EXAM_TOTAL_SCORE,
+                    name, scored, config.EXAM_TOTAL_SCORE,
                     "过线" if scored >= config.EXAM_PASS_SCORE else "没过线",
                     answered, judgeable_total, right, answered - right,
                     judgeable_total - answered))
@@ -1857,20 +2043,16 @@ def t_submit_exam(paper_id=None, seconds=None, **_):
         "say": _say,
         "effect": "exam %s scored=%s answered=%d/%d" % (
             paper_id, scored, answered, judgeable_total),
-        "name": next((p["name"] for p in datahub.exam_paper_meta()
-                      if p["id"] == paper_id), paper_id),
+        "name": name,
         "rows": rows,
-        "totals": {
-            "judgeable": judgeable_total, "answered": answered, "right": right,
-            "wrong": answered - right, "unanswered": judgeable_total - answered,
-            "raw": round(raw, 2), "max_raw": round(max_raw, 2),
-            "scored": scored, "full": config.EXAM_TOTAL_SCORE,
-            "pass": (None if scored is None else scored >= config.EXAM_PASS_SCORE),
-            "pass_line": config.EXAM_PASS_SCORE,
-            "accuracy": (round(right * 100.0 / answered, 1) if answered else None),
-        },
+        "totals": totals,
         "best": best,
-        "seconds": int(seconds or 0),
+        "seconds": int(float(seconds or 0)),
+        "wrong": wrong,
+        "pending_review": pending_review,
+        "detail": detail,
+        "duplicate_qnos": duplicate_qnos,
+        "skipped": skipped,
         "note": ("分数按题型权重算（权重在 server/config.py）：没答的题记 0 分，"
                  "语法填空要自己写词、本机不判分，所以不计入总分。"
                  if answered else "这套卷一道题都还没答，先去答几题再交卷。"),
@@ -1905,7 +2087,8 @@ def t_today_summary(**_):
 
 
 @tool("ask_ai", config.PERM_NET, "让 AI 讲题（要带讲次与时间点一起问，需要接模型）")
-def t_ask_ai(qno=None, question=None, lesson_id=None, pos_sec=None, subject=None, **_):
+def t_ask_ai(qno=None, question=None, lesson_id=None, pos_sec=None, subject=None,
+             source=None, ref=None, chosen=None, **_):
     """E2：提问必须带上下文——讲次 + 视频里的第几秒。
 
     接了模型就真去问：把上下文（讲次 / 章节 / 科目 / 视频第几秒）一起递过去，
@@ -1932,6 +2115,24 @@ def t_ask_ai(qno=None, question=None, lesson_id=None, pos_sec=None, subject=None
         ctx.append("科目：%s" % (sub.get("name") or sub["id"]))
     if pos is not None:
         ctx.append("视频位置：%s" % mss(pos))
+    _ref = ref if ref is not None else qno
+    _src = source or (datahub.SRC_GRAMMAR if _ref is not None else None)
+    citations = []
+    if _src and _ref is not None:
+        _item = datahub.item_by_ref(_src, _ref)
+        if _item:
+            ctx.append("题源：%s 题号：%s" % (_src, _ref))
+            if _item.get("stem"):
+                ctx.append("题干：%s" % str(_item.get("stem"))[:300])
+            _opts = _item.get("opts") or {}
+            if _opts:
+                ctx.append("选项：%s" % " | ".join(
+                    "%s. %s" % (k, str(v)[:80]) for k, v in _opts.items()))
+            if chosen not in (None, ""):
+                ctx.append("我的选择：%s" % chosen)
+            citations.append({"source": _src, "ref": str(_ref),
+                              "title": _item.get("topic") or _item.get("part"),
+                              "stem": (_item.get("stem") or "")[:120]})
     ok, why = (False, "本机未接模型：ENABLE_LLM=false")
     if config.ENABLE_LLM:
         ok, why = model_router.available()
@@ -1939,6 +2140,7 @@ def t_ask_ai(qno=None, question=None, lesson_id=None, pos_sec=None, subject=None
            "reason": why,
            "answer": None,
            "context": ctx,
+           "citations": citations,
            "lesson_id": lesson_id, "pos_sec": pos,
            "note": ("题库每道题都自带解析，先用那个——那是真数据，不是模型编的。"
                     "要接模型改 server/config.py 的 ENABLE_LLM。")}
@@ -2016,6 +2218,15 @@ def t_explain_question(source=None, ref=None, qno=None, chosen=None,
     store.add_event("explain", subject=None,
                     payload=("讲题 %s|%s conf=%s" % (src, rf, doc.get("confidence")))[:300])
     doc["ok"] = True
+    try:
+        from . import explorables as _exp
+        _m = _exp.match(source=str(src), ref=str(rf),
+                        topic=doc.get("topic"), subject=doc.get("subject"),
+                        stem=doc.get("stem"))
+        doc["artifact"] = _m.get("artifact") if _m.get("matched") else None
+    except Exception as _e:
+        _silent.log_squash(__name__, _e)
+        doc["artifact"] = None
     return doc
 
 
@@ -2048,7 +2259,7 @@ def t_rate_explain(source=None, ref=None, style=None, up=False, down=False, **_)
 
 @tool("explain_coverage", config.PERM_LOCAL,
       "讲题的家底：每个题源能讲多少道、置信度多少、多少条依据通过复核")
-def t_explain_coverage(sample=None, **_):
+def t_explain_coverage(sample=None, subject=None, source=None, all_workspaces=False, **_):
     """把「这个 AI 到底靠不靠谱」变成可查的数字，而不是一句自评。
 
     三个口径分开算，因为它们说的不是一件事：
@@ -2058,9 +2269,10 @@ def t_explain_coverage(sample=None, **_):
     真题卷那 699 道「只能靠背」不是缺陷，是原卷只给了答案没给依据；
     把它们算进分母，才说明这套东西是真在核，不是在秀。
     """
-    _w, _s = _ws_scope()
-    if _w and not _s:
-        return {"total": 0, "speakable": 0, "note": "这个工作区还没挂科目"}
+    if not all_workspaces:
+        _w, _s = _ws_scope()
+        if _w and not _s:
+            return {"total": 0, "speakable": 0, "note": "这个工作区还没挂科目"}
     import collections
     verd = collections.Counter()
     by = collections.defaultdict(collections.Counter)
@@ -2079,22 +2291,34 @@ def t_explain_coverage(sample=None, **_):
     parts = [x["name"] for x in
              (datahub.proto().get("exercise_bank") or {}).get("parts") or []]
     seen = 0
-    for pname in parts:
-        for q in datahub.questions_of_part(pname, 5000, 0, True)["questions"]:
-            seen += 1
-            if cap and seen > cap:
-                break
-            rec(datahub.SRC_GRAMMAR, str(q["no"]))
-    for p in datahub.exam_papers()["papers"]:
-        for g in p["groups"]:
-            if g.get("type") not in datahub._EXAM_JUDGEABLE:
-                continue
-            for q in g["questions"]:
-                if cap and seen >= cap:
-                    break
+    _srcs = [datahub.SRC_GRAMMAR, datahub.SRC_EXAM, "pc-cs99", "pc-cs500", "pc-pol390"]
+    _wanted = ({source} & set(_srcs)) if source else set(_srcs)
+    if subject:
+        _sub_map = {datahub.SRC_GRAMMAR: "english", datahub.SRC_EXAM: "english",
+                    "pc-cs99": "cs", "pc-cs500": "cs", "pc-pol390": "politics"}
+        _wanted = {x for x in _wanted if _sub_map.get(x) == subject}
+    if datahub.SRC_GRAMMAR in _wanted:
+        for pname in parts:
+            for q in datahub.questions_of_part(pname, 5000, 0, True)["questions"]:
                 seen += 1
-                rec(datahub.SRC_EXAM, "%s|%s" % (p["id"], q["no"]))
+                if cap and seen > cap:
+                    break
+                rec(datahub.SRC_GRAMMAR, str(q["no"]))
+    if datahub.SRC_EXAM in _wanted:
+        for p in datahub.exam_papers()["papers"]:
+            if subject and p.get("subject") != subject:
+                continue
+            for g in p["groups"]:
+                if g.get("type") not in datahub._EXAM_JUDGEABLE:
+                    continue
+                for q in g["questions"]:
+                    if cap and seen >= cap:
+                        break
+                    seen += 1
+                    rec(datahub.SRC_EXAM, "%s|%s" % (p["id"], q["no"]))
     for sid in ("pc-cs99", "pc-cs500", "pc-pol390"):
+        if sid not in _wanted:
+            continue
         for q in datahub.source_questions(sid, limit=5000)["questions"]:
             if cap and seen >= cap:
                 break
@@ -2126,7 +2350,21 @@ def t_ai_providers(**_):
     状态全是不联网读出来的（读本机凭据文件和 config），界面可以放心反复刷。
     要看真能用的模型清单请用 ai_models —— 那个要联网。
     """
-    return model_router.state()
+    st = model_router.state()
+    for p in (st.get("providers") or []):
+        pid = p.get("provider")
+        try:
+            p["ctx"] = model_router.ctx_of(pid) or None
+        except Exception:
+            p["ctx"] = None
+        try:
+            raw = store.kv_get("ai.probe.%s" % pid)
+            pr = json.loads(raw) if raw else None
+        except Exception:
+            pr = None
+        p["latency_ms"] = (pr or {}).get("elapsed_ms") if isinstance(pr, dict) else None
+        p["last_probe_at"] = (pr or {}).get("at") if isinstance(pr, dict) else None
+    return st
 
 
 @tool("ai_use", config.PERM_LOCAL, "指定用哪一家来说话（apikey / workbuddy / trae）")
@@ -2306,7 +2544,10 @@ def t_course_add(bvid=None, name=None, subject=None, score=None, kind="video", *
     # 为什么在这里挂而不是让 AI 再调一次 ws_set_subjects：
     #   「把课加进本机」的语义本来就含「我要学它」，
     #   而工作区是这套系统里唯一的容器 —— 不挂上去，这门课谁都看不见。
-    _wid = store.kv_get("ws.current") or ""
+    # 挂的是这次的课程 id（sid）而不是 base：同科第二门课的 id 是
+    # english-bvxxxx，只挂 base 的话 workspace_subs 里没有它，/api/base 和
+    # 课程库都看不到新课，且课堂深链会报「不属于当前工作区的科目」。
+    _wid = store.current_workspace_id() or store.kv_get("ws.current") or ""
     if _wid:
         try:
             _con = store.connect()
@@ -2314,11 +2555,11 @@ def t_course_add(bvid=None, name=None, subject=None, score=None, kind="video", *
                 _have = [r["subject_id"] for r in _con.execute(
                     "SELECT subject_id FROM workspace_subs WHERE workspace_id=?",
                     (_wid,)).fetchall()]
-                if base not in _have:
+                if sid not in _have:
                     _con.execute(
                         "INSERT OR IGNORE INTO workspace_subs(workspace_id, subject_id, ord)"
                         " VALUES(?,?,?)",
-                        (_wid, base, len(_have) + 1))
+                        (_wid, sid, len(_have) + 1))
                     _con.commit()
             finally:
                 _con.close()
@@ -2656,6 +2897,22 @@ def t_quiz_gen(subject=None, topic=None, n=5, lesson_id=None, **_):
                     anchors.append({"card": s.get("name") or s["id"], "q": q["stem"], "a": ""})
         if anchors:
             why_src = "本机真题/题库题干"
+    if not anchors and lesson_id:
+        # 高数/英语等没有考点卡也没有题源的课：课堂里出「本讲例题」时，按讲次标题与知识点范围兜底。
+        # 明确把依据来源标成「讲次标题」，不冒充题库/考点卡依据。
+        _c = datahub.lesson_content(lesson_id) or {}
+        _pts = [str(x).strip() for x in (_c.get("points") or []) if str(x).strip()]
+        _title = str(les_title or _c.get("title") or "").strip()
+        _scope = "、".join(_pts) if _pts else _title
+        if _title or _scope:
+            anchors.append({
+                "card": "讲次标题",
+                "q": ("讲次：%s；本讲范围：%s（%s）" % (_title or _scope, _scope, sname)).strip(),
+                "a": "",
+            })
+            why_src = "讲次标题（无本机题库依据，按本讲范围生成）"
+            if not topic:
+                topic = (_pts[0] if _pts else _title)[:40]
     if not anchors:
         return {"ok": False, "error": "这门课没有可作依据的材料",
                 "say": ("「%s」这本机上既没有考点卡、也没有题 —— 没依据我不硬编。"
@@ -3030,32 +3287,48 @@ def t_paper_make(subject=None, n=20, name=None, **_):
         seen.add(key)
         groups.setdefault(q["type"], []).append(q)
     out_groups = []
+    # 题号按整卷连续编：每组从 1 重新开始会和其它组撞号，交卷时
+    # shape_by_no [int(no)] 覆盖、exam_question(paper_id, no) 取错题，
+    # 结果页就会把单选错题标成阅读理解，已答题数也会翻倍。
+    _offset = 0
     for t, qs in groups.items():
         label = (config.EXAM_TYPE_RULES.get(t) or {}).get("label") or t
         # 规则表里 single 写的是「词汇与语法单选」——那是英语的说法。
         # 政治/计算机的组卷里挂这个标题，人会以为拿错了卷。
         if t == "single" and sid != "english":
             label = "四选一"
+        qs_out = [{"orig": q.get("from"), "stem": q["stem"], "opts": q["opts"],
+                   "no": _offset + k + 1, "ans": q["ans"],
+                   "origin": "ai" if q["type"] == "single" and q not in real else "real"}
+                  for k, q in enumerate(qs)]
+        _offset += len(qs_out)
         out_groups.append({
             "type": t, "label": "%s（组卷）" % label, "material": None,
-            "questions": [{"orig": q.get("from"), "stem": q["stem"], "opts": q["opts"],
-                           "no": k + 1, "ans": q["ans"],
-                           "origin": "ai" if q["type"] == "single" and q not in real else "real"}
-                          for k, q in enumerate(qs)],
+            "questions": qs_out,
         })
     total = sum(len(g["questions"]) for g in out_groups)
-    stamp = dt.datetime.now().strftime("%m%d-%H%M")
-    pid = "paper:ai-%s-%s" % (sid, stamp)
+    # mix 与回执都按去重后真正入卷的题数算；去重前题池计数会对不上卷面 total。
+    real_n = sum(1 for g in out_groups for q in g["questions"] if q.get("origin") == "real")
+    ai_n = total - real_n
+    # 同一分钟内再组一次卷不能覆盖上一套：id 精确到秒，若仍撞号（同秒连点）再递增后缀。
+    stamp = dt.datetime.now().strftime("%m%d-%H%M%S")
+    base_pid = "paper:ai-%s-%s" % (sid, stamp)
+    ex = datahub.papers_extra()
+    old_papers = list(ex.get("papers") or [])
+    pid = base_pid
+    _seq = 2
+    while any(p.get("id") == pid for p in old_papers):
+        pid = "%s-%d" % (base_pid, _seq)
+        _seq += 1
     nm = str(name or "").strip() or ("AI 组卷 · %s · %d 题" % (sname, total))
     paper = {"id": pid, "name": nm, "region": "AI 组卷", "year": str(dt.date.today().year),
              "subject": sid, "pdf": None, "total": total, "answered": 0,
              "origin": "ai-paper", "answers": True,
              "pulled_at": store.now(),
-             "mix": {"real": len(real), "ai": len(ai)},
+             "mix": {"real": real_n, "ai": ai_n},
              "groups": out_groups}
     tick("写进真题卷列表", n=2, total=3)
-    ex = datahub.papers_extra()
-    papers = [p for p in (ex.get("papers") or []) if p.get("id") != pid]
+    papers = [p for p in old_papers if p.get("id") != pid]
     papers.append(paper)
     datahub.save_papers_extra({"papers": papers})
     # 组好的卷同样立刻进索引（真题那部分是 real，AI 补的那部分是新内容）
@@ -3064,8 +3337,6 @@ def t_paper_make(subject=None, n=20, name=None, **_):
     except Exception as _e:
         _silent.log_squash(__name__, _e)
     tick("核对题量", n=3, total=3)
-    real_n = sum(1 for g in out_groups for q in g["questions"] if q.get("origin") == "real")
-    ai_n = total - real_n
     return {"ok": True, "paper_id": pid, "name": nm, "subject": sid, "subject_name": sname,
             "total": total, "real": real_n, "ai": ai_n,
             "say": ("组好了：《%s》，共 %d 题 —— 真题 %d 道、AI 补 %d 道%s。"
@@ -3092,9 +3363,14 @@ def t_ai_probe(provider=None, **_):
     want = provider or _mr.current()
     ok, why = _mr.available(want)
     if not ok:
+        try:
+            store.kv_set("ai.probe.%s" % want, json.dumps(
+                {"ok": False, "elapsed_ms": 0, "at": store.now()}, ensure_ascii=False))
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
         return {"ok": False, "provider": want, "usable": False,
                 "reason": why, "elapsed_ms": 0,
-                "note": "还没登录/没开关，这一枪没打出去。原因照原话给你，不包装。"}
+                "note": "还没登录/没开关，这一枪没打出去。原因原话给你，不包装。"}
     t0 = _t.time()
     # 注意参数顺序：chat(system, user, provider=...)，不是 chat(provider, system, user)
     # 预算不能给太小：推理模型（hy3 / kimi-k2-thinking 这类）先把话想一遍再开口，
@@ -3104,6 +3380,12 @@ def t_ai_probe(provider=None, **_):
                  provider=want, max_tokens=600, timeout=45)
     ms = int((_t.time() - t0) * 1000)
     body = (r.get("text") or "").strip()
+    try:
+        store.kv_set("ai.probe.%s" % want, json.dumps(
+            {"ok": bool(r.get("ok")) and bool(body), "elapsed_ms": ms,
+             "at": store.now()}, ensure_ascii=False))
+    except Exception as _e:
+        _silent.log_squash(__name__, _e)
     return {
         "ok": bool(r.get("ok")),
         "provider": want,
@@ -3174,99 +3456,45 @@ def t_ai_forget(provider=None, **_):
 @tool("ai_apikey_set", config.PERM_CONFIRM,
       "填自己的模型 API（base_url / 模型名 / Key / 窗宽）—— 存进 server/config.local.json 并当场生效")
 def t_ai_apikey_set(base_url=None, model=None, api_key=None, ctx=None, **_):
-    """「apikey」那家的设置入口。
-
-    以前只认 config.local.json 手写，界面上没有入口 —— 没配过的人看到的是一行
-    「没配」，却没有地方填。这里补上：写文件、热更新内存里的 config、回显打码的 Key。
-
-    只存不改选：填完不自动切过去。自动切会把正在用的一家换掉，
-    万一这个 Key 是错的，整台机器当场不会说话 —— 要用请自己点「用这个」。
-    """
-    base = str(base_url or "").strip().rstrip("/")
-    mod = str(model or "").strip()
-    key = str(api_key or "").strip()
-    if key.lower().startswith("bearer "):
-        key = key[7:].strip()
-    if base and not base.lower().startswith(("http://", "https://")):
-        return {"ok": False, "error": "base_url 要以 http:// 或 https:// 开头"}
-    if not base and not mod and not key and ctx in (None, "", 0, "0"):
-        return {"ok": False, "error": "四样都没填：base_url / model / api_key / ctx 至少给一样"}
-    upd = {}
-    if base:
-        upd["LLM_BASE_URL"] = base
-    if mod:
-        upd["LLM_MODEL"] = mod
-    if key:
-        upd["LLM_API_KEY"] = key
-        # 填了 Key 就是把「我要用自己这家」说明白了：ENABLE_LLM 还关着的话，
-        # 存完照样显示「开关没开」，人填完还是不生效 —— 那是第二个填不上的坑。
-        upd["ENABLE_LLM"] = True
-    try:
-        path = _cfg_local_write(upd)
-    except Exception as e:
-        return {"ok": False, "error": "写 config.local.json 失败：%s" % e}
-    # 窗宽不是 config 里的键（每家各存一份，键是 kv 的 ai.ctx.<provider>）。
-    # 不走 set_current —— 那会把正在用的一家换掉，填个窗宽不该顺带换模型。
-    ctx_note = ""
-    if ctx not in (None, "", 0, "0"):
-        c = model_router.set_ctx("apikey", ctx)
-        ctx_note = "，窗宽记成 %d" % c["ctx"] if c.get("ok") else "，窗宽没记上：%s" % c.get("error")
+    """「apikey」那家的设置入口（写盘走 llmcfg，与 N8 同一路径）。"""
+    r = llmcfg.apply_apikey(base_url=base_url, model=model, api_key=api_key,
+                            enable=True, ctx=ctx)
+    if not r.get("ok"):
+        return r
     st = model_router.state()
-    there = len(config.LLM_API_KEY or "")
-    host = re.sub(r"^https?://", "", config.LLM_BASE_URL or "")
-    return {"ok": True, "base_url": config.LLM_BASE_URL, "model": config.LLM_MODEL,
-            "key_masked": _mask_key(config.LLM_API_KEY), "key_len": there,
-            "file": path, "providers": st.get("providers") or [],
-            "say": ("存好了：%s @ %s，Key %s（%d 位），写进 server/config.local.json%s，当前进程已生效。"
+    there = int(r.get("key_len") or 0)
+    host = re.sub(r"^https?://", "", r.get("base_url") or "")
+    return {"ok": True, "base_url": r.get("base_url"), "model": r.get("model"),
+            "key_masked": r.get("key_masked"), "key_len": there,
+            "file": r.get("file"), "providers": st.get("providers") or [],
+            "say": ("存好了：%s @ %s，Key %s（%d 位），写进 %s，当前进程已生效。"
                     "要用它说话就在上面点「切换」。"
-                    % (config.LLM_MODEL or "模型没填", host or "地址没填",
-                       _mask_key(config.LLM_API_KEY), there,
-                       "（ENABLE_LLM 也一起打开了）" if "ENABLE_LLM" in upd else "") + ctx_note),
-            "effect": "llm config -> %s @ %s" % (config.LLM_MODEL or "-", host or "-")}
+                    % (r.get("model") or "模型没填", host or "地址没填",
+                       r.get("key_masked") or "", there,
+                       r.get("file") or "config.local.json")
+                    + ("（ENABLE_LLM 也一起打开了）" if r.get("enable_llm") else "")
+                    + (r.get("ctx_note") or "")),
+            "effect": "llm config -> %s @ %s" % (r.get("model") or "-", host or "-")}
 
 
 @tool("ai_apikey_clear", config.PERM_CONFIRM, "清掉自己填的模型 Key（地址和模型名保留）")
 def t_ai_apikey_clear(**_):
-    try:
-        _cfg_local_write({"LLM_API_KEY": ""})
-    except Exception as e:
-        return {"ok": False, "error": "写 config.local.json 失败：%s" % e}
-    return {"ok": True, "base_url": config.LLM_BASE_URL, "model": config.LLM_MODEL,
+    r = llmcfg.clear_apikey()
+    if not r.get("ok"):
+        return r
+    return {"ok": True, "base_url": r.get("base_url"), "model": r.get("model"),
             "key_masked": "", "say": "Key 清掉了（地址和模型名还留着）。",
             "effect": "llm key cleared"}
 
 
 def _mask_key(k):
     """Key 只回显头 3 位和尾 4 位：够认出是哪一把，不把整把写进界面/日志。"""
-    s = str(k or "")
-    if not s:
-        return ""
-    if len(s) <= 8:
-        return "…"
-    return s[:3] + "…" + s[-4:]
+    return llmcfg.mask_key(k)
 
 
 def _cfg_local_write(updates):
-    """改 server/config.local.json：先读整份再改，别把 BCZ token 那些一起冲掉。"""
-    p = os.path.join(config.SERVER_DIR, "config.local.json")
-    cur = {}
-    if os.path.exists(p):
-        try:
-            with io.open(p, encoding="utf-8") as f:
-                cur = json.load(f)
-        except Exception:
-            cur = {}
-    if not isinstance(cur, dict):
-        cur = {}
-    cur.update(updates)
-    tmp = p + ".tmp"
-    with io.open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cur, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, p)
-    for k, v in updates.items():          # 热更新：不用重启才生效
-        if hasattr(config, k):
-            setattr(config, k, v)
-    return p
+    """改本机 config.local.json（委托 llmcfg，统一走 config.LOCAL_CONFIG_PATH）。"""
+    return llmcfg.write_local_config(updates)
 
 
 @tool("ai_models", config.PERM_NET, "列出这一家现在真能用的模型（要联网问目录）")
@@ -3460,16 +3688,40 @@ def t_word_plan(key=None, limit=None, **_):
 
 
 @tool("writing_list", config.PERM_LOCAL, "作文题单：真题作文题，含要点与中英对照表")
-def t_writing_list(**_):
-    papers = writing.list_papers()
-    return {"count": len(papers), "papers": papers,
+def t_writing_list(workspace_id=None, year=None, type=None, **_):
+    wid = _ws_or(workspace_id)
+    if not wid:
+        return {"count": 0, "total": 0, "papers": [],
+                "dims": config.WRITING_DIMS, "max_score": config.WRITING_MAX_SCORE,
+                "local_dims": config.WRITING_LOCAL_DIMS,
+                "counts": {t: 0 for t in writing.WRITING_TYPES},
+                "types": list(writing.WRITING_TYPES), "years": [],
+                "note": "还没有当前工作区"}
+    try:
+        papers = writing.list_papers(workspace_id=wid)
+    except Exception as e:
+        return {"ok": False, "error": "读作文题库失败：%s" % str(e)[:160],
+                "count": 0, "total": 0, "papers": []}
+    all_years = sorted({p.get("year") for p in papers if p.get("year")},
+                       key=lambda x: -int(x) if str(x).isdigit() else 0)
+    if year not in (None, ""):
+        papers = [p for p in papers if str(p.get("year")) == str(year)]
+    if type not in (None, ""):
+        papers = [p for p in papers if p.get("type") == type]
+    counts = {t: 0 for t in writing.WRITING_TYPES}
+    for p in papers:
+        t = p.get("type") or "其他"
+        counts[t] = counts.get(t, 0) + 1
+    return {"count": len(papers), "total": len(papers), "papers": papers,
             "dims": config.WRITING_DIMS,
             "max_score": config.WRITING_MAX_SCORE,
             "local_dims": config.WRITING_LOCAL_DIMS,
+            "counts": counts, "types": list(writing.WRITING_TYPES),
+            "years": all_years,
             "note": ("这台机器上还没有作文题库（writing_bank.json 不在数据目录里）"
                      if not papers else
                      "题目为真卷原题，要点与中英对照表都是原卷自带的。"
-                     "local_dims 是本机算得出来的档，其余两档要模型判。")}
+                     "题型由 kind 映射；local_dims 是本机算得出来的档，其余两档要模型判。")}
 
 
 @tool("writing_grade", config.PERM_LOCAL, "批改一篇作文：本机先算能数的，模型那两档没接就如实不给")
@@ -3492,7 +3744,8 @@ def t_writing_grade(pid=None, essay=None, use_model=None, save=True, **_):
                 pid, r.get("kind"), (essay or "").strip(), r.get("local"),
                 {"dims": r.get("dims"), "level": r.get("level"),
                  "summary": r.get("summary"), "errors": r.get("errors"),
-                 "advice": r.get("advice"), "sample": r.get("sample")}
+                 "advice": r.get("advice"), "sample": r.get("sample"),
+                 "type": r.get("type"), "paper_title": r.get("paper_title")}
                 if r.get("model") else None,
                 r.get("model"), r.get("score"))
         except Exception as e:
@@ -3602,7 +3855,9 @@ def t_search_all(q=None, limit=8, **_):
     for qq in ((p.get("exercise_bank") or {}).get("questions") or []):
         if kw in str(qq.get("stem", "")).lower():
             questions.append({"no": qq.get("no"), "part": qq.get("part"),
-                              "stem": qq.get("stem")})
+                              "stem": qq.get("stem"),
+                              "source": datahub.SRC_GRAMMAR,
+                              "ref": str(qq.get("no"))})
             if len(questions) >= limit:
                 break
 
@@ -3764,21 +4019,37 @@ def t_list_fav(limit=100, **_):
 
 
 @tool("checkin_calendar", config.PERM_LOCAL, "打卡日历：哪天真的背过词、背了几个、对了几个")
-def t_checkin(days=70, **_):
+def t_checkin(days=70, workspace_id=None, all_workspaces=False, **_):
     """日历只认真实作答事件（events.kind='grade_word'）。
 
     打开页面、翻卡、看例句都不算 —— 只有真点了「认识/不认识/选项」才记一笔。
-    所以哪天没背就是空格，不填连续天数的假象。"""
+    所以哪天没背就是空格，不填连续天数的假象。
+    默认按当前工作区隔离；all_workspaces=true 才看全量。"""
+    import datetime as _dt
     try:
         n = int(days)
     except Exception:
         n = 70
     n = max(7, min(n, 400))
-    data = store.checkin_days(n)
-    st = store.checkin_streak()
+    wid = None if all_workspaces else _ws_or(workspace_id)
+    data = store.checkin_days(n, workspace_id=wid)
+    st = store.checkin_streak(workspace_id=wid)
+    today = _dt.date.today()
+    monday = today - _dt.timedelta(days=today.weekday())
+    week_days, week_checked = [], 0
+    for i in range(7):
+        d = (monday + _dt.timedelta(days=i)).isoformat()
+        rec = data.get(d) or {}
+        checked = bool(rec)
+        if checked and i <= today.weekday():
+            week_checked += 1
+        week_days.append({"date": d, "checked": checked,
+                          "d": int(rec.get("n") or 0)})
     return {"days": data, "streak": st["streak"], "checked_today": st["today"],
             "last": st["last"], "count": len(data),
-            "note": ("还没有任何打卡记录：背过一次词这里才会有第一格" if not data else
+            "week_start": monday.isoformat(), "week_days": week_days,
+            "week_checked_days": week_checked,
+            "note": ("还没有背词打卡记录：真点了认识/不认识/选项才算" if not data else
                      "共 %d 天有背书记录 · 连续 %d 天" % (len(data), st["streak"]))}
 
 
@@ -3808,37 +4079,128 @@ def t_word_goal(workspace_id=None, all_workspaces=False, **_):
                      "两个数字都来自本机作答记录，没背就是 0，不填进度条")}
 
 
-@tool("save_note", config.PERM_LOCAL, "讲次笔记落库（按讲次存，带时间点）")
-def t_save_note(lesson_id=None, text=None, pos_sec=0, **_):
-    if not lesson_id:
-        return {"error": "没指定讲次"}
-    r = store.save_note(lesson_id, text, pos_sec)
-    store.add_event("note", lesson_id=lesson_id, seconds=0,
-                    payload="len=%d pos=%.0f" % (len(text or ""), float(pos_sec or 0)))
-    # 写入即索引：刚记的这句下一秒就要能搜到，不等 kb_build。
-    # 索引失败不能连累存笔记 —— 笔记已经落库了，只是这一条暂时搜不到，
-    # 所以吃掉异常，下次全量重建自然会补上。
+def _notes_wid(workspace_id=None):
+    """笔记工具的工作区门禁：显式 workspace_id 只能是当前有效工作区。"""
+    cur = store.current_workspace_id() or None
+    if workspace_id not in (None, ""):
+        if cur is None or str(workspace_id) != str(cur):
+            return None, {"ok": False, "error": "workspace_id 不是当前工作区"}
+    return cur, None
+
+
+def _note_visible(row, wid):
+    if not row:
+        return False
+    if row.get("workspace_id") is None:
+        return True
+    return wid is not None and row.get("workspace_id") == wid
+
+
+def _note_lesson_meta(lesson_id):
+    """讲次 → {subject, subject_name, lesson_title, chapter}（find_lesson 返回二元组）。"""
     try:
-        kb.index_note(lesson_id, text)
+        sub, les = datahub.find_lesson(datahub.proto(), lesson_id)
+    except Exception:
+        sub, les = None, None
+    return {"subject": (sub or {}).get("id"),
+            "subject_name": (sub or {}).get("name"),
+            "lesson_title": (les or {}).get("title"),
+            "chapter": (les or {}).get("chapter")}
+
+
+def _note_out(row, extra_meta=None):
+    if not row:
+        return None
+    m = _note_lesson_meta(row.get("lesson_id"))
+    out = dict(row)
+    out["updated_at"] = row.get("updated_ts")
+    if extra_meta:
+        for k, v in extra_meta.items():
+            if v is not None or out.get(k) is None:
+                out[k] = v
+    for k, v in m.items():
+        if out.get(k) is None:
+            out[k] = v
+    return out
+
+
+@tool("save_note", config.PERM_LOCAL, "讲次笔记落库（按讲次存，带时间点）")
+def t_save_note(lesson_id=None, text=None, pos_sec=0, note_id=None,
+                action=None, subject=None, workspace_id=None, **_):
+    wid, err = _notes_wid(workspace_id)
+    if err:
+        return err
+    if not wid:
+        return {"ok": False, "error": "还没有当前工作区"}
+    action_done = "created"
+    try:
+        if note_id not in (None, ""):
+            row = store.update_note(note_id, text=text, pos_sec=pos_sec,
+                                    workspace_id=wid)
+            if not row:
+                return {"error": "这条笔记不存在或不属于当前工作区"}
+            action_done = "updated"
+            lesson_id = row.get("lesson_id")
+        elif action == "create":
+            if not lesson_id:
+                return {"error": "没指定讲次"}
+            if not str(text or "").strip():
+                return {"error": "笔记内容是空的"}
+            row = store.create_note(lesson_id, text, pos_sec, workspace_id=wid)
+            action_done = "created"
+        else:
+            # 旧语义：按讲次更新最近一条（无则新建），避免 agent 反复调用产生重复笔记
+            if not lesson_id:
+                return {"error": "没指定讲次"}
+            row = store.save_note(lesson_id, text, pos_sec)
+            action_done = "saved"
+    except RuntimeError as e:
+        return {"ok": False, "error": str(e)}
+    row = row or {}
+    if action_done == "created":
+        store.add_event("note", lesson_id=lesson_id, seconds=0, workspace_id=wid,
+                        payload="len=%d pos=%.0f" % (len(text or ""), float(pos_sec or 0)))
+    elif action_done in ("updated", "saved"):
+        store.add_event("note", lesson_id=lesson_id, seconds=0, workspace_id=wid,
+                        payload="len=%d pos=%.0f" % (len(row.get("text") or text or ""),
+                                                     float(row.get("pos_sec") or pos_sec or 0)))
+    # 写入即索引：ref=lesson_id#n<id>，一讲多条不互相覆盖
+    try:
+        kb.index_note(lesson_id, row.get("text") or text or "",
+                      note_id=row.get("id"))
     except Exception as _e:
         _silent.log_squash(__name__, _e)
-    _c = store.note_count()
-    return {"note": r, "count": _c,
-            "say": "笔记存下了（%d 字，挂在 %s 的第 %s 秒）。这一讲现在一共 %d 条笔记。" % (
-                len(text or ""), lesson_id, ("%.0f" % float(pos_sec or 0)), _c),
-            "effect": "+1 note (total %d)" % _c}
+    try:
+        _c = store.note_count(workspace_id=wid)
+        _lc = store.note_lesson_count(lesson_id, workspace_id=wid)
+    except Exception:
+        _c, _lc = 0, 0
+    note = _note_out(row, {"subject": subject} if subject else None)
+    return {"note": note, "id": row.get("id"),
+            "action": action_done,
+            "count": _c, "lesson_count": _lc,
+            "say": ("笔记%s（%d 字，挂在 %s 的第 %s 秒）。这一讲现在 %d 条，当前工作区共 %d 条。"
+                    % ("更新了" if action_done == "updated" else "存下了",
+                       len(row.get("text") or text or ""), lesson_id,
+                       ("%.0f" % float(row.get("pos_sec") or pos_sec or 0)),
+                       _lc, _c)),
+            "effect": "%s note (id=%s, total %d)" % (action_done, row.get("id"), _c)}
 
 
 @tool("lesson_notes", config.PERM_LOCAL,
       "列讲次笔记：给科目就看这门课的，不给就看全部课；带讲次标题、章节、时间")
-def t_lesson_notes(subject=None, limit=300, **_):
-    """笔记页读这个。
-
-    笔记挂在讲次上（一讲一条），而「按课看」是人的口径 —— 所以这里做一次
-    lesson_id → 哪门课 / 哪一章 / 第几讲 的翻译。翻不到的（讲次被删了）不算进来，
-    但会在 dropped 里报出来，不让它静默消失。
-    """
+def t_lesson_notes(subject=None, limit=300, workspace_id=None, **_):
+    """笔记页读这个。按当前工作区严格过滤（不含 NULL 旧行），按章给 0 条章节骨架。"""
+    wid, err = _notes_wid(workspace_id)
+    if err:
+        return {"ok": False, "error": err.get("error"), "items": [], "total": 0,
+                "by_subject": [], "chapters": [], "subjects": [], "dropped": 0}
+    if not wid:
+        return {"items": [], "total": 0, "by_subject": [], "chapters": [],
+                "subjects": [], "dropped": 0, "say": "还没有当前工作区",
+                "effect": "read notes", "note": "还没有当前工作区，笔记按工作区隔离"}
     p = datahub.proto()
+    allow = store.workspace_subjects(wid)
     idx = {}
     for s in p.get("subjects") or []:
         for l in s.get("lessons") or []:
@@ -3847,11 +4209,35 @@ def t_lesson_notes(subject=None, limit=300, **_):
                 "lesson_title": l.get("title"), "chapter": l.get("chapter"),
             }
     want = str(subject or "").strip()
+    want_on = bool(want and want not in ("all", "*"))
     subj_of = {}
     for s in p.get("subjects") or []:
+        if allow is not None and s.get("id") not in allow:
+            continue
+        if want_on and str(s.get("id")) != want:
+            continue
         subj_of[str(s.get("id"))] = {"id": s.get("id"), "name": s.get("name"), "n": 0}
+    chapters, chap_seen = [], {}
+    for s in p.get("subjects") or []:
+        if allow is not None and s.get("id") not in allow:
+            continue
+        if want_on and str(s.get("id")) != want:
+            continue
+        for l in s.get("lessons") or []:
+            c = l.get("chapter") or "未分组"
+            key = (s.get("id"), c)
+            if key in chap_seen:
+                continue
+            chap_seen[key] = True
+            row = {"subject": s.get("id"), "subject_name": s.get("name"),
+                   "chapter": c, "n": 0}
+            chapters.append(row)
+    try:
+        raw_notes = store.notes_all(limit=limit, workspace_id=wid)
+    except RuntimeError as e:
+        return {"ok": False, "error": str(e), "items": [], "total": 0}
     items, dropped = [], 0
-    for r in store.notes_all(limit=limit):
+    for r in raw_notes:
         m = idx.get(str(r.get("lesson_id")))
         if not m:
             dropped += 1
@@ -3860,17 +4246,29 @@ def t_lesson_notes(subject=None, limit=300, **_):
             continue
         if str(m.get("subject")) in subj_of:
             subj_of[str(m["subject"])]["n"] += 1
+        chap_row = chap_seen.get((m.get("subject"), m.get("chapter") or "未分组"))
+        if chap_row is not None:
+            # chap_seen 存 True；用 key 找回对应字典
+            for c in chapters:
+                if c["subject"] == m.get("subject") and c["chapter"] == (m.get("chapter") or "未分组"):
+                    c["n"] += 1
+                    break
         items.append({
+            "id": r.get("id"),
             "lesson_id": r.get("lesson_id"),
             "text": r.get("text") or "",
             "pos_sec": r.get("pos_sec") or 0,
             "updated_ts": r.get("updated_ts"),
+            "updated_at": r.get("updated_ts"),
+            "created_at": r.get("created_at"),
             "subject": m.get("subject"), "subject_name": m.get("subject_name"),
             "lesson_title": m.get("lesson_title"), "chapter": m.get("chapter"),
         })
     return {
         "items": items, "total": len(items),
         "by_subject": [v for v in subj_of.values() if v["n"]],
+        "subjects": list(subj_of.values()),
+        "chapters": chapters,
         "dropped": dropped,
         "say": ("这门课有 %d 条笔记" % len(items)) if want and want not in ("all", "*")
                else ("一共 %d 条笔记，分布在 %d 门课" % (len(items), len([v for v in subj_of.values() if v["n"]]))),
@@ -3879,26 +4277,49 @@ def t_lesson_notes(subject=None, limit=300, **_):
 
 
 @tool("get_note", config.PERM_LOCAL, "取某个讲次的笔记")
-def t_get_note(lesson_id=None, **_):
-    """取笔记。合并时两边都改过的，落败版本留在 alt_text/alt_ts —— 这里一并交出去，
-    不然冲突副本写了库却没人看得见，等于静默覆盖。"""
-    if not lesson_id:
-        return {"error": "没指定讲次"}
-    n = store.get_note(lesson_id)
-    if not n:
-        return {"note": None, "text": "", "pos_sec": 0,
-                "alt_text": "", "alt_ts": "", "has_conflict": False,
-                "note_hint": "这一讲还没有笔记"}
-    alt_text = n.get("alt_text") or ""
-    alt_ts = n.get("alt_ts") or ""
-    return {"note": n, "text": n.get("text") or "",
-            "pos_sec": n.get("pos_sec") or 0,
-            "updated_ts": n.get("updated_ts") or "",
-            "alt_text": alt_text, "alt_ts": alt_ts,
-            "has_conflict": bool(alt_text),
-            "note_hint": ("两边都改过这条笔记：现在留着的是较新的那份，"
-                          "另一份在 alt_text 里，要留哪个你说了算"
-                          if alt_text else "")}
+def t_get_note(lesson_id=None, note_id=None, workspace_id=None, **_):
+    """取笔记：note_id 按 id 取（允许 NULL 旧行）；只给 lesson_id 返回该讲最新一条 + items[]。"""
+    wid, err = _notes_wid(workspace_id)
+    _empty = {"note": None, "text": "", "pos_sec": 0,
+              "alt_text": "", "alt_ts": "", "has_conflict": False,
+              "updated_ts": "", "items": []}
+    if err:
+        return dict(_empty, error=err.get("error"),
+                    note_hint="workspace_id 不是当前工作区")
+
+    def _full(n, items=None):
+        alt_text = n.get("alt_text") or ""
+        alt_ts = n.get("alt_ts") or ""
+        out = {"note": _note_out(n), "text": n.get("text") or "",
+               "pos_sec": n.get("pos_sec") or 0,
+               "updated_ts": n.get("updated_ts") or "",
+               "updated_at": n.get("updated_ts") or "",
+               "alt_text": alt_text, "alt_ts": alt_ts,
+               "has_conflict": bool(alt_text),
+               "note_hint": ("两边都改过这条笔记：现在留着的是较新的那份，"
+                             "另一份在 alt_text 里，要留哪个你说了算"
+                             if alt_text else "")}
+        if items is not None:
+            out["items"] = [_note_out(x) for x in items]
+        return out
+
+    try:
+        if note_id not in (None, ""):
+            n = store.get_note_by_id(note_id)
+            if not _note_visible(n, wid):
+                return dict(_empty, error="not_found",
+                            note_hint="这条笔记不存在或不属于当前工作区")
+            return _full(n, items=None)
+        if not lesson_id:
+            return {"error": "没指定讲次"}
+        if not wid:
+            return dict(_empty, note_hint="还没有当前工作区")
+        items = store.list_notes_by_lesson(lesson_id, workspace_id=wid)
+        if not items:
+            return dict(_empty, note_hint="这一讲还没有笔记")
+        return _full(items[0], items=items)
+    except RuntimeError as e:
+        return {"ok": False, "error": str(e)}
 
 
 @tool("tag_error", config.PERM_LOCAL, "给答错的题打错因标签")
@@ -3934,10 +4355,11 @@ def t_finish_lesson(lesson_id=None, subject=None, pos_sec=0, **_):
     rec = store.set_lesson(lesson_id, subject or (sub or {}).get("id"),
                            status="done", pos_sec=pos_sec)
     store.add_event("lesson_finish", subject=(sub or {}).get("id"), lesson_id=lesson_id)
-    _n = len(store.lessons_done())
+    _wid = store.current_workspace_id()
+    _n = len(store.lessons_done(workspace_id=_wid)) if _wid else len(store.lessons_done())
     return {"lesson_id": lesson_id, "title": (les or {}).get("title"),
             "progress": rec, "lessons_done": _n,
-            "say": "「%s」标成学完了。本机一共完成 %d 讲；要回写到 progress.json 再点「同步学丞」。" % (
+            "say": "「%s」标成学完了。本工作区一共完成 %d 讲；要回写到 progress.json 再点「同步学丞」。" % (
                 (les or {}).get("title") or lesson_id, _n),
             "effect": "done %d lessons total" % _n,
             "note": "已写进本机事件库；要同步到 progress.json 需再点一次确认"}
@@ -3965,6 +4387,32 @@ def _backup_path(name):
     return os.path.join(_backup_dir(), name)
 
 
+_B64_TAG = "__studydeck_b64__"
+
+
+def _safe_cell(v):
+    """SQLite 列值 → JSON 能安全写的值。
+
+    kb_item.vec / memories.embedding 是 float32 BLOB（bytes），json.dump 遇到
+    bytes 会直接 TypeError，备份从第一步就写不出来。把 bytes 标成 base64 对象，
+    恢复时再解码回 bytes —— 向量和内容一起完整带走，不丢也不靠重建碰运气。
+    """
+    if isinstance(v, (bytes, bytearray, memoryview)):
+        return {_B64_TAG: base64.b64encode(bytes(v)).decode("ascii")}
+    return v
+
+
+def _restore_cell(v):
+    """_safe_cell 的逆操作：只还原带标记的 base64 对象，其余原样返回。"""
+    if (isinstance(v, dict) and len(v) == 1 and _B64_TAG in v
+            and isinstance(v.get(_B64_TAG), str)):
+        try:
+            return base64.b64decode(v[_B64_TAG])
+        except Exception:
+            return None
+    return v
+
+
 def _dump_tables(con):
     """把整库读成可恢复的结构（events/word_mem/... 全表，一条不落）。"""
     out = {}
@@ -3972,8 +4420,97 @@ def _dump_tables(con):
             "SELECT name FROM sqlite_master WHERE type='table'"
             " AND name NOT LIKE 'sqlite_%' ORDER BY name").fetchall():
         rows = con.execute("SELECT * FROM %s" % t).fetchall()
-        out[t] = [dict(r) for r in rows]
+        out[t] = [{k: _safe_cell(v) for k, v in dict(r).items()} for r in rows]
     return out
+
+
+_BACKUP_FILE_KEYS = ("courses_extra", "vocab_extra", "imported_sources",
+                     "papers_extra", "gen_questions")
+
+
+def _backup_file_paths():
+    """platform_reset 会删/改的那些数据文件，备份时一并带走。"""
+    mapping = {
+        "courses_extra": getattr(config, "COURSES_EXTRA", ""),
+        "vocab_extra": getattr(config, "VOCAB_EXTRA", ""),
+        "imported_sources": getattr(config, "IMPORTED_SOURCES", ""),
+        "papers_extra": getattr(config, "PAPERS_EXTRA", ""),
+        "gen_questions": getattr(config, "GEN_QUESTIONS", ""),
+    }
+    return [(k, mapping[k]) for k in _BACKUP_FILE_KEYS if mapping.get(k)]
+
+
+def _dump_extra_files():
+    """把这些 JSON overlay 文件里有内容的读进备份。
+
+    只存存在的文件；读不出来就跳过（不因为一个旁路文件坏掉而让整库备份失败）。
+    """
+    out = {}
+    for key, path in _backup_file_paths():
+        if not path or not os.path.exists(path):
+            continue
+        try:
+            with io.open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            out[key] = data
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
+    return out
+
+
+def _restore_extra_files(files):
+    """把备份里的 overlay 文件写回原路径（按当前 config 路径，不认备份里的旧绝对路径）。"""
+    if not isinstance(files, dict) or not files:
+        return []
+    written = []
+    for key, path in _backup_file_paths():
+        if key not in files:
+            continue
+        data = files.get(key)
+        try:
+            d = os.path.dirname(path)
+            if d:
+                os.makedirs(d, exist_ok=True)
+            tmp = path + ".tmp"
+            with io.open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, path)
+            written.append(key)
+        except Exception as _e:
+            _silent.log_squash(__name__, _e)
+    if written:
+        # 缓存必须一起清，否则界面还拿着上一版的课程库/词书
+        for _c in (datahub._proto_cache, datahub._extra_cache, datahub._vocab_cache,
+                   datahub._exam_cache, datahub._imp_cache,
+                   datahub._paper_extra_cache, datahub._gen_cache):
+            _c["key"] = None
+            _c["data"] = None
+    return written
+
+
+def _write_backup_file(path, payload):
+    """原子写备份：临时文件失败时清理干净，不留下 .tmp 半成品。"""
+    tmp = path + ".tmp"
+    try:
+        with io.open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _snapshot_payload(dump):
+    return {"format": "studydeck-backup-1",
+            "created_at": store.now(),
+            "db": config.DB_PATH,
+            "counts": {t: len(r) for t, r in dump.items()},
+            "tables": dump,
+            "files": _dump_extra_files()}
 
 
 @tool("make_backup", config.PERM_LOCAL, "把本机学习库导出成一个备份文件（含总数与文件名）")
@@ -3989,18 +4526,12 @@ def t_make_backup(**_):
     name = "%s%s.db.json" % (config.BACKUP_PREFIX,
                              dt.datetime.now().strftime("%Y%m%d_%H%M%S"))
     path = os.path.join(d, name)
-    payload = {"format": "studydeck-backup-1",
-               "created_at": store.now(),
-               "db": config.DB_PATH,
-               "counts": counts,
-               "tables": dump}
-    tmp = path + ".tmp"
-    with io.open(tmp, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, path)
+    payload = _snapshot_payload(dump)
+    _write_backup_file(path, payload)
     _tot = sum(counts.values())
     return {"name": name, "path": path, "dir": d,
             "size": os.path.getsize(path), "counts": counts,
+            "files": sorted((payload.get("files") or {}).keys()),
             "say": "导出了一份整库快照 %s（%.1f KB，共 %d 行：作答 %d / 单词 %d / 事件 %d）。"
                    "恢复会把当前库整个换成这份的样子。" % (
                        name, os.path.getsize(path) / 1024.0, _tot,
@@ -4012,33 +4543,58 @@ def t_make_backup(**_):
             "note": "整库快照，恢复会把当前库整个换成备份里的样子"}
 
 
+def _backup_is_valid(head):
+    return (isinstance(head, dict)
+            and head.get("format") == "studydeck-backup-1"
+            and isinstance(head.get("tables"), dict)
+            and bool(head.get("tables")))
+
+
 @tool("list_backups", config.PERM_LOCAL, "列出本机已有的备份文件（时间、大小、条目数）")
 def t_list_backups(limit=20, **_):
     """两类文件分开列：kind=backup 是自己点「导出一份备份」出来的，
     kind=before_restore 是恢复前自动留的安全副本——不混在一起，免得用户以为
-    自己导了 6 份。两类都能用来恢复，恢复前那份就是为了「刚恢复错了还能退回来」。"""
+    自己导了 6 份。两类都能用来恢复，恢复前那份就是为了「刚恢复错了还能退回来」。
+
+    只列以 .db.json 结尾且 format/tables 校验通过的文件；失败留下的 .tmp 半成品
+    直接清掉，不展示、也不让恢复接口去点它。
+    """
     d = _backup_dir()
     mine, safety = [], []
-    for n in sorted(os.listdir(d), reverse=True):
+    try:
+        names = sorted(os.listdir(d), reverse=True)
+    except OSError:
+        names = []
+    for n in names:
         if not n.startswith(config.BACKUP_PREFIX):
             continue
         p = os.path.join(d, n)
+        if n.endswith(".tmp"):
+            try:
+                if os.path.isfile(p):
+                    os.remove(p)
+            except OSError:
+                pass
+            continue
+        if not n.endswith(".db.json"):
+            continue
         try:
             st = os.stat(p)
         except OSError:
             continue
+        try:
+            with io.open(p, encoding="utf-8") as f:
+                head = json.load(f)
+        except Exception:
+            continue
+        if not _backup_is_valid(head):
+            continue
         auto = n.startswith(config.BEFORE_RESTORE_PREFIX)
         item = {"name": n, "size": st.st_size, "kind": "before_restore" if auto else "backup",
-                "mtime": dt.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S")}
-        if n.endswith(".db.json"):
-            try:
-                with io.open(p, encoding="utf-8") as f:
-                    head = json.load(f)
-                item["counts"] = head.get("counts") or {}
-                item["created_at"] = head.get("created_at")
-                item["events"] = (head.get("counts") or {}).get("events")
-            except Exception:
-                item["broken"] = True
+                "mtime": dt.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+                "counts": head.get("counts") or {},
+                "created_at": head.get("created_at"),
+                "events": (head.get("counts") or {}).get("events")}
         (safety if auto else mine).append(item)
     lim = int(limit or 20)
     mine = mine[:lim]
@@ -4066,9 +4622,9 @@ def t_restore_backup(name=None, **_):
             payload = json.load(f)
     except Exception as e:
         return {"error": "备份文件读不出来: %s: %s" % (type(e).__name__, e)}
-    tables = payload.get("tables")
-    if not isinstance(tables, dict) or not tables:
+    if not _backup_is_valid(payload):
         return {"error": "备份文件里没有数据表，拒绝恢复（当前库没动）"}
+    tables = payload.get("tables")
 
     # 恢复前先把当前状态也留一份，手滑能再退回来
     pre = None
@@ -4081,46 +4637,71 @@ def t_restore_backup(name=None, **_):
             con.close()
         pre = os.path.join(_backup_dir(), "%s%s.db.json" % (
             config.BEFORE_RESTORE_PREFIX, dt.datetime.now().strftime("%Y%m%d_%H%M%S")))
-        tmp = pre + ".tmp"
-        with io.open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"format": "studydeck-backup-1", "created_at": store.now(),
-                       "db": config.DB_PATH,
-                       "counts": {t: len(r) for t, r in dump.items()},
-                       "tables": dump}, f, ensure_ascii=False, separators=(",", ":"))
-        os.replace(tmp, pre)
+        _write_backup_file(pre, _snapshot_payload(dump))
     except Exception:
         pre = None  # 留盘失败不阻断恢复，但要如实说没留
 
     con = store.connect()
     try:
-        tick("清空九张表", n=3, total=4)
-        for t in ("answers", "error_tags", "events", "notes", "tool_calls",
-                  "word_mem", "lesson_progress", "exam_sessions", "kv"):
+        tick("清空旧表", n=3, total=4)
+        existing = set()
+        for (t,) in con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+                " AND name NOT LIKE 'sqlite_%'").fetchall():
+            existing.add(t)
+        # 只认当前库里真实存在的表；备份里有而库里没有的表跳过，不拼 SQL 注入
+        clear_tables = [t for t in tables.keys() if t in existing]
+        for t in clear_tables:
             try:
-                con.execute("DELETE FROM %s" % t)
+                con.execute('DELETE FROM "%s"' % t.replace('"', '""'))
             except sqlite3.Error as _e:
                 _silent.log_squash(__name__, _e)
         applied = {}
+        restore_wid = store.current_workspace_id() or ""
         for t, rows in tables.items():
             tick("回填 %s" % t, n=4, total=4)
+            if t not in existing:
+                applied[t] = 0
+                continue
             if not isinstance(rows, list) or not rows:
                 applied[t] = 0
                 continue
             cols = list(rows[0].keys())
+            if not cols:
+                applied[t] = 0
+                continue
+            if t == "lesson_progress" and "workspace_id" not in cols:
+                # 兼容旧备份（旧表没有 workspace_id 列）：新表复合主键需要它
+                cols.append("workspace_id")
+            qt = '"%s"' % t.replace('"', '""')
+            qcols = ",".join('"%s"' % str(c).replace('"', '""') for c in cols)
             sql = "INSERT OR REPLACE INTO %s(%s) VALUES(%s)" % (
-                t, ",".join(cols), ",".join("?" * len(cols)))
-            con.executemany(sql, [tuple(r.get(c) for c in cols) for r in rows])
+                qt, qcols, ",".join("?" * len(cols)))
+            def _vals(r):
+                vals = []
+                for c in cols:
+                    v = r.get(c)
+                    if (t == "lesson_progress" and c == "workspace_id"
+                            and (v is None or str(v).strip() == "")):
+                        v = restore_wid
+                    vals.append(_restore_cell(v))
+                return tuple(vals)
+            con.executemany(sql, [_vals(r) for r in rows])
             applied[t] = len(rows)
         con.commit()
     finally:
         con.close()
+    written_files = _restore_extra_files(payload.get("files") or {})
     total_rows = sum(v for v in applied.values() if isinstance(v, int))
-    say = ("从 %s 恢复了 %d 行（%s）。%s" % (
+    say = ("从 %s 恢复了 %d 行（%s）%s。%s" % (
         name, total_rows,
-        "、".join("%s %d" % (k, v) for k, v in applied.items() if v),
+        "、".join("%s %d" % (k, v) for k, v in applied.items() if v) or "无表",
+        ("，另恢复 %d 个数据文件（%s）" % (len(written_files), "、".join(written_files)))
+        if written_files else "",
         ("恢复前那份库存成了 %s，反悔能再恢复回去。" % os.path.basename(pre)) if pre
         else "没来得及留恢复前的快照，这次覆盖不可回退。"))
     return {"restored_from": name, "before": pre, "applied": applied,
+            "files": written_files,
             "say": say, "effect": "%d rows restored" % total_rows,
             "note": ("恢复前已把当时的库存成 %s" % os.path.basename(pre)) if pre
                     else "没来得及留恢复前的快照，这次覆盖不可回退"}
@@ -4816,9 +5397,17 @@ def t_shot_list(subject=None, lesson_id=None, limit=200, q=None, origin=None,
         _s, les = datahub.find_lesson(datahub.proto(), it["lesson_id"])
         lessons.append({"lesson_id": it["lesson_id"], "n": it["n"],
                         "title": (les or {}).get("title") or it["lesson_id"]})
+    # total 与 shots 列表同口径：_ws_filter 会按当前工作区科目过滤 subject，
+    # 0 科工作区则清空列表；total 不能把被滤掉的行（如 free）也算进去。
+    _wid_now, _subs_now = _ws_scope()
+    if wid and _subs_now is not None:
+        _total = store.shot_count(subject, workspace_id=wid,
+                                  subjects=sorted(_subs_now))
+    else:
+        _total = (store.shot_count(subject, workspace_id=wid)
+                  if wid else store.shot_count(subject))
     return {"ok": True, "shots": rows, "count": len(rows), "q": q or "",
-            "total": (store.shot_count(subject, workspace_id=wid)
-                      if wid else store.shot_count(subject)),
+            "total": _total,
             "subject": subject or "",
             "origin": origin or "",
             # tags 的契约是 [{tag, n}]，不能换成字符串数组（前端要读 .tag/.n）
@@ -5763,7 +6352,7 @@ _WS_LIST_FIELDS = {
 def _ws_scope():
     """当前工作区的科目集合；None 表示不做隔离（没有工作区 / 出错）。"""
     try:
-        wid = store.kv_get("ws.current") or None
+        wid = store.current_workspace_id() or None
         if not wid:
             return None, None
         con = store.connect()
@@ -5881,6 +6470,8 @@ def call(name, args=None, confirmed=False, progress=None):
         return {"ok": False, "error": "未知工具: %s" % name,
                 "tool": name, "perm": None, "ms": 0, "ts": store.now(), "data": {}}
     t0 = time.time()
+    _safe_args = redact.scrub_args(name, args or {})
+    _args_json = json.dumps(_safe_args, ensure_ascii=False)[:400]
     # 模式闸：计划模式下一律只读 —— 连「先问我」都不给，直接挡。
     # 为什么比权限档更严：计划模式的承诺就是「不动本机」，
     # 让人再点一次「确认」等于把承诺打折。
@@ -5892,8 +6483,7 @@ def call(name, args=None, confirmed=False, progress=None):
         if (_modes.is_readonly() and ent["perm"] == config.PERM_CONFIRM
                 and name not in _PLAN_OK):
             ms = int((time.time() - t0) * 1000)
-            store.log_tool(name, ent["perm"],
-                           json.dumps(args or {}, ensure_ascii=False)[:400],
+            store.log_tool(name, ent["perm"], _args_json,
                            False, ms, "计划模式：写操作被挡")
             return {"ok": False, "blocked": True, "tool": name,
                     "perm": ent["perm"], "ms": ms, "ts": store.now(), "data": {},
@@ -5907,7 +6497,7 @@ def call(name, args=None, confirmed=False, progress=None):
     _pm = perm.mode()
     if ent["perm"] == config.PERM_CONFIRM and not confirmed and _pm == "readonly":
         ms = int((time.time() - t0) * 1000)
-        store.log_tool(name, ent["perm"], json.dumps(args or {}, ensure_ascii=False)[:400],
+        store.log_tool(name, ent["perm"], _args_json,
                        False, ms, "只读档：写操作被挡")
         return {"ok": False, "blocked": True, "tool": name, "perm": ent["perm"],
                 "ms": ms, "ts": store.now(), "data": {},
@@ -5915,7 +6505,7 @@ def call(name, args=None, confirmed=False, progress=None):
                          "要改就去设置里把权限档换成「先问我」或「完全信任」。"}
     if ent["perm"] == config.PERM_CONFIRM and not confirmed and _pm == "ask":
         ms = int((time.time() - t0) * 1000)
-        store.log_tool(name, ent["perm"], json.dumps(args or {}, ensure_ascii=False)[:400],
+        store.log_tool(name, ent["perm"], _args_json,
                        False, ms, "等待用户确认")
         return {"ok": False, "need_confirm": True, "tool": name, "perm": ent["perm"],
                 "desc": ent["desc"], "ms": ms, "ts": store.now(),
@@ -5929,7 +6519,7 @@ def call(name, args=None, confirmed=False, progress=None):
             import inspect as _inspect
             _sig = _inspect.signature(ent["fn"])
             if "workspace_id" in _sig.parameters and "workspace_id" not in _args:
-                _w = store.kv_get("ws.current") or None
+                _w = store.current_workspace_id() or None
                 if _w:
                     _args["workspace_id"] = _w
         except Exception as _e:
@@ -5948,7 +6538,10 @@ def call(name, args=None, confirmed=False, progress=None):
         # 有些工具（bili_verify、bili_search…）的业务失败写在 data["ok"]=False
         # 和 data["reason"] 里，没有 error 键 —— 原来会被包成 ok:true，
         # 模型看到第一句是 "ok": true 就当成了成功，回头把 "code=-404" 当事实用。
-        if ok and data.get("ok") is False:
+        # 但判分类工具（grade_word / grade_answer）的 data["ok"] 是“这题答对了吗”，
+        # 答错是正常业务结果，不能让整次工具调用变成失败（否则前端背单词点“不认识”直接报错）。
+        _BUSINESS_OK_TOOLS = {"grade_word", "grade_answer"}
+        if ok and data.get("ok") is False and name not in _BUSINESS_OK_TOOLS:
             ok = False
             if not data.get("error"):
                 data["error"] = str(data.get("reason") or "工具自己判定这次没成")
@@ -5963,8 +6556,7 @@ def call(name, args=None, confirmed=False, progress=None):
     # 那不能让整次调用变成 500：前端只看到「服务器炸了」，而真实结果其实已经拿到了。
     # （2026-10-30 踩过：残留的第二个 python 进程占着 WAL，任何工具都 500。）
     try:
-        store.log_tool(name, ent["perm"], json.dumps(args or {}, ensure_ascii=False)[:400],
-                       ok, ms, note)
+        store.log_tool(name, ent["perm"], _args_json, ok, ms, note)
     except Exception as _e:
         _silent.log_squash(__name__, _e)
     return {"ok": ok, "tool": name, "perm": ent["perm"], "desc": ent["desc"],
@@ -6089,6 +6681,23 @@ def t_web_fetch(url=None, max_chars=6000, **_):
     return websearch.fetch(str(url), max_chars=int(max_chars or 6000))
 
 
+@tool("translate_text", config.PERM_NET,
+      "免费翻译一段文本（英文↔中文；讲题、阅读材料、作文、任意 AI 对话都能用）")
+def t_translate_text(text=None, q=None, target=None, source=None, **_):
+    """所有 AI 入口共有的翻译能力：免费 MyMemory，不依赖模型 Key。
+
+    参数：
+      text（或 q）：要翻译的文字，可长文（按段/句切块，保留换行）
+      target：目标语言，默认自动（中文→en，其他→zh-CN）；可传 zh-CN / en
+      source：源语言，默认自动
+    返回 translation / text 两种同义字段，方便不同调用方直接取。
+    """
+    raw = text if text is not None else q
+    if not str(raw or "").strip():
+        return {"ok": False, "error": "要翻译哪段文字？把内容放在 text 里。", "translation": "", "text": ""}
+    return translate.translate_text(raw, target=target, source=source)
+
+
 @tool("bili_verify", config.PERM_NET, "核一份课：分集数与总时长两项都对得上才算数")
 def t_bili_verify(bvid=None, **_):
     """为什么非要核：B 站上标题写着「2027 全程班」实际只有 3 P 的课一抓一把。
@@ -6156,6 +6765,10 @@ CATS = [
       "找一门", "找几个", "找点", "哪里有", "去哪找", "网上有", "视频教程", "找一下", "推荐课",
       "找课", "课", "搜", "找"],
      ["web_search", "web_fetch", "bili_search", "bili_verify", "bili_pages", "search_all"]),
+
+    ("翻译·双语", "用户要翻译英文/中文、看不懂英文题干或材料 —— 免费翻译，任何 AI 对话都能用",
+     ["翻译", "译成", "翻译一下", "中文意思", "英文怎么说", "双语", "translate", "英译中", "中译英"],
+     ["translate_text"]),
 
     ("接手·从零开始", "用户说了考试目标 / 日期 / 每天多久，要从零给他接住",
      ["专升本", "接一下", "从零开始", "帮我规划", "接手", "考什么", "报考"],
@@ -6305,7 +6918,7 @@ def catalog(where=None):
 # 收窄到「核心 4 类 + 本页 1~3 类」≈ 1200 字，省下来的不是一点点。
 # 但**不能收得太狠**：模型看不到某类工具，就会以为自己没这个本事（踩过）。
 # 所以其余类在末尾用一行点名，并明确让它 find_tool 现查。
-CORE_CATS = ("改文件·改数据库", "接手·从零开始", "计划·预算·课表", "看本机有什么", "找资料·联网")
+CORE_CATS = ("改文件·改数据库", "接手·从零开始", "计划·预算·课表", "看本机有什么", "找资料·联网", "翻译·双语")
 FOCUS_CATS = {
     "today": ("计划·预算·课表", "接手·从零开始"),
     "classroom": ("上课·记播放", "讲题·核对", "看本机有什么"),
@@ -6397,15 +7010,27 @@ def t_session_list(limit=60, include_archived=False, workspace_id=None,
     # 默认只给**当前工作区**的会话：不传 workspace_id 时跟着 ws.current 走。
     # 之前默认返回全部工作区的会话，左栏据此分组会出现「别的区的会话挂在这个区下面」。
     # 想跨区看传 all_workspaces=True。
-    rows = store.session_list(limit=int(limit or 60),
-                              include_archived=bool(include_archived),
-                              workspace_id=(None if _all else (workspace_id or _ws_or())))
+    # 没有有效当前工作区且不是跨区查看时返回空：传 workspace_id=None 给
+    # store.session_list 会被当成“不加过滤”，反而把旧工作区的会话全漏出来。
+    wid = None if _all else (workspace_id or _ws_or())
+    if not _all and not wid:
+        rows = []
+    else:
+        if not _all and wid:
+            # 当前工作区必须有一条当前会话：首页与问点墨共用这条，不各聊各的
+            try:
+                agent.ensure_workspace_session(focus="chat", create=True)
+            except Exception:
+                pass
+        rows = store.session_list(limit=int(limit or 60),
+                                  include_archived=bool(include_archived),
+                                  workspace_id=wid)
     return {"ok": True, "current": str(store.kv_get(agent.KV_CUR) or ""),
             "n": len(rows), "sessions": rows}
 
 
 def _ws_or(wid=None):
-    """工具里取工作区的统一入口：显式给了就用它，没给就用当前工作区。
+    """工具里取工作区的统一入口：显式给了就用它，没给就用有效当前工作区。
 
     为什么不让调用方自己取：几十个工具，谁忘了传就漏一片数据。
     集中在这里，漏的可能性只剩「没调用这个函数」。
@@ -6413,7 +7038,7 @@ def _ws_or(wid=None):
     if wid:
         return wid
     try:
-        return store.kv_get("ws.current") or None
+        return store.current_workspace_id() or None
     except Exception:
         return None
 
@@ -6440,6 +7065,11 @@ def t_ws_create(name=None, kind="study", exam_date=None, minutes_per_day=None,
                         subjects=subjects or [])
         if select:
             wsm.set_current(con, ws["id"])
+            # 每个工作区默认带一条自己的会话；首页与问点墨都指到它
+            try:
+                agent.ensure_workspace_session(focus="chat", create=True)
+            except Exception:
+                pass
         ws["say"] = "建好了「%s」。要不要现在给它挂科目？" % ws["name"]
         return ws
     finally:
@@ -6455,7 +7085,15 @@ def t_ws_select(wid=None, **_):
             return {"ok": False, "error": "要切到哪个工作区？给个 id（先用 ws_list 看）"}
         ok = wsm.set_current(con, wid)
         cur = wsm.current(con)
-        return {"ok": ok, "current": cur,
+        sid = ""
+        if ok:
+            # 切工作区 = 切到这个工作区自己的会话（没有就开一条）。
+            # 首页、问点墨、工作区内外看到的都是同一条对话。
+            try:
+                sid = agent.ensure_workspace_session(focus="chat", create=True) or ""
+            except Exception:
+                sid = ""
+        return {"ok": ok, "current": cur, "session": sid,
                 "error": "" if ok else "没有这个工作区",
                 "say": ("切到「%s」了。" % cur["name"]) if ok else ""}
     finally:
@@ -6549,9 +7187,10 @@ def t_mastery_record(item_id=None, item_kind="word", subject=None,
 
 @tool("mastery_list", config.PERM_LOCAL,
       "看熟练度：哪些到期待复习、哪些最薄。给建议/排计划前先看")
-def t_mastery_list(due=0, item_kind=None, limit=20, **_):
+def t_mastery_list(due=0, item_kind=None, limit=20, workspace_id=None, **_):
     from . import mastery as _m
-    return _m.handle_list(due=due, item_kind=item_kind, limit=limit, wid=_ws_or())
+    return _m.handle_list(due=due, item_kind=item_kind, limit=limit,
+                          wid=_ws_or(workspace_id))
 
 
 @tool("memory_recall", config.PERM_LOCAL,
@@ -7583,13 +8222,26 @@ def _gs_literal(q, limit=10):
                     "where": "考点卡 · " + (c.get("card") or ""),
                     "goto": {"type": "page", "page": "practice"}})
     for qq in r.get("questions") or []:
+        src = qq.get("source") or datahub.SRC_GRAMMAR
+        ref = qq.get("ref") or (str(qq.get("no")) if qq.get("no") is not None else "")
+        goto = ({"type": "kb", "source": src, "ref": ref}
+                if src and ref else {"type": "page", "page": "practice"})
         out.append({"kind": "题目", "title": (qq.get("stem") or "")[:60], "snippet": "",
                     "where": "题库 · " + (qq.get("part") or ""),
-                    "goto": {"type": "page", "page": "practice"}})
+                    "source": src, "ref": ref,
+                    "goto": goto})
     for l in r.get("lessons") or []:
+        lid = l.get("lesson_id") or l.get("id") or ""
+        goto = {"type": "page", "page": "classroom"}
+        if lid:
+            goto["lesson_id"] = lid
+        if l.get("subject"):
+            goto["subject"] = l.get("subject")
         out.append({"kind": "讲次", "title": l.get("title") or "", "snippet": "",
                     "where": (l.get("subject_name") or "") + " · " + (l.get("chapter") or ""),
-                    "goto": {"type": "page", "page": "classroom"}})
+                    "subject": l.get("subject"),
+                    "lesson_id": lid, "id": lid,
+                    "goto": goto})
     return out[:limit], None
 
 
@@ -7693,7 +8345,9 @@ def _gs_sessions(q, limit=6):
     for s in rows or []:
         out.append({"kind": "会话", "title": (s.get("title") or "（无标题）")[:60],
                     "snippet": (s.get("snippet") or s.get("text") or "")[:140],
-                    "where": "AI 对话", "goto": {"type": "page", "page": "agent"}})
+                    "where": "AI 对话", "session_id": s.get("id"),
+                    "goto": {"type": "page", "page": "agent",
+                             "session_id": s.get("id")}})
     return out, None
 
 

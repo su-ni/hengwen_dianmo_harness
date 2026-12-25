@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 设置</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* agent · 有壳：页头 36 + 设置台 1160×756（三列 148 分区 | 600 一行一件事 | 360 右抽屉，列距 12） */
+    .page-head { height: 36px; }
+
+    /* ---------- 设置台：奶白主面 + 2px 墨线 + 切角 + 4px 硬投影 ---------- */
+    .ag-desk {
+      width: 1160px; height: 756px; flex: none;
+      padding: 12px;
+      display: grid; grid-template-columns: 148px 1fr 360px; column-gap: 12px;
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+
+    /* ---------- 左 148：8 分区（暖燕麦底，当前项墨松实底 + 橙条） ---------- */
+    .ag-nav {
+      height: 728px; padding: 12px 8px;
+      display: flex; flex-direction: column; gap: 6px;
+      border-radius: 14px;
+      background: var(--bg-side);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+    }
+    .ag-nav-h {
+      height: 24px; flex: none; padding: 0 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .08em; color: var(--ink-3);
+    }
+    .ag-nav-h b { font-weight: 700; color: var(--ink-3); }
+    .ag-nav-item {
+      position: relative; height: 63px; flex: none;
+      display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px;
+      border-radius: 10px;
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ag-nav-item .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .ag-nav-item:hover { background: var(--surface); color: var(--ink); }
+    .ag-nav-item:hover .ico { color: var(--ink); }
+    .ag-nav-item.on {
+      background: var(--line-ink); color: var(--accent-ink); font-weight: 800;
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .ag-nav-item.on .ico { color: var(--accent-ink); }
+    .ag-nav-item.on::before {
+      content: ""; position: absolute; left: 0; top: 14px; bottom: 14px;
+      width: 4px; border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+    .ag-nav-danger {
+      margin-top: auto; height: 58px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .ag-nav-danger .ico { color: var(--danger); }
+    .ag-nav-danger:hover { box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .ag-nav-danger:hover .ico { color: var(--danger); }
+
+    /* ---------- 中 600：一行一件事（模型接入） ---------- */
+    .ag-main {
+      height: 728px; min-width: 0; padding: 14px 16px 16px;
+      display: flex; flex-direction: column;
+    }
+    .ag-mhead { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; }
+    .ag-mtile {
+      width: 42px; height: 42px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+      color: var(--ink);
+    }
+    .ag-mtile .ico { width: 20px; height: 20px; }
+    .ag-mtitle {
+      font-size: 28px; line-height: 34px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .ag-mcount {
+      margin-left: auto; height: 28px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 800;
+      letter-spacing: .02em; white-space: nowrap;
+    }
+    .ag-group {
+      height: 16px; margin: 14px 0 8px; flex: none;
+      display: flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .06em; color: var(--ink-3);
+    }
+    .ag-group::before {
+      content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--accent); flex: none;
+    }
+    .ag-group-2 { margin-top: auto; }
+
+    .ag-models { flex: none; display: flex; flex-direction: column; gap: 12px; }
+
+    /* 当前在用：统计绿糖果面 */
+    .ag-model-on {
+      height: 168px; padding: 16px 18px;
+      display: grid; grid-template-columns: 56px 1fr auto; column-gap: 14px;
+      align-items: center;
+      border-radius: 14px;
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .ag-mt-on {
+      width: 56px; height: 56px;
+      display: grid; place-items: center;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 3px 3px 0 var(--line-ink);
+      color: var(--c-green-d);
+    }
+    .ag-mt-on .ico { width: 26px; height: 26px; }
+    .ag-m-name-on {
+      font-size: 28px; line-height: 34px; font-weight: 900; letter-spacing: -.02em;
+      color: var(--c-green-d); white-space: nowrap;
+    }
+    .ag-chips { margin-top: 9px; display: flex; align-items: center; gap: 6px; }
+    .ag-chip {
+      height: 26px; padding: 0 8px; display: inline-flex; align-items: center;
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--c-line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--c-green-d); white-space: nowrap;
+    }
+    .ag-m-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+    /* 状态标签 */
+    .ag-status {
+      height: 28px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .ag-status .dot { width: 7px; height: 7px; }
+    .ag-status-on {
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--surface);
+    }
+    .ag-status-on .dot { background: var(--c-green-2); }
+    .ag-status-off {
+      background: var(--surface); color: var(--ink-2);
+      box-shadow: inset 0 0 0 2px var(--c-line);
+    }
+    .ag-status-off .dot { background: var(--line-2); }
+    .ag-status-bad {
+      background: var(--surface); color: var(--danger-text);
+      box-shadow: inset 0 0 0 2px var(--c-line);
+    }
+    .ag-status-bad .dot { background: var(--danger); }
+
+    /* 操作按钮：设置 */
+    .ag-set {
+      height: 36px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-btn);
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .ag-set .ico { width: 14px; height: 14px; }
+    .ag-set:hover { background: var(--surface-3); }
+    .ag-set.on {
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: 2px 2px 0 var(--accent);
+    }
+    .ag-set.on .ico { color: var(--accent-soft); }
+
+    /* 其余两家：奶白行 */
+    .ag-model-off {
+      height: 106px; padding: 0 14px;
+      display: grid; grid-template-columns: 44px 1fr auto; column-gap: 12px;
+      align-items: center;
+      border-radius: 14px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .ag-mt-off {
+      width: 44px; height: 44px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      color: var(--ink-2);
+    }
+    .ag-mt-off .ico { width: 22px; height: 22px; }
+    .ag-m-name {
+      font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .ag-m-sub {
+      margin-top: 2px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ag-m-act { display: flex; align-items: center; gap: 8px; }
+
+    /* 判分：练习黄糖果面 */
+    .ag-judge {
+      height: 90px; flex: none; padding: 0 18px;
+      display: flex; align-items: center; gap: 12px;
+      border-radius: 14px;
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      color: var(--c-yellow-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+    }
+    .ag-jtile {
+      width: 40px; height: 40px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--c-yellow-d);
+    }
+    .ag-jtile .ico { width: 20px; height: 20px; }
+    .ag-jt {
+      font-size: 16px; line-height: 22px; font-weight: 800;
+      color: var(--c-yellow-d); white-space: nowrap;
+    }
+    .ag-jtag {
+      margin-left: auto; height: 30px; padding: 0 10px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: var(--r-pill);
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 13px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .ag-jtag .ico { width: 13px; height: 13px; color: var(--c-yellow-d); }
+
+    /* ---------- 右 360：抽屉「自己的 API」 ---------- */
+    .ag-drawer {
+      height: 728px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-hero);
+      background: var(--surface-2);
+      box-shadow: 3px 3px 0 var(--line-ink);
+    }
+    .ag-dr-head {
+      height: 66px; flex: none; padding: 0 12px 0 14px;
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      border-bottom: 2px solid var(--line-ink);
+      color: var(--c-violet-d);
+    }
+    .ag-dr-tile {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      color: var(--c-violet-d);
+    }
+    .ag-dr-tile .ico { width: 18px; height: 18px; }
+    .ag-dr-title {
+      font-size: 20px; line-height: 26px; font-weight: 900; letter-spacing: -.01em;
+      color: var(--c-violet-d); white-space: nowrap;
+    }
+    .ag-dr-x {
+      margin-left: auto; width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 9px;
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ag-dr-x:hover { background: var(--surface-3); }
+    .ag-dr-x .ico { width: 14px; height: 14px; }
+
+    .ag-dr-body {
+      flex: 1; min-height: 0; padding: 16px 18px 0;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .ag-field { flex: none; display: flex; flex-direction: column; gap: 5px; }
+    .ag-fl {
+      height: 16px; display: flex; align-items: center;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .ag-input {
+      height: 42px; padding: 0 10px;
+      display: flex; align-items: center; gap: 6px;
+      border: 2px solid var(--line-ink);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: 2px 2px 0 var(--line);
+      font-size: 14px; line-height: 1; font-weight: 600; color: var(--ink);
+      white-space: nowrap; overflow: hidden;
+    }
+    .ag-mono { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+    .ag-select {
+      height: 42px; padding: 0 10px;
+      display: flex; align-items: center;
+      border: 2px solid var(--line-ink);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: 2px 2px 0 var(--line);
+      font-size: 14px; line-height: 1; font-weight: 800; color: var(--ink);
+      white-space: nowrap;
+    }
+    .ag-select .ico { margin-left: auto; width: 16px; height: 16px; color: var(--ink-3); }
+    .ag-key { justify-content: space-between; }
+    .ag-key .ico { width: 15px; height: 15px; color: var(--ink-3); }
+    .ag-inline { display: flex; align-items: center; gap: 8px; }
+    .ag-inline .ag-input { flex: 1; min-width: 0; }
+    .ag-pull {
+      height: 42px; padding: 0 12px; flex: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 2px solid var(--line-ink);
+      border-radius: 10px;
+      background: var(--surface-3); color: var(--ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .ag-pull:hover { background: var(--surface); }
+    .ag-pull .ico { width: 14px; height: 14px; color: var(--accent-strong); }
+    .ag-pulled { margin-top: 2px; display: flex; flex-direction: column; gap: 6px; }
+    .ag-mchip {
+      width: 100%; height: 34px; padding: 0 10px;
+      display: flex; align-items: center; gap: 6px;
+      border-radius: 9px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap;
+    }
+    .ag-mchip em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--ink-3); }
+    .ag-mchip .ico { width: 13px; height: 13px; color: var(--accent-soft); }
+    .ag-mchip.on {
+      background: var(--line-ink); color: var(--accent-ink);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+    }
+    .ag-mchip.on em { color: var(--c-violet-2); }
+    .ag-ctx { justify-content: space-between; }
+    .ag-ctx em {
+      font-style: normal; font-family: var(--mono); font-size: 12px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3);
+    }
+    .ag-probe {
+      margin-top: auto; height: 38px; flex: none; padding: 0 10px;
+      display: flex; align-items: center; gap: 7px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-size: 13px; line-height: 1; font-weight: 800; color: var(--ok-text);
+      white-space: nowrap;
+    }
+    .ag-probe .dot { width: 8px; height: 8px; }
+    .ag-probe b { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+    .ag-probe-ms { margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-3); }
+    .ag-dr-foot {
+      flex: none; padding: 12px 18px 16px;
+      display: grid; grid-template-columns: 1.12fr .9fr 1fr; gap: 8px;
+    }
+    .ag-btn {
+      height: 42px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; line-height: 1; font-weight: 800; white-space: nowrap;
+    }
+    .ag-btn-pri {
+      background: var(--accent-strong); color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-btn);
+      box-shadow: 3px 3px 0 var(--line-ink);
+    }
+    .ag-btn-pri:hover { background: var(--accent-strong-2); }
+    .ag-btn-sec {
+      background: var(--surface); color: var(--ink);
+      border: 2px solid var(--line-ink);
+      border-radius: var(--r-ctl);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .ag-btn-sec:hover { background: var(--surface-3); }
+    .ag-btn-quiet {
+      background: transparent; color: var(--danger-text);
+      border: 2px solid var(--line-2);
+      border-radius: var(--r-ctl);
+      font-weight: 700;
+    }
+    .ag-btn-quiet:hover { background: var(--surface-3); }
+  </style>
+</head>
+<body data-face="" data-crumb="今日" data-leaf="设置">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+
+      <div class="page-head">
+        <div class="ph-l">
+          <div class="crumb"><a href="today.html">今日</a><i>/</i><b>设置</b></div>
+          <div class="ph-meta">v0.9.0 · 8 分区 · 本机</div>
+        </div>
+        <div class="ph-r">
+          <a class="btn btn-sec" href="today.html">
+            <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回今日</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="ag-desk">
+
+        <!-- 左 148：8 分区 -->
+        <nav class="ag-nav" aria-label="设置分区">
+          <div class="ag-nav-h"><span>分区</span><b>8</b></div>
+
+          <a class="ag-nav-item" href="agent.html#account">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/></svg>
+            <span>B 站账号</span>
+          </a>
+          <a class="ag-nav-item on" href="agent.html" aria-current="page">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
+            <span>模型接入</span>
+          </a>
+          <a class="ag-nav-item" href="agent.html#sources">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v6.5c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V5.5"/><path d="M5 12v6.5c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V12"/></svg>
+            <span>数据来源</span>
+          </a>
+          <a class="ag-nav-item" href="agent.html#voice">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+            <span>语音输入</span>
+          </a>
+          <a class="ag-nav-item" href="agent.html#keys">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h1M7 14h10"/></svg>
+            <span>快捷键</span>
+          </a>
+          <a class="ag-nav-item" href="agent.html#backup">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+            <span>备份</span>
+          </a>
+          <a class="ag-nav-item" href="agent.html#about">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/></svg>
+            <span>关于</span>
+          </a>
+          <a class="ag-nav-item ag-nav-danger" href="agent.html#danger">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>
+            <span>危险区</span>
+          </a>
+        </nav>
+
+        <!-- 中 600：模型接入 -->
+        <section class="ag-main" aria-label="模型接入">
+          <div class="ag-mhead">
+            <span class="ag-mtile" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg>
+            </span>
+            <h2 class="ag-mtitle">模型接入</h2>
+            <span class="ag-mcount">1 / 3 可用</span>
+          </div>
+
+          <div class="ag-group">正在说话</div>
+          <div class="ag-models">
+
+            <!-- DeepSeek：在用（统计绿糖果面） -->
+            <article class="ag-model-on" aria-label="DeepSeek · 在用">
+              <span class="ag-mt-on" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2 5.7 5.7 2-5.7 2-2 5.7-2-5.7-5.7-2 5.7-2z"/></svg>
+              </span>
+              <div class="ag-m-main">
+                <h3 class="ag-m-name-on">DeepSeek</h3>
+                <div class="ag-chips">
+                  <span class="ag-chip">deepseek-chat</span>
+                  <span class="ag-chip">128k 上下文</span>
+                  <span class="ag-chip">412ms</span>
+                </div>
+              </div>
+              <div class="ag-m-side">
+                <span class="ag-status ag-status-on"><i class="dot"></i>在用</span>
+                <button class="ag-set on" type="button" aria-label="设置 DeepSeek">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                  <span>设置</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- 智谱：没配 -->
+            <article class="ag-model-off" aria-label="智谱 · 没配">
+              <span class="ag-mt-off" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 4.5v9L12 21l-7.5-4.5v-9z"/><circle cx="12" cy="12" r="2.3"/></svg>
+              </span>
+              <div class="ag-m-main">
+                <h3 class="ag-m-name">智谱</h3>
+                <div class="ag-m-sub">GLM-4 · 还没填 Key</div>
+              </div>
+              <div class="ag-m-act">
+                <span class="ag-status ag-status-off"><i class="dot"></i>没配</span>
+                <button class="ag-set" type="button" aria-label="设置 智谱">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                  <span>设置</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- 通义：不可用 -->
+            <article class="ag-model-off" aria-label="通义 · 不可用">
+              <span class="ag-mt-off" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 18.5a4.5 4.5 0 0 1-.7-8.95 6 6 0 0 1 11.45 1.5 3.8 3.8 0 0 1-.45 7.45z"/></svg>
+              </span>
+              <div class="ag-m-main">
+                <h3 class="ag-m-name">通义</h3>
+                <div class="ag-m-sub">qwen-max · Key 已填，没连通</div>
+              </div>
+              <div class="ag-m-act">
+                <span class="ag-status ag-status-bad"><i class="dot"></i>不可用</span>
+                <button class="ag-set" type="button" aria-label="设置 通义">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M16 7h4M4 17h4M12 17h8"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                  <span>设置</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <div class="ag-group ag-group-2">主观题判分</div>
+          <div class="ag-judge" aria-label="作文与填空 · 跟随主模型">
+            <span class="ag-jtile" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+            </span>
+            <h3 class="ag-jt">作文与填空</h3>
+            <span class="ag-jtag">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              <span>跟随主模型</span>
+            </span>
+          </div>
+        </section>
+
+        <!-- 右 360：抽屉「自己的 API」 -->
+        <aside class="ag-drawer" aria-label="自己的 API">
+          <div class="ag-dr-head">
+            <span class="ag-dr-tile" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17.5 5.5 20 8M14.5 8.5 17 11"/></svg>
+            </span>
+            <h2 class="ag-dr-title">自己的 API</h2>
+            <button class="ag-dr-x" type="button" aria-label="关闭">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+
+          <div class="ag-dr-body">
+            <div class="ag-field">
+              <span class="ag-fl">厂家</span>
+              <div class="ag-select">
+                <span>DeepSeek</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
+            </div>
+
+            <div class="ag-field">
+              <span class="ag-fl">地址</span>
+              <div class="ag-input ag-mono">https://api.deepseek.com</div>
+            </div>
+
+            <div class="ag-field">
+              <span class="ag-fl">API Key</span>
+              <div class="ag-input ag-mono ag-key">
+                <span>sk-••••••••••••••3a9c</span>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
+              </div>
+            </div>
+
+            <div class="ag-field">
+              <span class="ag-fl">型号</span>
+              <div class="ag-inline">
+                <div class="ag-input ag-mono">deepseek-chat</div>
+                <button class="ag-pull" type="button">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+                  <span>拉取</span>
+                </button>
+              </div>
+              <div class="ag-pulled" role="listbox" aria-label="拉回的型号">
+                <button class="ag-mchip on" type="button" role="option" aria-selected="true">
+                  <span>deepseek-chat</span>
+                  <em>128k</em>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                </button>
+                <button class="ag-mchip" type="button" role="option" aria-selected="false">
+                  <span>deepseek-reasoner</span>
+                  <em>64k</em>
+                </button>
+              </div>
+            </div>
+
+            <div class="ag-field">
+              <span class="ag-fl">上下文窗宽</span>
+              <div class="ag-input ag-mono ag-ctx">
+                <span>128000</span>
+                <em>tokens</em>
+              </div>
+            </div>
+
+            <div class="ag-probe" aria-label="连通 · deepseek-chat · 412ms">
+              <i class="dot"></i>
+              <span>连通</span>
+              <b>deepseek-chat</b>
+              <span class="ag-probe-ms">412ms</span>
+            </div>
+          </div>
+
+          <div class="ag-dr-foot">
+            <button class="ag-btn ag-btn-pri" type="button">存下来</button>
+            <button class="ag-btn ag-btn-sec" type="button">试一句</button>
+            <button class="ag-btn ag-btn-quiet" type="button">清掉 Key</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

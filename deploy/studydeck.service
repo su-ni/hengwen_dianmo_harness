@@ -1,0 +1,16 @@
+[Unit]
+Description=Hengwen Dianmo HARNESS (study.lumwall.top)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/www/wwwroot/studydeck
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m server.main
+Restart=always
+RestartSec=3
+# 运行数据在 /www/wwwroot/studydeck/data，密钥在 server/config.local.json（不进仓库）
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

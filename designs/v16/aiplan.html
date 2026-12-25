@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · AI 方案文档</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* aiplan · 级 0 首页状态屏（无壳）：左 280 暖燕麦列 + 右 1160 整屏对话；主对象 = 计划模式的方案文档卡（左橙线） */
+    .pl { display: flex; width: 1440px; height: 900px; }
+
+    /* ========== 左栏 280 · 暖燕麦 + 2px 墨松线（与首页 / aiask / airun / aiintake / aiconfirm 同构） ========== */
+    .pl-side {
+      width: 280px; height: 900px; flex: none;
+      padding: 16px 14px 14px 18px;
+      background: var(--bg-side);
+      border-right: 2px solid var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .pl-brand { height: 40px; flex: none; display: flex; align-items: center; gap: 10px; }
+    .pl-brand-tx { display: flex; flex-direction: column; }
+    .pl-brand-name { font-size: 20px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+    .pl-brand-tag { font-family: var(--mono); font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: .08em; color: var(--ink-side-3); }
+
+    /* 距考卡 116：奶白底 + 2px 墨线 + 切角 + 3px 硬投影 + 64px 巨型数字 + 橙线 */
+    .pl-exam {
+      margin-top: 12px; height: 116px; flex: none;
+      padding: 10px 14px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .pl-exam-top { height: 16px; display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .pl-exam-num { margin-top: 2px; height: 64px; display: flex; align-items: baseline; gap: 8px; }
+    .pl-exam-num b { font-size: var(--fs-hero); line-height: 64px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .pl-exam-num span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .pl-exam-line { margin-top: 4px; width: 56px; height: 6px; border-radius: 3px; background: var(--accent); flex: none; }
+
+    /* ＋新会话：奶白底 + 2px 墨线，不实底 */
+    .pl-new {
+      margin-top: 12px; height: 40px; flex: none;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+      font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap;
+    }
+    .pl-new:hover { background: var(--surface-3); }
+
+    .pl-menu { margin-top: 10px; height: 20px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 2px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2); }
+    .pl-menu a:hover { color: var(--ink); }
+
+    .pl-group { margin-top: 16px; height: 20px; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 2px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-side-3); }
+    .pl-group b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .pl-sess { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .pl-sess a {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 10px;
+      border-radius: var(--r-tile);
+      font-size: 14px; font-weight: 500; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pl-sess a .ico { width: 16px; height: 16px; color: var(--ink-3); }
+    .pl-sess a:hover { background: var(--hover); color: var(--ink); }
+    .pl-sess a.on {
+      background: var(--surface-2);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      padding: 0 8px;
+      color: var(--ink);
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .pl-sess a.on .ico { color: var(--accent); }
+    .pl-sess a.on::before {
+      content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 4px;
+      border-radius: 0 2px 2px 0; background: var(--accent);
+    }
+
+    /* 工作区卡 64 */
+    .pl-ws {
+      height: 64px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+    }
+    .pl-ws:hover { background: var(--surface-3); }
+    .pl-ws-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-tile);
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 800; line-height: 1;
+    }
+    .pl-ws-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .pl-ws-tx b { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+    .pl-ws-tx em { font-style: normal; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pl-ws-arr { color: var(--accent); }
+
+    .pl-newws {
+      margin-top: 12px; height: 20px; flex: none;
+      display: flex; align-items: center; gap: 5px; padding: 0 2px;
+      font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink-2);
+    }
+    .pl-newws .ico { color: var(--ink-3); }
+    .pl-newws:hover { color: var(--ink); }
+    .pl-newws:hover .ico { color: var(--ink); }
+
+    .pl-side-foot { margin-top: auto; height: 40px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 0 2px; }
+    .pl-side-foot-row { height: 16px; display: flex; align-items: center; }
+    .pl-local { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); }
+    .pl-side-links { height: 16px; display: flex; align-items: center; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-3); }
+    .pl-side-links a:hover { color: var(--ink); }
+
+    /* ========== 右区 1160：松雾底 + 蓝紫光斑 ×1.25 + 20px 点阵 ========== */
+    .pl-main {
+      position: relative; flex: 1; min-width: 0; height: 900px;
+      display: flex; flex-direction: column;
+      background-color: var(--bg);
+    }
+    .pl-main::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(950px 675px at 8% -6%, var(--glow-blue) 0%, var(--glow-blue-0) 72%),
+        radial-gradient(1025px 725px at 94% 106%, var(--glow-violet) 0%, var(--glow-violet-0) 72%);
+      background-repeat: no-repeat;
+    }
+    .pl-main::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    /* ---------- 顶行：面包屑 + ← 返回 首页 ---------- */
+    .pl-top {
+      position: relative; z-index: 1;
+      margin: 18px 28px 0; height: 34px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .pl-crumb {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .pl-crumb a { color: var(--ink-2); }
+    .pl-crumb a:hover { color: var(--ink); }
+    .pl-crumb i { font-style: normal; color: var(--line-2); }
+    .pl-crumb b { font-weight: 700; color: var(--ink); }
+    .pl-back { height: 34px; padding: 0 12px; }
+    .pl-back .ico { width: 14px; height: 14px; }
+
+    /* ---------- 主体：800 对话列 ---------- */
+    .pl-body {
+      position: relative; z-index: 1;
+      flex: 1; min-height: 0;
+      padding: 0 28px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* 助手头行 32 */
+    .pl-head { width: 800px; margin-top: 14px; height: 32px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .pl-ava {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--accent);
+      color: var(--accent);
+    }
+    .pl-ava .ico { width: 16px; height: 16px; }
+    .pl-name { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .pl-date {
+      margin-left: auto;
+      display: inline-flex; align-items: center; height: 24px; padding: 0 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 对话流：在可用高度里垂直居中 */
+    .pl-thread { width: 800px; flex: 1; min-height: 0; padding-top: 14px; display: flex; flex-direction: column; justify-content: center; }
+
+    /* 用户气泡：墨松底 + 奶白字 + 右缘 4px 甜橙竖条 */
+    .pl-bubble {
+      position: relative;
+      align-self: flex-end;
+      padding: 12px 20px 12px 16px;
+      border-radius: 14px;
+      background: var(--line-ink);
+      color: var(--accent-ink);
+      font-size: 14px; font-weight: 600; line-height: 1.55;
+      box-shadow: var(--sh-candy);
+      white-space: nowrap;
+    }
+    .pl-bubble::after {
+      content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 4px;
+      border-radius: 2px; background: var(--accent);
+    }
+
+    /* 工具行 36：绿点 · 写方案 · plan_doc_write · done */
+    .pl-tool {
+      margin-top: 10px; width: 100%; height: 36px; flex: none;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 8px 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      white-space: nowrap;
+    }
+    .pl-tool-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .pl-tool-code {
+      display: inline-flex; align-items: center; height: 20px; padding: 0 6px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink-3);
+    }
+    .pl-done {
+      margin-left: auto;
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 8px 0 6px;
+      border-radius: 7px;
+      background: var(--c-green-1);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--c-green-d);
+    }
+    .pl-done .ico { width: 12px; height: 12px; }
+
+    /* 写方案回执条 44：统计绿糖果面 + 白圆勾 */
+    .pl-receipt {
+      margin-top: 10px; width: 100%; height: 44px; flex: none;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 0 10px;
+      border-radius: 14px 14px 4px 14px;
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      color: var(--c-green-d);
+      box-shadow: inset 0 0 0 1px var(--c-line), var(--sh-candy);
+    }
+    .pl-receipt-ico {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      color: var(--ink);
+    }
+    .pl-receipt-ico .ico { width: 13px; height: 13px; }
+    .pl-receipt-tx {
+      font-size: 14px; line-height: 20px; font-weight: 700;
+      letter-spacing: -.005em; color: var(--c-green-d);
+      white-space: nowrap;
+    }
+    .pl-receipt-tx b { font-weight: 800; }
+
+    /* ---------- 主对象 · 方案文档卡（奶白 + 2px 墨线 + 切角 + 4px 硬投影 + 左橙线） ---------- */
+    .pl-card {
+      position: relative;
+      margin-top: 10px; width: 100%; flex: none;
+      padding: 16px 22px 16px 26px;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink), var(--sh-2-soft);
+    }
+    .pl-card::before {
+      content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 6px;
+      border-radius: 0 3px 3px 0; background: var(--accent);
+    }
+    .pl-card-head { height: 36px; display: flex; align-items: center; gap: 10px; }
+    .pl-card-ico {
+      width: 32px; height: 32px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px 12px 4px 12px;
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .pl-card-ico .ico { width: 16px; height: 16px; }
+    .pl-card-h {
+      font-size: 20px; line-height: 28px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--ink); white-space: nowrap;
+    }
+    .pl-status {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 26px; padding: 0 10px 0 8px;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      border: 1.5px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .pl-status i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
+    .pl-toggle {
+      margin-left: auto;
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1.5px var(--line-2);
+      font-size: 14px; font-weight: 700; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pl-toggle:hover { box-shadow: inset 0 0 0 1.5px var(--line-ink); color: var(--ink); }
+    .pl-toggle .ico { width: 12px; height: 12px; }
+
+    /* 展开正文：目标与节奏（课堂蓝糖果面）+ 第 1 章 6 讲讲次轨道 */
+    .pl-doc { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .pl-sum {
+      height: 94px;
+      padding: 12px 16px;
+      display: flex; align-items: stretch;
+      border-radius: var(--r-card);
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      color: var(--c-blue-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .pl-sum-a { width: 196px; flex: none; display: flex; flex-direction: column; justify-content: center; }
+    .pl-sum-k {
+      display: flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--c-blue-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-sum-88 { margin-top: 2px; height: 46px; display: flex; align-items: baseline; gap: 5px; }
+    .pl-sum-88 b { font-size: 44px; line-height: 46px; font-weight: 800; letter-spacing: -.03em; color: var(--c-blue-d); font-variant-numeric: tabular-nums; }
+    .pl-sum-88 span { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-blue-d); white-space: nowrap; }
+    .pl-sum-c {
+      display: flex; flex-direction: column; justify-content: center;
+      margin-left: 16px; padding-left: 16px;
+      border-left: 1px solid var(--c-line);
+      min-width: 0;
+    }
+    .pl-sum-day { width: 150px; flex: none; }
+    .pl-sum-course { width: 162px; flex: none; }
+    .pl-sum-start { flex: 1; }
+    .pl-sum-v {
+      margin-top: 4px;
+      font-size: 24px; line-height: 30px; font-weight: 800;
+      letter-spacing: -.01em; color: var(--c-blue-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-sum-v.sm { font-size: 20px; letter-spacing: -.005em; }
+    .pl-sum-sub {
+      margin-top: 2px;
+      font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--c-blue-d); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-sum-sub.mono { font-family: var(--mono); letter-spacing: .02em; }
+
+    .pl-path { display: flex; flex-direction: column; }
+    .pl-path-h { height: 20px; display: flex; align-items: center; justify-content: space-between; }
+    .pl-path-k {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .pl-path-grid { margin-top: 8px; height: 52px; display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 8px; }
+    .pl-les {
+      min-width: 0;
+      display: flex; flex-direction: column; justify-content: center; gap: 1px;
+      padding: 0 10px;
+      border-radius: var(--r-tile);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+      white-space: nowrap;
+    }
+    .pl-les-n { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .02em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .pl-les-t { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); }
+    .pl-les.on {
+      background: linear-gradient(160deg, var(--c-blue-1), var(--c-blue-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+    }
+    .pl-les.on .pl-les-n { color: var(--c-blue-d); }
+    .pl-les.on .pl-les-t { color: var(--c-blue-d); font-weight: 800; }
+
+    /* 卡底行：算了 / 按这个来 */
+    .pl-foot {
+      margin-top: 12px; padding-top: 14px;
+      border-top: 1px dashed var(--line-2);
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    }
+    .pl-drop { height: 40px; padding: 0 18px; }
+    .pl-go { height: 40px; padding: 0 18px; gap: 6px; }
+    .pl-go .ico { width: 14px; height: 14px; }
+
+    /* ---------- 底部状态条：本机服务 + 轮次 + 待你决定 + 上下文环 ---------- */
+    .pl-stat {
+      width: 800px; height: 24px; flex: none;
+      margin-top: 10px;
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-svc {
+      height: 24px; padding: 0 9px 0 8px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: 0; color: var(--ink-2);
+    }
+    .pl-svc:hover { box-shadow: inset 0 0 0 1px var(--line-ink); color: var(--ink); }
+    .pl-svc-addr { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+    .pl-stat b { font-weight: 700; color: var(--ink-2); }
+    .pl-stat-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-2); flex: none; }
+    .pl-stat-r { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; }
+    .pl-ring { width: 18px; height: 18px; flex: none; }
+    .pl-ring circle { fill: none; stroke-width: 3; }
+    .pl-ring .trk { stroke: var(--line-2); }
+    .pl-ring .arc { stroke: var(--accent); stroke-linecap: round; }
+
+    /* ---------- 输入框 800×64：工具条模式显示「计划」，发送键为深橙方钮 ---------- */
+    .pl-composer {
+      width: 800px; height: 64px; flex: none;
+      margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+    }
+    .pl-add {
+      width: 34px; height: 34px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 10px 10px 4px 10px;
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      color: var(--ink);
+    }
+    .pl-add:hover { background: var(--surface-3); }
+    .pl-field { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; }
+    .pl-caret { width: 2px; height: 18px; border-radius: 1px; background: var(--ink); }
+    .pl-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+    .pl-toolbtn {
+      height: 30px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      border-radius: 8px;
+      font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .pl-toolbtn:hover { background: var(--surface-3); color: var(--ink); }
+    .pl-tool-at { font-family: var(--mono); font-weight: 700; padding: 0 7px; }
+    .pl-toolbtn .ico { width: 16px; height: 16px; }
+    .pl-mode {
+      height: 30px; padding: 0 6px 0 7px;
+      background: var(--accent-soft);
+      color: var(--accent-soft-ink);
+      border: 1.5px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+      font-weight: 700;
+    }
+    .pl-mode:hover { background: var(--accent-soft); color: var(--accent-soft-ink); }
+    .pl-mode .ico { width: 14px; height: 14px; }
+    .pl-mode .pl-pen { color: var(--accent); }
+    .pl-mode b { font-weight: 800; }
+    .pl-mode .pl-chev { width: 12px; height: 12px; margin-left: 1px; }
+    .pl-send {
+      width: 38px; height: 38px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      border: 2px solid var(--line-ink);
+      box-shadow: 2px 2px 0 var(--line-ink);
+    }
+    .pl-send:hover { background: var(--accent-strong-2); }
+  </style>
+</head>
+<body data-face="">
+  <div class="stage" id="stage">
+    <div class="pl">
+      <aside class="pl-side">
+        <a class="pl-brand" href="home.html">
+          <span class="mark mark-30">墨</span>
+          <span class="pl-brand-tx">
+            <span class="pl-brand-name">衡文点墨</span>
+            <span class="pl-brand-tag">HARNESS</span>
+          </span>
+        </a>
+        <div class="pl-exam">
+          <div class="pl-exam-top"><span>距考</span><span>未设</span></div>
+          <div class="pl-exam-num"><b>—</b><span>天</span></div>
+          <i class="pl-exam-line"></i>
+        </div>
+        <a class="pl-new" href="home.html">
+          <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新会话</span>
+        </a>
+        <nav class="pl-menu" aria-label="全局">
+          <a href="skills.html">技能中心</a>
+          <a href="agent.html">设置</a>
+        </nav>
+        <div class="pl-group"><span>会话</span><b>0</b></div>
+        <nav class="pl-sess" aria-label="会话">
+          <a href="home.html"><span>还没有会话</span></a>
+        </nav>
+        <div class="pl-group"><span>工作区</span><b>0</b></div>
+        <a class="pl-ws" href="today.html">
+          <span class="pl-ws-ava">—</span>
+          <span class="pl-ws-tx">
+            <b>—</b>
+            <em>—</em>
+          </span>
+          <svg class="ico ico-16 pl-ws-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="pl-newws" href="home.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新建工作区</span>
+        </a>
+      </aside>
+      <main class="pl-main">
+        <div class="pl-top">
+          <nav class="pl-crumb" aria-label="当前位置">
+            <a href="home.html">首页</a><i>/</i><b>AI 方案文档</b>
+          </nav>
+          <a class="btn btn-sec pl-back" href="home.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>返回 首页</span>
+          </a>
+        </div>
+        <div class="pl-body">
+          <div class="pl-head">
+            <span class="pl-ava" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.1 6.4L20.5 11l-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/></svg>
+            </span>
+            <span class="pl-name">研学台助手</span>
+            <span class="pl-date">今天</span>
+          </div>
+          <div class="pl-thread">
+            <div class="pl-bubble">…</div>
+            <div class="pl-tool" hidden>
+              <i class="dot" aria-hidden="true"></i>
+              <span class="pl-tool-name">写方案</span>
+              <span class="pl-tool-code">plan_doc_write</span>
+              <span class="pl-done">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                <span>—</span>
+              </span>
+            </div>
+            <div class="pl-receipt" role="status" hidden>
+              <span class="pl-receipt-ico" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+              </span>
+              <p class="pl-receipt-tx">—</p>
+            </div>
+            <section class="pl-card" aria-label="方案文档" hidden>
+              <div class="pl-card-head">
+                <span class="pl-card-ico" aria-hidden="true">
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>
+                </span>
+                <h2 class="pl-card-h">—</h2>
+                <span class="pl-status"><i aria-hidden="true"></i><span>—</span></span>
+                <button class="pl-toggle" type="button" aria-expanded="false">
+                  <span>看全文</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+                </button>
+              </div>
+              <div class="pl-doc">
+                <div class="pl-sum">
+                  <div class="pl-sum-a">
+                    <div class="pl-sum-k"><span>考试</span> <span>未设</span></div>
+                    <div class="pl-sum-88"><span>距</span> <b>—</b> <span>天</span></div>
+                  </div>
+                  <div class="pl-sum-c pl-sum-day">
+                    <div class="pl-sum-k">每天</div>
+                    <div class="pl-sum-v">未设</div>
+                  </div>
+                  <div class="pl-sum-c pl-sum-course">
+                    <div class="pl-sum-k">课程</div>
+                    <div class="pl-sum-v">—</div>
+                    <div class="pl-sum-sub">—</div>
+                  </div>
+                  <div class="pl-sum-c pl-sum-start">
+                    <div class="pl-sum-k">起点</div>
+                    <div class="pl-sum-v sm">—</div>
+                    <div class="pl-sum-sub mono">—</div>
+                  </div>
+                </div>
+                <div class="pl-path">
+                  <div class="pl-path-h">
+                    <span class="pl-path-k">—</span>
+                  </div>
+                  <div class="pl-path-grid">
+                    <div class="pl-les"><span class="pl-les-n">—</span><span class="pl-les-t">正在读取…</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="pl-foot">
+                <button class="btn btn-sec pl-drop" type="button" data-v16-act="drop">算了</button>
+                <button class="btn btn-primary pl-go" type="button" data-v16-act="approve">
+                  <span>按这个来</span>
+                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </section>
+          </div>
+          <div class="pl-stat">
+            <a class="pl-svc" href="aioffline.html">
+              <i class="dot" aria-hidden="true"></i>
+              <span>本机服务</span>
+              <span class="pl-svc-addr">—</span>
+            </a>
+            <span><b>0 轮 0 步</b> · — tok/s</span>
+            <i class="pl-stat-sep" aria-hidden="true"></i>
+            <span>空闲</span>
+            <span class="pl-stat-r">
+              <svg class="pl-ring" viewBox="0 0 18 18" aria-hidden="true">
+                <circle class="trk" cx="9" cy="9" r="7"/>
+                <circle class="arc" cx="9" cy="9" r="7" transform="rotate(-90 9 9)" stroke-dasharray="0 43.98"/>
+              </svg>
+              <span>上下文 <b>—</b></span>
+            </span>
+          </div>
+          <div class="pl-composer">
+            <a class="pl-add" href="home.html" aria-label="添加">
+              <svg class="ico ico-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </a>
+            <div class="pl-field"><i class="pl-caret"></i></div>
+            <div class="pl-tools">
+              <button class="pl-toolbtn pl-tool-at" type="button">@</button>
+              <button class="pl-toolbtn pl-mode" type="button" aria-label="模式：—">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+                <span>模式</span><b>—</b>
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+              </button>
+              <button class="pl-toolbtn" type="button">权限</button>
+              <button class="pl-toolbtn" type="button">模型</button>
+              <button class="pl-toolbtn" type="button" aria-label="麦克风">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg>
+              </button>
+            </div>
+            <button class="pl-send" type="button" aria-label="发送">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 考场 · 结果</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* examresult · 无壳全屏交卷结果：松雾底 + 蓝紫光斑 + 点阵；顶条 56 + 成绩主卡 250 + 分题型条 112 + 错题清单 232 + 下一步 72 + 底部条 46 */
+
+    /* 背景层（同 examrun / practicerun / bootfail 无壳做法） */
+    .stage { background-color: var(--bg); }
+    .stage::before {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1000px 720px at 4% -10%, var(--glow-blue) 0%, var(--glow-blue-0) 70%),
+        radial-gradient(1080px 760px at 98% 110%, var(--glow-violet) 0%, var(--glow-violet-0) 70%);
+      background-repeat: no-repeat;
+    }
+    .stage::after {
+      content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image: var(--dot);
+      background-size: 20px 20px;
+      -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+      mask-image: linear-gradient(to bottom, black 0%, transparent 65%);
+    }
+
+    .xr-main {
+      position: relative; z-index: 1;
+      width: 1440px; height: 900px;
+      padding: 0 40px 16px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* ---------- 顶条 64：左 卷名 + 状态 | 右 回考场 / 再考一次 ---------- */
+    .xr-top {
+      width: 1360px; height: 56px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .xr-top-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .xr-top-t {
+      font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .xr-top-r { display: flex; align-items: center; gap: 8px; flex: none; }
+    .xr-top-r .btn { height: 38px; padding: 0 14px; gap: 6px; font-size: 14px; font-weight: 700; }
+    .xr-top-r .btn .ico { width: 15px; height: 15px; }
+
+    /* ---------- 主对象：成绩卡 1160×286（奶白 + 2px 墨线 + 右下切角 + 4px 硬影） ---------- */
+    .xr-score {
+      width: 1160px; height: 250px; flex: none;
+      padding: 16px 26px;
+      display: grid; grid-template-columns: 1fr 224px; column-gap: 20px; align-items: center;
+      border-radius: var(--r-hero);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-2), var(--sh-2-soft);
+    }
+    .xr-score-l { display: flex; flex-direction: column; min-width: 0; }
+    .xr-score-head { height: 28px; display: flex; align-items: center; gap: 8px; }
+    .xr-score-tag {
+      height: 26px; padding: 0 10px;
+      display: inline-flex; align-items: center;
+      border-radius: 7px;
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line-2);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .02em; color: var(--ink); white-space: nowrap;
+    }
+    .xr-score-num {
+      margin-top: 4px; height: 98px;
+      display: flex; align-items: baseline; gap: 10px;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xr-score-num b {
+      font-size: 92px; line-height: 98px; font-weight: 900; letter-spacing: -.04em;
+      color: var(--ink);
+    }
+    .xr-score-num span {
+      font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink-3);
+    }
+    .xr-uline { margin-top: 8px; width: 72px; height: 6px; flex: none; border-radius: 3px; background: var(--accent); }
+    .xr-score-meta {
+      margin-top: 8px; height: 24px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink-2);
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xr-score-meta i { width: 4px; height: 4px; border-radius: 50%; background: var(--line-2); flex: none; }
+
+    /* 正确率环：248 列居中，环外径 164，环心 75% */
+    .xr-ring-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    }
+    .xr-ring { width: 148px; height: 148px; flex: none; }
+    .xr-ring circle { fill: none; }
+    .xr-ring .trk { stroke: var(--line-2); stroke-width: 16; }
+    .xr-ring .arc { stroke: var(--accent); stroke-width: 16; stroke-linecap: round; }
+    .xr-ring-t {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+
+    /* ---------- 分题型条 1160×128：5 格横排 ---------- */
+    .xr-types {
+      margin-top: 10px;
+      width: 1160px; height: 108px; flex: none;
+      padding: 10px 16px;
+      display: grid; grid-template-columns: repeat(5, 1fr); column-gap: 14px;
+      border-radius: var(--r-card);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .xr-type {
+      min-width: 0; padding: 10px 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: var(--r-ctl);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .xr-type-k { font-size: 14px; line-height: 20px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+    .xr-type-v {
+      display: flex; align-items: baseline; gap: 5px;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .xr-type-v b { font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+    .xr-type-v span { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--ink-3); }
+    .xr-type-v .xr-pend { font-family: var(--sans); font-size: 14px; line-height: 20px; font-weight: 700; color: var(--warn-text); }
+    .xr-track {
+      display: block; width: 100%; height: 8px; flex: none;
+      border-radius: 4px; background: var(--line); overflow: hidden;
+    }
+    .xr-track b { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+    .xr-track-pend {
+      background: repeating-linear-gradient(135deg, var(--line-2) 0 6px, var(--line) 6px 12px);
+    }
+    .xr-type-hot { background: var(--surface); box-shadow: inset 0 0 0 2px var(--line-ink); }
+
+    /* ---------- 错题清单 1160×276：3 行 ---------- */
+    .xr-wrong {
+      margin-top: 10px;
+      width: 1160px; height: 232px; flex: none;
+      padding: 10px 16px 12px;
+      display: flex; flex-direction: column;
+      border-radius: var(--r-card);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line-2), var(--sh-1);
+    }
+    .xr-wh { height: 26px; flex: none; display: flex; align-items: center; gap: 8px; }
+    .xr-wh h2 {
+      font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em;
+      color: var(--ink); white-space: nowrap;
+    }
+    .xr-wh-cnt {
+      height: 22px; padding: 0 9px;
+      display: inline-flex; align-items: center;
+      border-radius: var(--r-pill);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xr-wh-r {
+      margin-left: auto;
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
+    }
+    .xr-wrows { margin-top: 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+    .xr-wrow {
+      flex: 1; min-height: 0;
+      padding: 0 16px;
+      display: flex; align-items: center; gap: 14px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px var(--line);
+      white-space: nowrap;
+    }
+    .xr-wrow:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-ink); }
+    .xr-wno {
+      height: 34px; padding: 0 11px; flex: none;
+      display: inline-flex; align-items: center;
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink);
+      font-size: 14px; line-height: 1; font-weight: 800;
+      color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .xr-wtype {
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      letter-spacing: .03em; color: var(--ink-3); flex: none;
+    }
+    .xr-ans { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 15px; line-height: 22px; font-weight: 700; }
+    .xr-ans-k { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .03em; color: var(--ink-3); }
+    .xr-ans-bad {
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 9px;
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+      font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .xr-ans-ok {
+      height: 30px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 9px;
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-green-d);
+      font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .xr-ans-ico { width: 14px; height: 14px; flex: none; }
+    .xr-arrow { width: 16px; height: 16px; flex: none; color: var(--ink-3); }
+    .xr-wrow .link-strong { margin-left: auto; flex: none; }
+    .xr-wrow .link-strong .ico { width: 14px; height: 14px; }
+
+    /* ---------- 下一步 72：交卷不是终点，给三条能直接点的下一步 ---------- */
+    .xr-next {
+      margin-top: 10px; width: 1160px; height: 72px; flex: none;
+      padding: 10px 12px;
+      display: grid; grid-template-columns: auto 1fr 1fr 1fr; align-items: center; gap: 10px;
+      border-radius: var(--r-card);
+      background: linear-gradient(160deg, var(--c-yellow-1), var(--c-yellow-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-yellow-d);
+    }
+    .xr-next-k { display: flex; flex-direction: column; gap: 2px; padding: 0 8px 0 4px; white-space: nowrap; }
+    .xr-next-k b { font-size: 15px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; }
+    .xr-next-k span { font-family: var(--mono); font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .04em; opacity: .8; }
+    .xr-step {
+      height: 50px; padding: 0 10px 0 8px; min-width: 0;
+      display: flex; align-items: center; gap: 8px;
+      border-radius: var(--r-ctl);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-btn-sm);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .xr-step:hover { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--line-ink); }
+    .xr-step-n {
+      width: 26px; height: 26px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      background: var(--line-ink); color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 1; font-weight: 800;
+    }
+    .xr-step-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .xr-step-tx b { font-size: 14px; line-height: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+    .xr-step-tx span { font-size: 11px; line-height: 15px; font-weight: 700; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; }
+    .xr-step .ico { width: 14px; height: 14px; flex: none; margin-left: auto; color: var(--ink-2); }
+    .xr-step.is-now .xr-step-n { background: var(--accent-strong); color: var(--accent-ink); }
+
+    /* ---------- 底部条 46：三枚真链接（等宽等高，不再一高一矮） ---------- */
+    .xr-foot {
+      width: 1160px; height: 46px; flex: none;
+      margin-top: auto;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .xr-foot .btn {
+      box-sizing: border-box;
+      height: 44px; min-width: 140px; padding: 0 18px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 15px; line-height: 1; font-weight: 800;
+    }
+    .xr-foot .btn .ico { width: 15px; height: 15px; flex: none; }
+    .xr-foot .btn-primary { margin-left: auto; }
+  </style>
+</head>
+<body data-face="examresult">
+  <div class="stage" id="stage">
+    <main class="xr-main">
+      <!-- 顶条：卷名 + 交卷完成 | 回考场 / 再考一次 -->
+      <header class="xr-top">
+        <div class="xr-top-l">
+          <span class="xr-top-t">2025 年 · 高等数学真题 · 交卷完成</span>
+        </div>
+        <div class="xr-top-r">
+          <a class="btn btn-sec" href="exam.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            <span>回考场</span>
+          </a>
+          <a class="btn btn-sec" href="examrun.html">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+            <span>再考一次</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- 主对象：成绩卡 -->
+      <section class="xr-score" aria-label="成绩 78 / 100">
+        <div class="xr-score-l">
+          <div class="xr-score-head">
+            <span class="xr-score-tag">2025 年 · 高等数学真题</span>
+            <span class="xr-score-tag">16 题 · 满分 100</span>
+          </div>
+          <div class="xr-score-num"><b>78</b><span>/ 100</span></div>
+          <i class="xr-uline" aria-hidden="true"></i>
+          <div class="xr-score-meta">
+            <span>答对 12 / 16 题</span>
+            <i aria-hidden="true"></i>
+            <span>用时 08:42</span>
+            <i aria-hidden="true"></i>
+            <span>正确率 75%</span>
+          </div>
+        </div>
+
+        <div class="xr-ring-wrap">
+          <svg class="xr-ring" viewBox="0 0 164 164" role="img" aria-label="正确率 75%">
+            <circle class="trk" cx="82" cy="82" r="68"/>
+            <circle class="arc" cx="82" cy="82" r="68" transform="rotate(-90 82 82)" stroke-dasharray="320.44 427.26"/>
+            <text x="82" y="88" text-anchor="middle" font-size="38" font-weight="800" fill="var(--ink)" font-family="var(--sans)" letter-spacing="-0.02em">75%</text>
+            <text x="82" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-3)" font-family="var(--mono)" letter-spacing="0.04em">正确率</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 分题型条：5 格，每条一根进度条 -->
+      <section class="xr-types" aria-label="分题型">
+        <div class="xr-type">
+          <span class="xr-type-k">单项选择</span>
+          <span class="xr-type-v"><b>8</b><span>/ 10</span></span>
+          <i class="xr-track" aria-hidden="true"><b style="width:80%"></b></i>
+        </div>
+        <div class="xr-type">
+          <span class="xr-type-k">多项选择</span>
+          <span class="xr-type-v"><b>3</b><span>/ 4</span></span>
+          <i class="xr-track" aria-hidden="true"><b style="width:75%"></b></i>
+        </div>
+        <div class="xr-type">
+          <span class="xr-type-k">判断</span>
+          <span class="xr-type-v"><b>2</b><span>/ 2</span></span>
+          <i class="xr-track" aria-hidden="true"><b style="width:100%"></b></i>
+        </div>
+        <div class="xr-type">
+          <span class="xr-type-k">填空</span>
+          <span class="xr-type-v"><b>1</b><span>/ 1</span></span>
+          <i class="xr-track" aria-hidden="true"><b style="width:100%"></b></i>
+        </div>
+        <div class="xr-type">
+          <span class="xr-type-k">解答</span>
+          <span class="xr-type-v"><span class="xr-pend">待人工评阅</span></span>
+          <i class="xr-track xr-track-pend" aria-hidden="true"></i>
+        </div>
+      </section>
+
+      <!-- 错题清单：3 条 -->
+      <section class="xr-wrong" aria-label="错题 3 道">
+        <div class="xr-wh">
+          <h2>错题</h2>
+          <span class="xr-wh-cnt">3 道</span>
+          <span class="xr-wh-r">2025 年 · 高等数学真题</span>
+        </div>
+        <div class="xr-wrows">
+          <div class="xr-wrow">
+            <span class="xr-wno">第 3 题</span>
+            <span class="xr-wtype">单项选择</span>
+            <span class="xr-ans">
+              <span class="xr-ans-k">你选</span>
+              <span class="xr-ans-bad">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                C · 12
+              </span>
+              <svg class="xr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <span class="xr-ans-k">正确答案</span>
+              <span class="xr-ans-ok">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                B · 10
+              </span>
+            </span>
+            <a class="link-strong" href="explain.html">
+              <span>看解析</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <div class="xr-wrow">
+            <span class="xr-wno">第 4 题</span>
+            <span class="xr-wtype">单项选择</span>
+            <span class="xr-ans">
+              <span class="xr-ans-k">你选</span>
+              <span class="xr-ans-bad">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                A
+              </span>
+              <svg class="xr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <span class="xr-ans-k">正确答案</span>
+              <span class="xr-ans-ok">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                C
+              </span>
+            </span>
+            <a class="link-strong" href="explain.html">
+              <span>看解析</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <div class="xr-wrow">
+            <span class="xr-wno">第 12 题</span>
+            <span class="xr-wtype">多项选择</span>
+            <span class="xr-ans">
+              <span class="xr-ans-k">你选</span>
+              <span class="xr-ans-bad">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                A C D
+              </span>
+              <svg class="xr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <span class="xr-ans-k">正确答案</span>
+              <span class="xr-ans-ok">
+                <svg class="xr-ans-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+                A C
+              </span>
+            </span>
+            <a class="link-strong" href="explain.html">
+              <span>看解析</span>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下一步：交卷后给能被点掉的后续动作 -->
+      <section class="xr-next" aria-label="下一步建议">
+        <div class="xr-next-k"><b>下一步</b><span>NEXT STEP</span></div>
+        <a class="xr-step is-now" href="explain.html">
+          <span class="xr-step-n">01</span>
+          <span class="xr-step-tx"><b>先弄懂 3 道错题</b><span>第 3 题 · 换元积分法</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="xr-step" href="practice.html">
+          <span class="xr-step-n">02</span>
+          <span class="xr-step-tx"><b>针对薄弱点练 10 题</b><span>换元积分上限 · 正确率 1/4</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="xr-step" href="chat.html">
+          <span class="xr-step-n">03</span>
+          <span class="xr-step-tx"><b>问问点墨排明天计划</b><span>按这次成绩生成复习建议</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </section>
+
+      <!-- 底部条：三枚等大真链接 -->
+      <footer class="xr-foot">
+        <a class="btn btn-sec" href="examrun.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+          <span>再考一次</span>
+        </a>
+        <a class="btn btn-sec" href="exam.html">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>回考场</span>
+        </a>
+        <a class="btn btn-primary" href="explain.html">
+          <span>看解析</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </footer>
+    </main>
+  </div>
+  <script src="common.js"></script>
+</body>
+</html>

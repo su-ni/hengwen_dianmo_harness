@@ -15,6 +15,7 @@ export default defineConfig({
       '/media': { target: 'http://127.0.0.1:8770', changeOrigin: true },
       '/img': { target: 'http://127.0.0.1:8770', changeOrigin: true },
       '/shots': { target: 'http://127.0.0.1:8770', changeOrigin: true },
+      '/stream': { target: 'http://127.0.0.1:8770', changeOrigin: true },
     },
   },
   build: {
@@ -22,6 +23,7 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: 'assets',
     rollupOptions: {
+      input: { main: path.resolve(__dirname, 'index.html'), replica: path.resolve(__dirname, 'replica.html'), v16: path.resolve(__dirname, 'v16.html') },
       output: {
         /* 分包：把「几乎不会变」和「只在某一页用」的东西从入口里摘出去。
            原来是一个 700KB 的 index.js 全量首屏加载 —— 打开课程主页那一刻，
@@ -50,3 +52,5 @@ export default defineConfig({
     },
   },
 })
+
+

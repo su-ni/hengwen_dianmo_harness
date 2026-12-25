@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>衡文点墨 HARNESS · 讲题</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    /* explain · 有壳：页头 82 + 两栏 336 | 16 | 808（高 710）；动手看主面板在右 */
+    .ex-top { width: 100%; height: 36px; flex: none; display: flex; align-items: center; justify-content: flex-end; margin-bottom: 8px; }
+    .ex-grid { width: 1160px; height: 710px; display: grid; grid-template-columns: 336px 808px; column-gap: 16px; }
+
+    /* ---------- 左：336×710 奶白分析卡 ---------- */
+    .ex-card {
+      width: 336px; height: 710px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: var(--r-card);
+      box-shadow: inset 0 0 0 1px var(--line), var(--sh-1);
+      display: flex; flex-direction: column;
+    }
+    .ex-main { flex: 1; min-height: 0; }
+    .ex-q { padding-bottom: 8px; }
+    .ex-q-meta { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); white-space: nowrap; }
+    .ex-q-formula { margin-top: 2px; font-size: 20px; line-height: 30px; font-weight: 800; letter-spacing: .01em; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ex-q-res { margin-top: 4px; height: 16px; display: flex; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+    .ex-q-res .bad { color: var(--danger-text); }
+    .ex-q-res .ok { color: var(--ok-text); }
+
+    .ex-sep { margin: 6px 0; height: 1px; flex: none; background: var(--line); }
+
+    .ex-sec + .ex-sec { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+    .ex-sec-h { height: 28px; display: flex; align-items: center; gap: 10px; }
+    .ex-num {
+      width: 28px; height: 28px; flex: none;
+      display: grid; place-items: center;
+      border-radius: var(--r-btn);
+      background: var(--accent-strong);
+      color: var(--accent-ink);
+      font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .ex-sec-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+    .ex-sec-b { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+    .ex-sec-b b { font-weight: 700; color: var(--ink); }
+
+    /* 02 依据：中性引文块 + 3px 甜橙竖条 */
+    .ex-quote {
+      margin-top: 6px;
+      padding: 8px 12px;
+      border-left: 3px solid var(--accent);
+      border-radius: 12px;
+      background: var(--surface-3);
+      font-size: 16px;
+      line-height: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .ex-src { margin-top: 6px; height: 32px; display: flex; align-items: center; gap: 6px; }
+    .ex-src-l { flex: none; font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ink-3); }
+    .ex-src-pill {
+      display: inline-flex; align-items: center; height: 32px; padding: 0 9px;
+      border-radius: var(--r-tile);
+      background: var(--surface);
+      border: 2px solid var(--line-ink);
+      box-shadow: var(--sh-btn-sm);
+      font-size: 14px; line-height: 1; font-weight: 700; color: var(--ink); white-space: nowrap;
+    }
+    .ex-src-pill:hover { background: var(--surface-3); }
+    .ex-src-pill .mono { margin-left: 4px; font-size: 14px; font-weight: 700; }
+
+    /* 03 判断：2×2 选项块 148×52 */
+    .ex-opts { margin-top: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ex-opt {
+      height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding: 0 10px;
+      border-radius: var(--r-ctl);
+      background: var(--surface-2);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--ink-2);
+    }
+    .ex-opt b { font-size: 16px; line-height: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ex-opt span { font-size: 12px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+    .ex-opt-ok {
+      background: linear-gradient(160deg, var(--c-green-1), var(--c-green-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-green-d);
+    }
+    .ex-opt-ok b, .ex-opt-ok span { color: var(--c-green-d); }
+    .ex-opt-bad {
+      background: linear-gradient(160deg, var(--c-pink-1), var(--c-pink-2));
+      box-shadow: inset 0 0 0 2px var(--line-ink), var(--sh-candy);
+      color: var(--c-pink-d);
+    }
+    .ex-opt-bad b, .ex-opt-bad span { color: var(--c-pink-d); }
+
+    /* 04 纠错 */
+    .ex-fix { margin-top: 4px; font-size: 16px; line-height: 1.5; font-weight: 700; color: var(--ink); }
+
+    /* 反馈行 34 */
+    .ex-foot { flex: none; margin-top: auto; }
+    .ex-foot .ex-sep { margin: 6px 0; }
+    .ex-fb { height: 34px; display: flex; align-items: center; gap: 8px; }
+    .ex-fb-back { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+    .ex-fb-back:hover { color: var(--ink); }
+
+    /* ---------- 右：808×710 动手看主面板（画布紫 + 2px 墨线 + 切角 + 3px 硬投影） ---------- */
+    .ex-art {
+      width: 808px; height: 710px;
+      padding: 14px;
+      border-radius: var(--r-hero);
+      background: linear-gradient(160deg, var(--c-violet-1), var(--c-violet-2));
+      color: var(--c-violet-d);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 4px 4px 0 var(--line-ink);
+      display: flex; flex-direction: column;
+    }
+    .ex-art-head { height: 24px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ex-art-t { font-size: 16px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--c-violet-d); white-space: nowrap; }
+    .ex-art-new { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--c-violet-d); white-space: nowrap; }
+    .ex-art-new:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ex-art .artifact-fit { margin-top: 8px; width: 780px; height: 650px; flex: none; }
+  </style>
+</head>
+<body data-face="practice" data-crumb="练习" data-leaf="讲题">
+  <div class="stage" id="stage">
+    <header id="topbar"></header>
+    <main class="page">
+      <!-- 只留返回入口：面包屑与题号已在顶栏和左卡，不再重复大标题 -->
+      <div class="ex-top">
+        <a class="btn btn-sec" href="practice.html">
+          <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>返回练习</span>
+        </a>
+      </div>
+
+      <div class="ex-grid">
+        <!-- 左 336：题面 + 01–04 四段 + 反馈 -->
+        <article class="ex-card">
+          <div class="ex-main">
+            <div class="ex-q">
+              <div class="ex-q-meta">第 3 题 · 单项选择</div>
+              <div class="ex-q-formula">∫₀¹ (2x+1)³ dx = ?</div>
+              <div class="ex-q-res">
+                <span class="bad">你选 C（12）</span>
+                <span class="ok">正确答案 B（10）</span>
+              </div>
+            </div>
+            <div class="ex-sep"></div>
+
+            <section class="ex-sec">
+              <div class="ex-sec-h"><span class="ex-num">01</span><h2 class="ex-sec-t">定位</h2></div>
+              <div class="ex-sec-b"><b>换元积分法</b>：令 u = 2x+1，把 (2x+1)³ 化为 u³，积分限 x: 0→1 换成 u: 1→3。</div>
+            </section>
+
+            <section class="ex-sec">
+              <div class="ex-sec-h"><span class="ex-num">02</span><h2 class="ex-sec-t">依据</h2></div>
+              <div class="ex-quote">
+                <div>令 u = 2x+1，du = 2dx；x: 0→1 ⇒ u: 1→3</div>
+                <div>原式 = ½∫₁³ u³ du = ½·[u⁴/4]₁³ = (81−1)/8 = 10</div>
+              </div>
+              <div class="ex-src">
+                <span class="ex-src-l">出处</span>
+                <a class="ex-src-pill" href="classroom.html">课堂<span class="mono">32:10</span></a>
+                <a class="ex-src-pill" href="shots.html">2025 真题第 3 题</a>
+              </div>
+            </section>
+
+            <section class="ex-sec">
+              <div class="ex-sec-h"><span class="ex-num">03</span><h2 class="ex-sec-t">判断</h2></div>
+              <div class="ex-opts">
+                <div class="ex-opt"><b>A 8</b></div>
+                <div class="ex-opt ex-opt-ok"><b>B 10</b><span>正确答案</span></div>
+                <div class="ex-opt ex-opt-bad"><b>C 12</b><span>你选的</span></div>
+                <div class="ex-opt"><b>D 16</b></div>
+              </div>
+            </section>
+
+            <section class="ex-sec">
+              <div class="ex-sec-h"><span class="ex-num">04</span><h2 class="ex-sec-t">纠错</h2></div>
+              <div class="ex-fix">你选了 C · 错在第三步：u⁴/8 已经含 ½，又乘了一次 ½。</div>
+            </section>
+          </div>
+
+          <div class="ex-foot">
+            <div class="ex-sep"></div>
+            <div class="ex-fb">
+              <button class="btn btn-ghost" type="button">讲得对</button>
+              <button class="btn btn-ghost" type="button">讲错了</button>
+              <a class="ex-fb-back" href="classroom.html">
+                <span>回课堂</span>
+                <svg class="ico ico-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- 右 808：无编号独立面板「动手看」嵌 artifact，按容器缩放铺满居中（src 由数据层按题目匹配结果写入） -->
+        <section class="ex-art" aria-label="动手看">
+          <div class="ex-art-head">
+            <h2 class="ex-art-t">动手看</h2>
+            <a class="ex-art-new" href="#" target="_blank" rel="noopener" hidden>
+              <span>新窗口打开</span>
+              <svg class="ico ico-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+            </a>
+          </div>
+          <div class="ex-art-empty" hidden></div>
+          <div class="artifact-fit">
+            <iframe width="900" height="740" scrolling="no" title="动手看"></iframe>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="common.js"></script>
+  <script src="proto.js"></script>
+</body>
+</html>
