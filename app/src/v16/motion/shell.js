@@ -96,7 +96,7 @@
       + '<nav class="side-nav" aria-label="主导航"><i class="mv-nav-ink" aria-hidden="true"></i>'
       + '<div class="mv-nav-base">' + groupsHTML(true) + '</div>'
       + '<div class="mv-nav-lit" aria-hidden="true">' + groupsHTML(false) + '</div>'
-      + '</nav><div class="side-foot"><i class="dot"></i><span>本地优先</span></div>'
+      + '</nav>'
   }
 
   function barHTML() {

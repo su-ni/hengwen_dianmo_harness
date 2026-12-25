@@ -9,7 +9,7 @@
 import { TOURS, type TourDef, type TourStepDef } from './tour-data'
 
 const PREFIX = 'v16.tour.v1.'
-const AUTO_DELAY_MS = 1000
+const AUTO_DELAY_MS = 1100
 let memSeen: Record<string, boolean> = {}
 
 function lsGet(k: string): string | null {
@@ -84,11 +84,14 @@ interface ActiveTour {
   idx: number
   root: HTMLElement
   dim: HTMLElement
+  shades: HTMLElement[]
   hole: HTMLElement
   tip: HTMLElement
   kicker: HTMLElement
   title: HTMLElement
   text: HTMLElement
+  typed: HTMLElement
+  sizer: HTMLElement
   dots: HTMLElement
   prevBtn: HTMLButtonElement
   nextBtn: HTMLButtonElement
@@ -119,8 +122,9 @@ function stopTyping(st: ActiveTour, revealAll: boolean): void {
     window.clearTimeout(st.typeTimer)
     st.typeTimer = 0
   }
+  st.sizer.textContent = st.fullText
   if (revealAll) {
-    st.text.textContent = st.fullText
+    st.typed.textContent = st.fullText
     st.typing = false
   }
 }
@@ -128,9 +132,10 @@ function stopTyping(st: ActiveTour, revealAll: boolean): void {
 function startTyping(st: ActiveTour, text: string): void {
   stopTyping(st, false)
   st.fullText = text
-  st.text.textContent = ''
+  st.sizer.textContent = text
+  st.typed.textContent = ''
   if (reduceMotion() || !text) {
-    st.text.textContent = text
+    st.typed.textContent = text
     st.typing = false
     return
   }
@@ -140,15 +145,15 @@ function startTyping(st: ActiveTour, text: string): void {
   const tick = (): void => {
     if (!active || active !== st || st.closed) return
     i += 1
-    st.text.textContent = chars.slice(0, i).join('')
+    st.typed.textContent = chars.slice(0, i).join('')
     if (i >= chars.length) {
       st.typing = false
       st.typeTimer = 0
       return
     }
-    st.typeTimer = window.setTimeout(tick, 17)
+    st.typeTimer = window.setTimeout(tick, 20)
   }
-  st.typeTimer = window.setTimeout(tick, 17)
+  st.typeTimer = window.setTimeout(tick, 20)
 }
 
 function tipSize(tip: HTMLElement): { w: number; h: number } {
@@ -231,9 +236,17 @@ function position(st: ActiveTour): void {
     st.hole.style.top = Math.round(y1) + 'px'
     st.hole.style.width = Math.round(x2 - x1) + 'px'
     st.hole.style.height = Math.round(y2 - y1) + 'px'
+    const h = Math.max(0, y2 - y1)
+    const [top, bottom, left, right] = st.shades
+    top.hidden = false; bottom.hidden = false; left.hidden = false; right.hidden = false
+    top.style.cssText = 'left:0;top:0;width:' + vw + 'px;height:' + Math.round(y1) + 'px;'
+    bottom.style.cssText = 'left:0;top:' + Math.round(y2) + 'px;width:' + vw + 'px;height:' + Math.round(Math.max(0, vh - y2)) + 'px;'
+    left.style.cssText = 'left:0;top:' + Math.round(y1) + 'px;width:' + Math.round(x1) + 'px;height:' + Math.round(h) + 'px;'
+    right.style.cssText = 'left:' + Math.round(x2) + 'px;top:' + Math.round(y1) + 'px;width:' + Math.round(Math.max(0, vw - x2)) + 'px;height:' + Math.round(h) + 'px;'
   } else {
     st.hole.hidden = true
     st.dim.hidden = false
+    st.shades.forEach((n) => { n.hidden = true })
   }
   placeTip(st, target)
 }
@@ -337,6 +350,13 @@ export function startTour(file?: string, opts: { force?: boolean; markSeen?: boo
   root.setAttribute('data-tour-file', f)
   root.setAttribute('role', 'presentation')
   const dim = makeEl('div', 'v16-tour-dim')
+  const shades = [
+    makeEl('div', 'v16-tour-shade v16-tour-shade-top'),
+    makeEl('div', 'v16-tour-shade v16-tour-shade-bottom'),
+    makeEl('div', 'v16-tour-shade v16-tour-shade-left'),
+    makeEl('div', 'v16-tour-shade v16-tour-shade-right'),
+  ]
+  shades.forEach((n) => { n.hidden = true })
   const hole = makeEl('div', 'v16-tour-hole')
   hole.setAttribute('aria-hidden', 'true')
   const tip = makeEl('div', 'v16-tour-tip') as HTMLDivElement
@@ -354,6 +374,10 @@ export function startTour(file?: string, opts: { force?: boolean; markSeen?: boo
   const title = makeEl('h3', 'v16-tour-title', def.name)
   const text = makeEl('p', 'v16-tour-text', '')
   text.setAttribute('aria-live', 'polite')
+  const sizer = makeEl('span', 'v16-tour-text-sizer', '')
+  sizer.setAttribute('aria-hidden', 'true')
+  const typed = makeEl('span', 'v16-tour-text-typed', '')
+  text.append(sizer, typed)
 
   const foot = makeEl('div', 'v16-tour-foot')
   const dots = makeEl('div', 'v16-tour-dots')
@@ -366,12 +390,12 @@ export function startTour(file?: string, opts: { force?: boolean; markSeen?: boo
   btns.append(prevBtn, nextBtn)
   foot.append(dots, btns)
   tip.append(head, title, text, foot)
-  root.append(dim, hole, tip)
+  root.append(dim, ...shades, hole, tip)
   document.body.appendChild(root)
   document.documentElement.classList.add('v16-tour-open')
 
   const st: ActiveTour = {
-    file: f, def, steps, idx: 0, root, dim, hole, tip, kicker, title, text, dots,
+    file: f, def, steps, idx: 0, root, dim, shades, hole, tip, kicker, title, text, typed, sizer, dots,
     prevBtn, nextBtn, skipBtn, target: null, typing: false, typeTimer: 0, fullText: '',
     raf: 0, closed: false,
     keyHandler: () => {},
@@ -405,7 +429,8 @@ export function startTour(file?: string, opts: { force?: boolean; markSeen?: boo
   prevBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); prevStep() })
   nextBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); nextStep() })
   tip.addEventListener('click', (e) => {
-    if (st.typing && (e.target === tip || e.target === text || e.target === title)) {
+    const t = e.target as Node | null
+    if (st.typing && (t === tip || t === text || t === title || t === typed || t === sizer)) {
       stopTyping(st, true)
     }
   })

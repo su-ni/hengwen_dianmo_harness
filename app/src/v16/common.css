@@ -1184,16 +1184,17 @@ a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 /* ============================================================================
    2026-12-26 新手引导：游戏教程式聚光框选 + 气泡卡片
    ============================================================================ */
-.v16-tour { position: fixed; inset: 0; z-index: 10000; pointer-events: auto; color: var(--ink); font-family: inherit; }
-.v16-tour-dim { position: fixed; inset: 0; background: rgba(9, 18, 16, .70); backdrop-filter: blur(1.5px); pointer-events: none; }
-.v16-tour-dim[hidden], .v16-tour-hole[hidden] { display: none !important; }
+.v16-tour { position: fixed; inset: 0; z-index: 10000; pointer-events: auto; color: var(--ink); font-family: inherit; animation: v16TourFade .2s ease-out; }
+.v16-tour-dim { position: fixed; inset: 0; background: rgba(9, 18, 16, .66); pointer-events: none; }
+.v16-tour-dim[hidden], .v16-tour-hole[hidden], .v16-tour-shade[hidden] { display: none !important; }
+/* 四块纯色遮罩围出高亮框：不用 backdrop-filter、不用超大 box-shadow，避免首次弹出时整屏重绘卡一下 */
+.v16-tour-shade { position: fixed; background: rgba(9, 18, 16, .66); pointer-events: none; }
 .v16-tour-hole {
-  position: fixed; z-index: 1; pointer-events: none;
+  position: fixed; z-index: 2; pointer-events: none;
   border-radius: 14px;
-  box-shadow: 0 0 0 9999px rgba(9, 18, 16, .70),
-              0 0 0 3px var(--accent, #F4A261),
-              0 0 0 8px rgba(244, 162, 97, .22);
-  transition: left .16s ease, top .16s ease, width .16s ease, height .16s ease;
+  box-shadow: 0 0 0 3px var(--accent, #F4A261),
+              0 0 0 7px rgba(244, 162, 97, .24),
+              0 0 22px rgba(244, 162, 97, .36);
 }
 .v16-tour-hole::after {
   content: ""; position: absolute; inset: -6px;
@@ -1237,11 +1238,14 @@ a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   color: var(--ink);
 }
 .v16-tour-text {
+  position: relative;
   margin: 6px 0 0;
-  min-height: 3.2em;
   font-size: 14px; line-height: 1.65; font-weight: 600; color: var(--ink-2);
   white-space: normal; overflow-wrap: anywhere;
 }
+/* 用隐藏的全文撑住高度，打字机逐字出现时卡片不抖动 */
+.v16-tour-text-sizer { visibility: hidden; pointer-events: none; }
+.v16-tour-text-typed { position: absolute; inset: 0; }
 .v16-tour-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .v16-tour-dots { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .v16-tour-dots button {
@@ -1297,6 +1301,5 @@ html.v16-tour-open .v16-tour-help { display: none !important; }
 .v16-tour-settings-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .v16-tour-settings-acts .btn { height: 32px; padding: 0 10px; font-size: 12px; }
 
-html.mv-reduce .v16-tour-hole { transition: none; }
 html.mv-reduce .v16-tour-hole::after { animation: none; }
 html.mv-reduce .v16-tour-tip { animation: none; }
