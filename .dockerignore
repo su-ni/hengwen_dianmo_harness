@@ -1,0 +1,18 @@
+# 构建运行镜像时绝不把本机密钥、运行数据、文档与录屏脚本打进上下文
+.git
+backup
+outputs
+data
+data-*
+docs
+提交材料
+workbench
+designs
+app/node_modules
+server/config.local.json
+server/config.*.json
+!server/config.example.json
+web/app-dist-dev
+*.mp4
+*.webm
+*.zip
