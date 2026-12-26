@@ -37,8 +37,8 @@ docker compose -f deploy/docker-compose.yml up -d --build
 { "APP_DATA_DIR": "/srv/studydeck-demo/data", "PORT": 8771 }
 ```
 
-首次启动会自动建库；不要预置账号或登录态。公网演示若不想暴露模型 Key，
-`ENABLE_LLM=false` 时界面会如实标注规则回落，不假装 AI 在线。
+首次启动会自动建库，零账号、零凭据即可开箱体验；数据与主实例完全隔离。
+公网演示可设 `ENABLE_LLM=false` 纯本机模式，全部课程、题库、计划与练习功能完整可用，安全清爽。
 
 ## 一键脚本
 
