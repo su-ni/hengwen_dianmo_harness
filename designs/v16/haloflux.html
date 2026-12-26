@@ -458,6 +458,100 @@
     }
     .hf-lvec-bar { margin-left: auto; margin-right: 6px; width: 64px; height: 6px; border-radius: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); overflow: hidden; }
     .hf-lvec-bar i { display: block; width: 92%; height: 100%; border-radius: 3px; background: var(--c-green-d); }
+
+    /* ============ 活体光环：动效层 + 记忆场 + 实时控制条 ============ */
+    .hf-flow, .hf-field-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+    .hf-flow { z-index: 1.2; }
+    .hf-field { position: absolute; inset: 0; z-index: 1.2; opacity: 0; pointer-events: none; transition: opacity .42s ease; }
+    .hf.is-memory .hf-field { opacity: 1; pointer-events: auto; }
+    .hf.is-memory .hf-flow { opacity: 0; }
+    .hf-art, .hf-tile, .hf-lbl, .hf-core { transition: opacity .32s ease; }
+    .hf.is-memory .hf-art, .hf.is-memory .hf-tile, .hf.is-memory .hf-lbl, .hf.is-memory .hf-core { opacity: 0; pointer-events: none; }
+    .hf.is-memory .hf-memrow, .hf.is-memory .hf-memcard { z-index: 6; }
+    .hf-field-legend {
+      position: absolute; left: 22px; top: 70px; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px 10px;
+      max-width: 360px; pointer-events: none;
+    }
+    .hf-field-legend span {
+      height: 24px; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 8px 8px 3px 8px; background: color-mix(in srgb, var(--surface) 88%, transparent);
+      box-shadow: inset 0 0 0 1px var(--line-2); font-size: 12px; font-weight: 700; color: var(--ink-2);
+    }
+    .hf-field-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .hf-field-hint {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+      height: 26px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+      border-radius: 9px 9px 3px 9px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+      box-shadow: inset 0 0 0 1px var(--line-2); font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .hf-field-hint i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: hfPulse 1.8s ease-in-out infinite; }
+
+    .hf-ctlbar { margin-left: 10px; flex: none; display: inline-flex; align-items: center; gap: 6px; }
+    .hf-ctl {
+      height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 9px 9px 3px 9px; background: var(--surface); color: var(--ink-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 12px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .hf-ctl:hover { background: var(--surface-3); color: var(--ink); }
+    .hf-ctl.is-on { background: var(--line-ink); color: var(--accent-ink); }
+    .hf-ctl.is-on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .hf-ctl svg { width: 13px; height: 13px; flex: none; }
+    .hf-sync {
+      height: 30px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-3); white-space: nowrap;
+    }
+    .hf-sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: hfPulse 1.8s ease-in-out infinite; }
+    .hf.is-paused .hf-live, .hf.is-paused .hf-sync i, .hf.is-paused .hf-field-hint i { animation-play-state: paused; }
+
+    /* 舞台慢动效：星盘环缓慢自转、光弧流动、节点脉动、数据块轻浮 */
+    .hf-art .ring-orbit, .hf-art .ring-core-dash, .hf-art .dial-1, .hf-art .dial-2 {
+      transform-box: view-box; transform-origin: 414px 310px;
+    }
+    .hf-art .ring-orbit { animation: hfSpin 46s linear infinite; }
+    .hf-art .ring-core-dash { animation: hfSpinBack 28s linear infinite; }
+    .hf-art .dial-1 { animation: hfSpin 90s linear infinite; }
+    .hf-art .dial-2 { animation: hfSpinBack 140s linear infinite; }
+    .hf-art .hub-ring { transform-box: view-box; transform-origin: 1054px 290px; animation: hfSpin 12s linear infinite; }
+    .hf-art .hub-outer { animation: hfHubPulse 2.8s ease-in-out infinite; transform-box: view-box; transform-origin: 1054px 290px; }
+    .hf-art .sweep, .hf-art .sweep-v { stroke-dasharray: 160 760; animation: hfDash 4.4s linear infinite; }
+    .hf-art .sweep-v { animation-duration: 6.2s; animation-direction: reverse; }
+    .hf-art .nring { animation: hfNodePulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .hf-art .nring:nth-of-type(2n) { animation-delay: .7s; }
+    .hf-art .nring:nth-of-type(3n) { animation-delay: 1.3s; }
+    .hf-art .hf-art-f .f-acc, .hf-art .f-acc { animation: hfTwinkle 2.6s ease-in-out infinite; }
+    .hf-tile { animation: hfFloat 6.4s ease-in-out infinite; }
+    .hf-live { animation: hfPulse 1.6s ease-in-out infinite; }
+    .hf-tile.is-pick { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent); }
+    .hf.is-paused .hf-art *, .hf.is-paused .hf-tile, .hf.is-paused .hf-call.is-new { animation-play-state: paused !important; }
+
+    @keyframes hfSpin { to { transform: rotate(360deg); } }
+    @keyframes hfSpinBack { to { transform: rotate(-360deg); } }
+    @keyframes hfDash { to { stroke-dashoffset: -920; } }
+    @keyframes hfHubPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes hfNodePulse { 0%,100% { stroke-opacity: .22; transform: scale(1); } 50% { stroke-opacity: .7; transform: scale(1.14); } }
+    @keyframes hfTwinkle { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes hfFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes hfPulse { 0%,100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+    html.mv-reduce .hf-art *, html.mv-reduce .hf-tile, html.mv-reduce .hf-live, html.mv-reduce .hf-sync i { animation: none !important; }
+
+    /* 底部真实数据面板：今日编排 / 样本缓冲 */
+    .hf-planlist { display: flex; flex-direction: column; gap: 3px; }
+    .hf-plan-row { display: flex; align-items: center; gap: 6px; height: 17px; font-size: 12px; line-height: 17px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; }
+    .hf-plan-row .hf-seq { flex: none; font-family: var(--mono); font-size: 10px; font-weight: 800; color: var(--ink-3); }
+    .hf-plan-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .hf-plan-a { flex: none; height: 15px; padding: 0 5px; display: inline-flex; align-items: center; border-radius: 5px 5px 2px 5px; background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 800; }
+    .hf-samp { display: flex; flex-direction: column; gap: 4px; }
+    .hf-srow { display: flex; align-items: baseline; justify-content: space-between; height: 15px; font-size: 12px; line-height: 15px; font-weight: 700; color: var(--ink-2); }
+    .hf-srow b { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .hf-sbar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .hf-sbar i { display: block; height: 100%; }
+    .hf-sbar .t-pro { background: var(--ok); }
+    .hf-sbar .t-mas { background: var(--c-blue-d); }
+    .hf-sbar .t-shk { background: var(--accent); }
+    .hf-sbar .t-unl { background: var(--line-2); }
+    .hf-sleg { display: flex; gap: 8px; font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .hf-sleg em { font-style: normal; }
   </style>
 </head>
 <body data-face="">
@@ -499,6 +593,12 @@
       <!-- 主舞台：运行时（大圆环 + 12 数据块 + 网线光束）+ 记忆行与记忆卡 -->
       <section class="hf-stage" aria-label="光环舞台">
         <div class="hf-sky" aria-hidden="true"></div>
+        <canvas class="hf-flow" aria-hidden="true"></canvas>
+        <div class="hf-field" aria-label="记忆场星图" aria-hidden="true">
+          <canvas class="hf-field-cv"></canvas>
+          <div class="hf-field-legend" aria-hidden="true"></div>
+          <div class="hf-field-hint"><i></i><span>点星点查看记忆 · 自动巡展中</span></div>
+        </div>
 
         <svg class="hf-art" viewBox="0 0 1392 566" width="1392" height="566" aria-hidden="true">
           <defs>
@@ -641,22 +741,33 @@
             <button class="hf-mode on" type="button" aria-pressed="true"><i class="hf-mode-dot"></i>运行时</button>
             <button class="hf-mode" type="button" aria-pressed="false">记忆场</button>
           </div>
+          <div class="hf-ctlbar" role="group" aria-label="动效控制">
+            <button class="hf-ctl hf-ctl-play is-on" type="button" data-hf-ctl="play" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+              <span>动效 开</span>
+            </button>
+            <button class="hf-ctl hf-ctl-refresh" type="button" data-hf-ctl="refresh" aria-label="刷新光环数据">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></svg>
+              <span>刷新</span>
+            </button>
+            <span class="hf-sync" aria-live="off"><i></i><b class="hf-sync-t">实时</b></span>
+          </div>
         </div>
 
         <!-- 12 个数据块（环带一周，30° 一枚） -->
-        <div class="hf-tile" style="left:380px;top:101px">
+        <div class="hf-tile" style="--hx:380;--hy:101;left:380px;top:101px">
           <div class="hf-tile-code">
             <div class="hf-tdots"><i></i><i></i><i></i></div>
             <div class="hf-tcode">recall()<i></i></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:474px;top:126px">
+        <div class="hf-tile" style="--hx:474;--hy:126;left:474px;top:126px">
           <div class="hf-kv">
             <div><span>记忆</span><b>66</b></div>
             <div><span>关联</span><b>375</b></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:543px;top:195px">
+        <div class="hf-tile" style="--hx:543;--hy:195;left:543px;top:195px">
           <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
             <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9 L53 28 L2 28 Z" class="f-blue" fill-opacity=".14"/>
             <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9" fill="none" class="sp-blue" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -664,7 +775,7 @@
             <circle cx="26" cy="12" r="2" class="f-blue"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:568px;top:289px">
+        <div class="hf-tile" style="--hx:568;--hy:289;left:568px;top:289px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <line x1="2" y1="29" x2="54" y2="29" class="s-line2"/>
             <rect x="4" y="18" width="7" height="11" rx="2" class="f-dim2"/>
@@ -674,7 +785,7 @@
             <rect x="44" y="1" width="7" height="28" rx="2" class="f-acc"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:543px;top:383px">
+        <div class="hf-tile" style="--hx:543;--hy:383;left:543px;top:383px">
           <div class="hf-prog">
             <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
               <circle cx="13" cy="13" r="10" class="prog-track"/>
@@ -683,14 +794,14 @@
             <b>73%</b>
           </div>
         </div>
-        <div class="hf-tile is-dark" style="left:474px;top:451px">
+        <div class="hf-tile is-dark" style="--hx:474;--hy:451;left:474px;top:451px">
           <div class="hf-grid">
             <i class="c"></i><i class="d"></i><i class="c"></i><i class="a"></i><i></i><i class="c"></i>
             <i class="b"></i><i></i><i class="a"></i><i class="d"></i><i class="c"></i><i></i>
             <i class="c"></i><i class="a"></i><i></i><i class="c"></i><i class="d"></i><i class="b"></i>
           </div>
         </div>
-        <div class="hf-tile" style="left:380px;top:477px">
+        <div class="hf-tile" style="--hx:380;--hy:477;left:380px;top:477px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <path d="M8 27 A20 20 0 0 1 48 27" class="g-track"/>
             <path d="M8 27 A20 20 0 0 1 48 27" class="g-val" stroke-dasharray="49 62.83"/>
@@ -698,26 +809,26 @@
             <circle cx="28" cy="27" r="2.6" class="f-ink"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:286px;top:451px">
+        <div class="hf-tile" style="--hx:286;--hy:451;left:286px;top:451px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <line x1="2" y1="16" x2="54" y2="16" class="w-mid"/>
             <path d="M2 16 C 8 4, 14 4, 20 16 S 32 28, 38 16 S 50 4, 54 11" class="w-blue"/>
             <path d="M2 24 C 10 16, 16 29, 24 22 S 38 10, 54 24" class="w-acc"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:217px;top:383px">
+        <div class="hf-tile" style="--hx:217;--hy:383;left:217px;top:383px">
           <div class="hf-para">
             <i style="width:50px"></i><i style="width:56px"></i><i style="width:44px"></i><i style="width:30px"></i>
           </div>
         </div>
-        <div class="hf-tile" style="left:192px;top:289px">
+        <div class="hf-tile" style="--hx:192;--hy:289;left:192px;top:289px">
           <div class="hf-cols">
             <div><i class="c-acc" style="height:6px"></i><i style="height:8px"></i><i style="height:4px"></i></div>
             <div><i class="c-blue" style="height:6px"></i><i style="height:10px"></i></div>
             <div><i class="c-violet" style="height:6px"></i><i style="height:6px"></i><i style="height:6px"></i></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:217px;top:195px">
+        <div class="hf-tile" style="--hx:217;--hy:195;left:217px;top:195px">
           <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
             <rect x="2" y="2" width="2" height="26" rx="1" class="f-ink"/>
             <rect x="6" y="2" width="1" height="26" rx=".5" class="f-ink"/>
@@ -735,7 +846,7 @@
             <rect x="51" y="2" width="2" height="26" rx="1" class="f-ink"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:286px;top:126px">
+        <div class="hf-tile" style="--hx:286;--hy:126;left:286px;top:126px">
           <div class="hf-mat">
             <i class="m-b"></i><i class="m-d"></i><i class="m-i"></i><i class="m-a"></i><i class="m-d"></i>
             <i class="m-d"></i><i class="m-i"></i><i class="m-d"></i><i class="m-i"></i><i class="m-v"></i>
@@ -753,14 +864,14 @@
         </div>
 
         <!-- 网线节点标签 -->
-        <div class="hf-lbl" style="left:766px;top:128px">bili_search</div>
-        <div class="hf-lbl" style="left:960px;top:86px">course_add</div>
-        <div class="hf-lbl is-dom" style="left:1148px;top:113px">高等数学 · 28 讲</div>
-        <div class="hf-lbl is-dom" style="left:1166px;top:191px">第 4 讲 · 定积分</div>
-        <div class="hf-lbl" style="left:874px;top:220px">memory_search</div>
-        <div class="hf-lbl" style="left:1238px;top:340px">grade_word</div>
-        <div class="hf-lbl is-dom" style="left:818px;top:487px">acquire · 24 词</div>
-        <div class="hf-lbl is-hot" style="left:1078px;top:277px">plan_from_sentence</div>
+        <div class="hf-lbl" style="--hx:766;--hy:128;left:766px;top:128px">bili_search</div>
+        <div class="hf-lbl" style="--hx:960;--hy:86;left:960px;top:86px">course_add</div>
+        <div class="hf-lbl is-dom" style="--hx:1148;--hy:113;left:1148px;top:113px">高等数学 · 28 讲</div>
+        <div class="hf-lbl is-dom" style="--hx:1166;--hy:191;left:1166px;top:191px">第 4 讲 · 定积分</div>
+        <div class="hf-lbl" style="--hx:874;--hy:220;left:874px;top:220px">memory_search</div>
+        <div class="hf-lbl" style="--hx:1238;--hy:340;left:1238px;top:340px">grade_word</div>
+        <div class="hf-lbl is-dom" style="--hx:818;--hy:487;left:818px;top:487px">acquire · 24 词</div>
+        <div class="hf-lbl is-hot" style="--hx:1078;--hy:277;left:1078px;top:277px">plan_from_sentence</div>
 
         <!-- 选中的记忆行（类型色条 + 正文 + 常驻白杠 + 时间） -->
         <div class="hf-memrow">

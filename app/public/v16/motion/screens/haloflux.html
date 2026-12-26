@@ -35,6 +35,12 @@
       <!-- 主舞台：运行时（大圆环 + 12 数据块 + 网线光束）+ 记忆行与记忆卡 -->
       <section class="hf-stage" aria-label="光环舞台">
         <div class="hf-sky" aria-hidden="true"></div>
+        <canvas class="hf-flow" aria-hidden="true"></canvas>
+        <div class="hf-field" aria-label="记忆场星图" aria-hidden="true">
+          <canvas class="hf-field-cv"></canvas>
+          <div class="hf-field-legend" aria-hidden="true"></div>
+          <div class="hf-field-hint"><i></i><span>点星点查看记忆 · 自动巡展中</span></div>
+        </div>
 
         <svg class="hf-art" viewBox="0 0 1392 566" width="1392" height="566" aria-hidden="true">
           <defs>
@@ -177,22 +183,33 @@
             <button class="hf-mode on" type="button" aria-pressed="true"><i class="hf-mode-dot"></i>运行时</button>
             <button class="hf-mode" type="button" aria-pressed="false">记忆场</button>
           </div>
+          <div class="hf-ctlbar" role="group" aria-label="动效控制">
+            <button class="hf-ctl hf-ctl-play is-on" type="button" data-hf-ctl="play" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+              <span>动效 开</span>
+            </button>
+            <button class="hf-ctl hf-ctl-refresh" type="button" data-hf-ctl="refresh" aria-label="刷新光环数据">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></svg>
+              <span>刷新</span>
+            </button>
+            <span class="hf-sync" aria-live="off"><i></i><b class="hf-sync-t">实时</b></span>
+          </div>
         </div>
 
         <!-- 12 个数据块（环带一周，30° 一枚） -->
-        <div class="hf-tile" style="left:380px;top:101px">
+        <div class="hf-tile" style="--hx:380;--hy:101;left:380px;top:101px">
           <div class="hf-tile-code">
             <div class="hf-tdots"><i></i><i></i><i></i></div>
             <div class="hf-tcode">recall()<i></i></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:474px;top:126px">
+        <div class="hf-tile" style="--hx:474;--hy:126;left:474px;top:126px">
           <div class="hf-kv">
             <div><span>记忆</span><b>66</b></div>
             <div><span>关联</span><b>375</b></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:543px;top:195px">
+        <div class="hf-tile" style="--hx:543;--hy:195;left:543px;top:195px">
           <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
             <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9 L53 28 L2 28 Z" class="f-blue" fill-opacity=".14"/>
             <path d="M2 24 L10 19 L18 21 L26 12 L34 15 L44 6 L53 9" fill="none" class="sp-blue" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -200,7 +217,7 @@
             <circle cx="26" cy="12" r="2" class="f-blue"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:568px;top:289px">
+        <div class="hf-tile" style="--hx:568;--hy:289;left:568px;top:289px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <line x1="2" y1="29" x2="54" y2="29" class="s-line2"/>
             <rect x="4" y="18" width="7" height="11" rx="2" class="f-dim2"/>
@@ -210,7 +227,7 @@
             <rect x="44" y="1" width="7" height="28" rx="2" class="f-acc"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:543px;top:383px">
+        <div class="hf-tile" style="--hx:543;--hy:383;left:543px;top:383px">
           <div class="hf-prog">
             <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
               <circle cx="13" cy="13" r="10" class="prog-track"/>
@@ -219,14 +236,14 @@
             <b>73%</b>
           </div>
         </div>
-        <div class="hf-tile is-dark" style="left:474px;top:451px">
+        <div class="hf-tile is-dark" style="--hx:474;--hy:451;left:474px;top:451px">
           <div class="hf-grid">
             <i class="c"></i><i class="d"></i><i class="c"></i><i class="a"></i><i></i><i class="c"></i>
             <i class="b"></i><i></i><i class="a"></i><i class="d"></i><i class="c"></i><i></i>
             <i class="c"></i><i class="a"></i><i></i><i class="c"></i><i class="d"></i><i class="b"></i>
           </div>
         </div>
-        <div class="hf-tile" style="left:380px;top:477px">
+        <div class="hf-tile" style="--hx:380;--hy:477;left:380px;top:477px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <path d="M8 27 A20 20 0 0 1 48 27" class="g-track"/>
             <path d="M8 27 A20 20 0 0 1 48 27" class="g-val" stroke-dasharray="49 62.83"/>
@@ -234,26 +251,26 @@
             <circle cx="28" cy="27" r="2.6" class="f-ink"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:286px;top:451px">
+        <div class="hf-tile" style="--hx:286;--hy:451;left:286px;top:451px">
           <svg width="56" height="32" viewBox="0 0 56 32" aria-hidden="true">
             <line x1="2" y1="16" x2="54" y2="16" class="w-mid"/>
             <path d="M2 16 C 8 4, 14 4, 20 16 S 32 28, 38 16 S 50 4, 54 11" class="w-blue"/>
             <path d="M2 24 C 10 16, 16 29, 24 22 S 38 10, 54 24" class="w-acc"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:217px;top:383px">
+        <div class="hf-tile" style="--hx:217;--hy:383;left:217px;top:383px">
           <div class="hf-para">
             <i style="width:50px"></i><i style="width:56px"></i><i style="width:44px"></i><i style="width:30px"></i>
           </div>
         </div>
-        <div class="hf-tile" style="left:192px;top:289px">
+        <div class="hf-tile" style="--hx:192;--hy:289;left:192px;top:289px">
           <div class="hf-cols">
             <div><i class="c-acc" style="height:6px"></i><i style="height:8px"></i><i style="height:4px"></i></div>
             <div><i class="c-blue" style="height:6px"></i><i style="height:10px"></i></div>
             <div><i class="c-violet" style="height:6px"></i><i style="height:6px"></i><i style="height:6px"></i></div>
           </div>
         </div>
-        <div class="hf-tile" style="left:217px;top:195px">
+        <div class="hf-tile" style="--hx:217;--hy:195;left:217px;top:195px">
           <svg width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
             <rect x="2" y="2" width="2" height="26" rx="1" class="f-ink"/>
             <rect x="6" y="2" width="1" height="26" rx=".5" class="f-ink"/>
@@ -271,7 +288,7 @@
             <rect x="51" y="2" width="2" height="26" rx="1" class="f-ink"/>
           </svg>
         </div>
-        <div class="hf-tile" style="left:286px;top:126px">
+        <div class="hf-tile" style="--hx:286;--hy:126;left:286px;top:126px">
           <div class="hf-mat">
             <i class="m-b"></i><i class="m-d"></i><i class="m-i"></i><i class="m-a"></i><i class="m-d"></i>
             <i class="m-d"></i><i class="m-i"></i><i class="m-d"></i><i class="m-i"></i><i class="m-v"></i>
@@ -289,14 +306,14 @@
         </div>
 
         <!-- 网线节点标签 -->
-        <div class="hf-lbl" style="left:766px;top:128px">bili_search</div>
-        <div class="hf-lbl" style="left:960px;top:86px">course_add</div>
-        <div class="hf-lbl is-dom" style="left:1148px;top:113px">高等数学 · 28 讲</div>
-        <div class="hf-lbl is-dom" style="left:1166px;top:191px">第 4 讲 · 定积分</div>
-        <div class="hf-lbl" style="left:874px;top:220px">memory_search</div>
-        <div class="hf-lbl" style="left:1238px;top:340px">grade_word</div>
-        <div class="hf-lbl is-dom" style="left:818px;top:487px">acquire · 24 词</div>
-        <div class="hf-lbl is-hot" style="left:1078px;top:277px">plan_from_sentence</div>
+        <div class="hf-lbl" style="--hx:766;--hy:128;left:766px;top:128px">bili_search</div>
+        <div class="hf-lbl" style="--hx:960;--hy:86;left:960px;top:86px">course_add</div>
+        <div class="hf-lbl is-dom" style="--hx:1148;--hy:113;left:1148px;top:113px">高等数学 · 28 讲</div>
+        <div class="hf-lbl is-dom" style="--hx:1166;--hy:191;left:1166px;top:191px">第 4 讲 · 定积分</div>
+        <div class="hf-lbl" style="--hx:874;--hy:220;left:874px;top:220px">memory_search</div>
+        <div class="hf-lbl" style="--hx:1238;--hy:340;left:1238px;top:340px">grade_word</div>
+        <div class="hf-lbl is-dom" style="--hx:818;--hy:487;left:818px;top:487px">acquire · 24 词</div>
+        <div class="hf-lbl is-hot" style="--hx:1078;--hy:277;left:1078px;top:277px">plan_from_sentence</div>
 
         <!-- 选中的记忆行（类型色条 + 正文 + 常驻白杠 + 时间） -->
         <div class="hf-memrow">

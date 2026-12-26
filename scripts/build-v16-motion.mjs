@@ -202,8 +202,8 @@ if (!exists(APP_PROTO)) {
 }
 fs.copyFileSync(APP_PROTO, path.join(OUT_VENDOR, 'proto.js'))
 
-/* 侧栏导航：技能中心与光环不进主导航（与动效稿一致），页面本身仍可直达/被链接进入 */
-const NAV_HIDDEN = new Set(['skills.html', 'haloflux.html', 'stats.html'])
+/* 侧栏导航：技能中心暂不进主导航（页面可直达）；光环进「工作台」主入口，方便直接找到 */
+const NAV_HIDDEN = new Set(['skills.html', 'stats.html'])
 const navOut = (manifest.nav || [])
   .map((g) => ({ ...g, items: (g.items || []).filter((it) => !NAV_HIDDEN.has(it.file)) }))
   .filter((g) => g.items.length > 0)

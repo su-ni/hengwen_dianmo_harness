@@ -79,6 +79,11 @@
           "icon": "exam"
         },
         {
+          "file": "haloflux.html",
+          "label": "光环",
+          "icon": "halo"
+        },
+        {
           "file": "agent.html",
           "label": "设置",
           "icon": "settings"

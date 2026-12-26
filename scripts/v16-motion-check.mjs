@@ -63,8 +63,8 @@ ok(miss.length === 0, '38 屏 html/css/js 齐', miss.slice(0, 6).join(','))
 ok(fs.existsSync(path.join(ASSET_DIR, 'vendor', 'proto.js')), 'vendor/proto.js 存在（__v16File 判屏）')
 ok(!!manifest.screens['chat.html'] && manifest.screens['chat.html'].name === '问点墨', '问点墨独立对话页 chat.html 在 manifest 中')
 const navFiles = manifest.nav.flatMap((g) => g.items.map((it) => it.file))
-ok(navFiles.length === 13 && !navFiles.includes('skills.html') && !navFiles.includes('haloflux.html') && !navFiles.includes('stats.html'),
-  '侧栏导航 13 项（技能中心、光环不进侧栏；统计已并入今日）', String(navFiles.length))
+ok(navFiles.length === 14 && navFiles.includes('haloflux.html') && !navFiles.includes('skills.html') && !navFiles.includes('stats.html'),
+  '侧栏导航 14 项（工作台含光环；技能中心与统计不进侧栏）', String(navFiles.length))
 const shellLeak = []
 const layoutLeak = []
 for (const e of entries) {
@@ -155,7 +155,7 @@ ok(homeState.stage[0] === homeState.vp[0] && homeState.stage[1] === homeState.vp
 ok(homeState.transform === 'none', '无 1440×900 缩放（stage transform none）', homeState.transform)
 ok(homeState.shellDisplay === 'none' && homeState.layers.length === 1 && homeState.layers[0] === 'home.html', '无壳屏隐藏 #mv-shell、仅挂 home 层')
 ok(homeState.hash === '#/home.html', '初始 hash 规范为 #/home.html', homeState.hash)
-ok(homeState.sideItems === 13, '常驻壳侧栏 13 个 .side-item', String(homeState.sideItems))
+ok(homeState.sideItems === 14, '常驻壳侧栏 14 个 .side-item（含光环）', String(homeState.sideItems))
 ok(homeState.inkOpacity === '1' && homeState.inkOn.includes('首页'), 'home 在导航：墨块就位首页（无壳时壳隐藏不可见）', homeState.inkOpacity + '/' + homeState.inkOn)
 const orderOK = homeState.cssOrder.join('>') === 'common>screen>fill>shell>micro>content'
 ok(orderOK, '样式顺序 common → screen → fill → shell → micro → content', homeState.cssOrder.join('>'))

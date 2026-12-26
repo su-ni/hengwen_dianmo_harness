@@ -281,6 +281,8 @@ function apply(ctx: ScreenCtx, s: ClassroomState): 'ok' | 'empty' | 'error' {
       v.setAttribute('playsinline', '')
       v.setAttribute('preload', 'none')
       v.setAttribute('data-lesson-id', lid)
+      /* 未播放时显示课程封面预览图（后端 /api/lesson/cover 本地优先，缺失才联网抓并缓存） */
+      v.setAttribute('poster', '/api/lesson/cover?lesson_id=' + encodeURIComponent(lid))
       v.setAttribute('src', '/stream/' + encodeURIComponent(lid))
       v.setAttribute('title', String(lesson.title || lid))
       frame.appendChild(v)

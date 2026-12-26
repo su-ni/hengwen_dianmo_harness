@@ -255,11 +255,12 @@ export const TOURS: Record<string, TourDef> = {
   },
   'haloflux.html': {
     name: '光环',
-    intro: '光环页用实时数据可视化展示本机学习状态。',
+    intro: '光环把本机学习状态做成一块会呼吸的实时可视化：粒子沿神经网线流动，记忆会自动巡展，也能切到星图自己点。',
     steps: [
-      { target: '.hf-left', title: '控制与状态', text: '左侧是光环的实时指标与控制按钮。', placement: 'right' },
-      { target: '.hf-kpis', title: '核心指标', text: '这些数字来自本机统计、记忆和工具调用记录。', placement: 'bottom' },
-      { target: '.hf-call, .hf-live', title: '实时效果', text: '中间的光环和粒子会随真实数据变化，不是录屏。', placement: 'left' },
+      { target: '.hf-kpis', title: '核心指标', text: '记忆、关联、讲次、到期词、在跑五个数字全部取自本机真实统计。', placement: 'bottom' },
+      { target: '.hf-modes', title: '两种看法', text: '「运行时」看光子沿网线流动与环节点脉动；「记忆场」切到记忆星图，点任意星点查看对应记忆。', placement: 'bottom' },
+      { target: '.hf-ctlbar', title: '实时控制', text: '「动效 开/关」随时暂停或恢复动画，「刷新」重新拉取数据，旁边是实时同步时间。', placement: 'bottom' },
+      { target: '.hf-stage', title: '活体光环', text: '大环自转、粒子沿 51 条网线流动、枢纽涟漪扩散；记忆卡每 4.6 秒自动巡展下一条。', placement: 'left' },
     ],
   },
   'notesall.html': {

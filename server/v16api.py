@@ -15,8 +15,11 @@ import hashlib
 import json
 import threading
 import time
+import urllib.request
+from pathlib import Path
 
 from fastapi import APIRouter
+from fastapi.responses import FileResponse, Response
 
 from . import (config, datahub, explorables, llm, llmcfg, mastery, model_router,
                planner, presets, store, tools, writing, workspaces)
@@ -1128,3 +1131,63 @@ def api_v16_workspace_options():
               "source": ("plan.json" if fc else ("kv" if (kd or km or kvv) else "none"))}
     return {"ok": True, "current": _ws_brief(cur_ws), "workspaces": items,
             "catalog": catalog, "legacy_plan": legacy}
+
+
+# ---------------------------------------------------------------- 课堂视频封面
+@router.get("/api/lesson/cover")
+def api_lesson_cover(lesson_id: str = ""):
+    """课堂 <video> 的预览图：优先本机 img/courses/<bvid>.jpg，其次缓存，最后联网抓 B 站封面。
+    只读封面图，不改任何学习数据；查不到就返回 404，让前端保持黑底而不是假图。"""
+    lid = str(lesson_id or "").strip()
+    if not lid:
+        return Response(status_code=404)
+    try:
+        p = datahub.proto()
+        owner, hit = datahub.find_lesson(p, lid)
+    except Exception:
+        owner, hit = None, None
+    if not owner:
+        return Response(status_code=404)
+    sid = str(owner.get("id") or "")
+    bvid = str(owner.get("bvid") or "")
+    cover = str(owner.get("cover") or "")
+    if not sid:
+        return Response(status_code=404)
+
+    def serve(path: Path):
+        media = "image/png" if path.suffix.lower() == ".png" else (
+            "image/webp" if path.suffix.lower() == ".webp" else "image/jpeg")
+        return FileResponse(str(path), media_type=media,
+                            headers={"Cache-Control": "public, max-age=86400"})
+
+    cache_dir = Path(config.APP_DATA_DIR) / "covers"
+    for ext in (".jpg", ".png", ".webp"):
+        f = cache_dir / (sid + ext)
+        if f.is_file():
+            return serve(f)
+    cands = []
+    if cover and not cover.lower().startswith(("http://", "https://")):
+        cands.append(Path(config.APP_DIR) / "web" / cover.lstrip("/"))
+    if bvid:
+        cands.append(Path(config.APP_DIR) / "web" / "img" / "courses" / (bvid + ".jpg"))
+    for f in cands:
+        try:
+            if f.is_file():
+                return serve(f)
+        except OSError:
+            pass
+    if cover.lower().startswith(("http://", "https://")):
+        try:
+            req = urllib.request.Request(cover, headers={
+                "User-Agent": "Mozilla/5.0", "Referer": "https://www.bilibili.com/"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                data = r.read(3 * 1024 * 1024)
+            if data:
+                ext = ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg"
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                f = cache_dir / (sid + ext)
+                f.write_bytes(data)
+                return serve(f)
+        except Exception:
+            pass
+    return Response(status_code=404)

@@ -447,6 +447,100 @@
     }
     .hf-lvec-bar { margin-left: auto; margin-right: 6px; width: 64px; height: 6px; border-radius: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--c-line); overflow: hidden; }
     .hf-lvec-bar i { display: block; width: 92%; height: 100%; border-radius: 3px; background: var(--c-green-d); }
+
+    /* ============ 活体光环：动效层 + 记忆场 + 实时控制条 ============ */
+    .hf-flow, .hf-field-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+    .hf-flow { z-index: 1.2; }
+    .hf-field { position: absolute; inset: 0; z-index: 1.2; opacity: 0; pointer-events: none; transition: opacity .42s ease; }
+    .hf.is-memory .hf-field { opacity: 1; pointer-events: auto; }
+    .hf.is-memory .hf-flow { opacity: 0; }
+    .hf-art, .hf-tile, .hf-lbl, .hf-core { transition: opacity .32s ease; }
+    .hf.is-memory .hf-art, .hf.is-memory .hf-tile, .hf.is-memory .hf-lbl, .hf.is-memory .hf-core { opacity: 0; pointer-events: none; }
+    .hf.is-memory .hf-memrow, .hf.is-memory .hf-memcard { z-index: 6; }
+    .hf-field-legend {
+      position: absolute; left: 22px; top: 70px; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px 10px;
+      max-width: 360px; pointer-events: none;
+    }
+    .hf-field-legend span {
+      height: 24px; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 8px 8px 3px 8px; background: color-mix(in srgb, var(--surface) 88%, transparent);
+      box-shadow: inset 0 0 0 1px var(--line-2); font-size: 12px; font-weight: 700; color: var(--ink-2);
+    }
+    .hf-field-legend i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .hf-field-hint {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+      height: 26px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px;
+      border-radius: 9px 9px 3px 9px; background: color-mix(in srgb, var(--surface) 92%, transparent);
+      box-shadow: inset 0 0 0 1px var(--line-2); font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap;
+    }
+    .hf-field-hint i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: hfPulse 1.8s ease-in-out infinite; }
+
+    .hf-ctlbar { margin-left: 10px; flex: none; display: inline-flex; align-items: center; gap: 6px; }
+    .hf-ctl {
+      height: 30px; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 9px 9px 3px 9px; background: var(--surface); color: var(--ink-2);
+      box-shadow: inset 0 0 0 2px var(--line-ink), 2px 2px 0 var(--line-ink);
+      font-size: 12px; line-height: 1; font-weight: 700; white-space: nowrap;
+    }
+    .hf-ctl:hover { background: var(--surface-3); color: var(--ink); }
+    .hf-ctl.is-on { background: var(--line-ink); color: var(--accent-ink); }
+    .hf-ctl.is-on:hover { background: var(--line-ink); color: var(--accent-ink); }
+    .hf-ctl svg { width: 13px; height: 13px; flex: none; }
+    .hf-sync {
+      height: 30px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink-3); white-space: nowrap;
+    }
+    .hf-sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: hfPulse 1.8s ease-in-out infinite; }
+    .hf.is-paused .hf-live, .hf.is-paused .hf-sync i, .hf.is-paused .hf-field-hint i { animation-play-state: paused; }
+
+    /* 舞台慢动效：星盘环缓慢自转、光弧流动、节点脉动、数据块轻浮 */
+    .hf-art .ring-orbit, .hf-art .ring-core-dash, .hf-art .dial-1, .hf-art .dial-2 {
+      transform-box: view-box; transform-origin: 414px 310px;
+    }
+    .hf-art .ring-orbit { animation: hfSpin 46s linear infinite; }
+    .hf-art .ring-core-dash { animation: hfSpinBack 28s linear infinite; }
+    .hf-art .dial-1 { animation: hfSpin 90s linear infinite; }
+    .hf-art .dial-2 { animation: hfSpinBack 140s linear infinite; }
+    .hf-art .hub-ring { transform-box: view-box; transform-origin: 1054px 290px; animation: hfSpin 12s linear infinite; }
+    .hf-art .hub-outer { animation: hfHubPulse 2.8s ease-in-out infinite; transform-box: view-box; transform-origin: 1054px 290px; }
+    .hf-art .sweep, .hf-art .sweep-v { stroke-dasharray: 160 760; animation: hfDash 4.4s linear infinite; }
+    .hf-art .sweep-v { animation-duration: 6.2s; animation-direction: reverse; }
+    .hf-art .nring { animation: hfNodePulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .hf-art .nring:nth-of-type(2n) { animation-delay: .7s; }
+    .hf-art .nring:nth-of-type(3n) { animation-delay: 1.3s; }
+    .hf-art .hf-art-f .f-acc, .hf-art .f-acc { animation: hfTwinkle 2.6s ease-in-out infinite; }
+    .hf-tile { animation: hfFloat 6.4s ease-in-out infinite; }
+    .hf-live { animation: hfPulse 1.6s ease-in-out infinite; }
+    .hf-tile.is-pick { box-shadow: inset 0 0 0 2px var(--line-ink), 3px 3px 0 var(--accent); }
+    .hf.is-paused .hf-art *, .hf.is-paused .hf-tile, .hf.is-paused .hf-call.is-new { animation-play-state: paused !important; }
+
+    @keyframes hfSpin { to { transform: rotate(360deg); } }
+    @keyframes hfSpinBack { to { transform: rotate(-360deg); } }
+    @keyframes hfDash { to { stroke-dashoffset: -920; } }
+    @keyframes hfHubPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes hfNodePulse { 0%,100% { stroke-opacity: .22; transform: scale(1); } 50% { stroke-opacity: .7; transform: scale(1.14); } }
+    @keyframes hfTwinkle { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+    @keyframes hfFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes hfPulse { 0%,100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+    html.mv-reduce .hf-art *, html.mv-reduce .hf-tile, html.mv-reduce .hf-live, html.mv-reduce .hf-sync i { animation: none !important; }
+
+    /* 底部真实数据面板：今日编排 / 样本缓冲 */
+    .hf-planlist { display: flex; flex-direction: column; gap: 3px; }
+    .hf-plan-row { display: flex; align-items: center; gap: 6px; height: 17px; font-size: 12px; line-height: 17px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; }
+    .hf-plan-row .hf-seq { flex: none; font-family: var(--mono); font-size: 10px; font-weight: 800; color: var(--ink-3); }
+    .hf-plan-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .hf-plan-a { flex: none; height: 15px; padding: 0 5px; display: inline-flex; align-items: center; border-radius: 5px 5px 2px 5px; background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 800; }
+    .hf-samp { display: flex; flex-direction: column; gap: 4px; }
+    .hf-srow { display: flex; align-items: baseline; justify-content: space-between; height: 15px; font-size: 12px; line-height: 15px; font-weight: 700; color: var(--ink-2); }
+    .hf-srow b { font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .hf-sbar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--line); box-shadow: inset 0 0 0 1px var(--line-2); }
+    .hf-sbar i { display: block; height: 100%; }
+    .hf-sbar .t-pro { background: var(--ok); }
+    .hf-sbar .t-mas { background: var(--c-blue-d); }
+    .hf-sbar .t-shk { background: var(--accent); }
+    .hf-sbar .t-unl { background: var(--line-2); }
+    .hf-sleg { display: flex; gap: 8px; font-family: var(--mono); font-size: 10px; line-height: 13px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+    .hf-sleg em { font-style: normal; }
 /* haloflux · 无壳整屏响应式
    思路：.hf 撑满视口；顶带 / 底部 8 面板随视口高度用 clamp 伸缩；中间 .hf-stage 绝对吃满剩余高度且自身背景、光场、点阵铺满整块舞台。
    舞台内部原按 1392×566 坐标绘制：用 typed arithmetic 计算统一缩放 k=min(W/1392, H/566) 与居中偏移 (ox,oy)，
@@ -499,36 +593,34 @@
   transform: scale(var(--k));
 }
 
-/* 12 个数据块（按 DOM 顺序还原原内联 left/top） */
-.v16-root .hf-stage > :nth-child(4) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 101px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(5) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(6) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(7) { left: calc(var(--ox) + 568px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(8) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(9) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(10) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 477px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(11) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(12) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(13) { left: calc(var(--ox) + 192px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(14) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(15) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
-
-/* 环心（16） */
-.v16-root .hf-stage > :nth-child(16) { left: calc(var(--ox) + 304px * var(--k)) !important; top: calc(var(--oy) + 251px * var(--k)) !important; }
-
-/* 8 个节点标签（17–24） */
-.v16-root .hf-stage > :nth-child(17) { left: calc(var(--ox) + 766px * var(--k)) !important; top: calc(var(--oy) + 128px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(18) { left: calc(var(--ox) + 960px * var(--k)) !important; top: calc(var(--oy) + 86px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(19) { left: calc(var(--ox) + 1148px * var(--k)) !important; top: calc(var(--oy) + 113px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(20) { left: calc(var(--ox) + 1166px * var(--k)) !important; top: calc(var(--oy) + 191px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(21) { left: calc(var(--ox) + 874px * var(--k)) !important; top: calc(var(--oy) + 220px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(22) { left: calc(var(--ox) + 1238px * var(--k)) !important; top: calc(var(--oy) + 340px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(23) { left: calc(var(--ox) + 818px * var(--k)) !important; top: calc(var(--oy) + 487px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(24) { left: calc(var(--ox) + 1078px * var(--k)) !important; top: calc(var(--oy) + 277px * var(--k)) !important; }
-
-/* 记忆行（25）与记忆卡（26） */
-.v16-root .hf-stage > :nth-child(25) { left: calc(var(--ox) + 724px * var(--k)) !important; top: calc(var(--oy) + 372px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(26) { left: calc(var(--ox) + 1016px * var(--k)) !important; top: calc(var(--oy) + 436px * var(--k)) !important; }
+/* 12 个数据块 / 8 个节点标签：按各自 --hx/--hy 基坐标换算（不依赖 DOM 顺序，插新节点不会错位） */
+.v16-root .hf-stage > [style*="--hx"] {
+  left: calc(var(--ox) + var(--hx) * var(--k) * 1px) !important;
+  top: calc(var(--oy) + var(--hy) * var(--k) * 1px) !important;
+}
+/* 环心 */
+.v16-root .hf-stage > .hf-core {
+  left: calc(var(--ox) + 304px * var(--k)) !important;
+  top: calc(var(--oy) + 251px * var(--k)) !important;
+}
+/* 记忆行与记忆卡 */
+.v16-root .hf-stage > .hf-memrow {
+  left: calc(var(--ox) + 724px * var(--k)) !important;
+  top: calc(var(--oy) + 372px * var(--k)) !important;
+}
+.v16-root .hf-stage > .hf-memcard {
+  left: calc(var(--ox) + 1016px * var(--k)) !important;
+  top: calc(var(--oy) + 436px * var(--k)) !important;
+}
+/* 运行时粒子画布：与 SVG 艺术层共用同一 1392×566 坐标系和位移/缩放 */
+.v16-root .hf-stage > .hf-flow {
+  left: 0; top: 0; right: auto; bottom: auto;
+  width: 1392px; height: 566px;
+  transform-origin: 0 0;
+  transform: translate(var(--ox), var(--oy)) scale(var(--k));
+}
+/* 记忆场星图画布：铺满整块舞台，内部按 1392×566 逻辑坐标绘制 */
+.v16-root .hf-stage > .hf-field { left: 0; top: 0; width: 100%; height: 100%; }
 
 /* 底部 8 面板 */
 .v16-root .hf-panels {
@@ -603,9 +695,11 @@
 
 .v16-root .hf-stage .hf-art { transition: opacity .2s ease; }
 .v16-root .hf-tile, .v16-root .hf-lbl { transition: opacity .2s ease, box-shadow .15s ease; }
-.v16-root .hf.is-memory .hf-art { opacity: .22; }
-.v16-root .hf.is-memory .hf-lbl { opacity: .35; }
-.v16-root .hf.is-memory .hf-tile { opacity: .55; }
+.v16-root .hf.is-memory .hf-art,
+.v16-root .hf.is-memory .hf-lbl,
+.v16-root .hf.is-memory .hf-tile,
+.v16-root .hf.is-memory .hf-core { opacity: 0; pointer-events: none; }
+.v16-root .hf.is-memory .hf-flow { opacity: 0; }
 .v16-root .hf.is-memory .hf-memrow,
 .v16-root .hf.is-memory .hf-memcard,
 .v16-root .hf.is-memory .hf-p[aria-label="记忆来源"] {
@@ -676,3 +770,10 @@
 .v16-root .hf-data-err { margin: 8px 0 6px; }
 .v16-root .hf-memrow[data-v16-empty="1"] .hf-memrow-t { color: var(--ink-3); font-weight: 600; }
 .v16-root .hf-ticks[aria-disabled="true"] { opacity: .5; cursor: default; }
+
+/* ---------- 活体光环控制条：窄窗收成图标，避免顶带拥挤 ---------- */
+@media (max-width: 1100px) {.v16-root .hf-ctlbar { margin-left: 6px; gap: 4px; }
+  .v16-root .hf-sync { display: none; }
+  .v16-root .hf-ctl { padding: 0 8px; }
+  .v16-root .hf-ctl span { display: none; }
+  .v16-root .hf-field-legend { max-width: 300px; left: 12px; top: 60px; }}

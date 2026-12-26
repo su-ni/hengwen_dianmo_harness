@@ -43,7 +43,7 @@ python -m server.main
 
 - `app/vite.config.ts`：`base: '/app/'`；入口 `main` / `replica` / `v16`；产物输出到 `../web/app-dist`。
 - `server/main.py` 的 `/app/{rel}`：先找 `web/app-dist/<rel>` 真实文件（含 `v16.html`、`v16/motion/**`），找不到才回 `index.html`。
-- `build-v16-motion.mjs`：从 `designs/v16` 提取 38 屏（壳屏取 `main.page` 内部、无壳屏取 `.stage` 内部），拼上 `responsive/`、`interactive/`；剔除会改持久壳的规则（`.side*` / `.topbar` / `.tb-*` / `.shell` / `.main-col`），把 `.page` / `.page-head` / `.stage` 布局规则收进 `.mv-layer[data-mv-file]` 作用域；路径改写为 `/app/v16/...`；侧栏导航 13 项（技能中心、光环、统计不进主导航；统计已并入「今日」，技能中心/光环/统计页面仍可直达）。
+- `build-v16-motion.mjs`：从 `designs/v16` 提取 38 屏（壳屏取 `main.page` 内部、无壳屏取 `.stage` 内部），拼上 `responsive/`、`interactive/`；剔除会改持久壳的规则（`.side*` / `.topbar` / `.tb-*` / `.shell` / `.main-col`），把 `.page` / `.page-head` / `.stage` 布局规则收进 `.mv-layer[data-mv-file]` 作用域；路径改写为 `/app/v16/...`；侧栏导航 14 项（工作台组含 考场 / 光环 / 设置；技能中心、统计不进主导航，页面仍可直达）。
 
 ## 3. 运行时行为要点
 

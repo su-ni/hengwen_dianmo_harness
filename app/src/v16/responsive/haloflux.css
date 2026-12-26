@@ -50,36 +50,34 @@
   transform: scale(var(--k));
 }
 
-/* 12 个数据块（按 DOM 顺序还原原内联 left/top） */
-.v16-root .hf-stage > :nth-child(4) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 101px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(5) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(6) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(7) { left: calc(var(--ox) + 568px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(8) { left: calc(var(--ox) + 543px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(9) { left: calc(var(--ox) + 474px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(10) { left: calc(var(--ox) + 380px * var(--k)) !important; top: calc(var(--oy) + 477px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(11) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 451px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(12) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 383px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(13) { left: calc(var(--ox) + 192px * var(--k)) !important; top: calc(var(--oy) + 289px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(14) { left: calc(var(--ox) + 217px * var(--k)) !important; top: calc(var(--oy) + 195px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(15) { left: calc(var(--ox) + 286px * var(--k)) !important; top: calc(var(--oy) + 126px * var(--k)) !important; }
-
-/* 环心（16） */
-.v16-root .hf-stage > :nth-child(16) { left: calc(var(--ox) + 304px * var(--k)) !important; top: calc(var(--oy) + 251px * var(--k)) !important; }
-
-/* 8 个节点标签（17–24） */
-.v16-root .hf-stage > :nth-child(17) { left: calc(var(--ox) + 766px * var(--k)) !important; top: calc(var(--oy) + 128px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(18) { left: calc(var(--ox) + 960px * var(--k)) !important; top: calc(var(--oy) + 86px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(19) { left: calc(var(--ox) + 1148px * var(--k)) !important; top: calc(var(--oy) + 113px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(20) { left: calc(var(--ox) + 1166px * var(--k)) !important; top: calc(var(--oy) + 191px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(21) { left: calc(var(--ox) + 874px * var(--k)) !important; top: calc(var(--oy) + 220px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(22) { left: calc(var(--ox) + 1238px * var(--k)) !important; top: calc(var(--oy) + 340px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(23) { left: calc(var(--ox) + 818px * var(--k)) !important; top: calc(var(--oy) + 487px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(24) { left: calc(var(--ox) + 1078px * var(--k)) !important; top: calc(var(--oy) + 277px * var(--k)) !important; }
-
-/* 记忆行（25）与记忆卡（26） */
-.v16-root .hf-stage > :nth-child(25) { left: calc(var(--ox) + 724px * var(--k)) !important; top: calc(var(--oy) + 372px * var(--k)) !important; }
-.v16-root .hf-stage > :nth-child(26) { left: calc(var(--ox) + 1016px * var(--k)) !important; top: calc(var(--oy) + 436px * var(--k)) !important; }
+/* 12 个数据块 / 8 个节点标签：按各自 --hx/--hy 基坐标换算（不依赖 DOM 顺序，插新节点不会错位） */
+.v16-root .hf-stage > [style*="--hx"] {
+  left: calc(var(--ox) + var(--hx) * var(--k) * 1px) !important;
+  top: calc(var(--oy) + var(--hy) * var(--k) * 1px) !important;
+}
+/* 环心 */
+.v16-root .hf-stage > .hf-core {
+  left: calc(var(--ox) + 304px * var(--k)) !important;
+  top: calc(var(--oy) + 251px * var(--k)) !important;
+}
+/* 记忆行与记忆卡 */
+.v16-root .hf-stage > .hf-memrow {
+  left: calc(var(--ox) + 724px * var(--k)) !important;
+  top: calc(var(--oy) + 372px * var(--k)) !important;
+}
+.v16-root .hf-stage > .hf-memcard {
+  left: calc(var(--ox) + 1016px * var(--k)) !important;
+  top: calc(var(--oy) + 436px * var(--k)) !important;
+}
+/* 运行时粒子画布：与 SVG 艺术层共用同一 1392×566 坐标系和位移/缩放 */
+.v16-root .hf-stage > .hf-flow {
+  left: 0; top: 0; right: auto; bottom: auto;
+  width: 1392px; height: 566px;
+  transform-origin: 0 0;
+  transform: translate(var(--ox), var(--oy)) scale(var(--k));
+}
+/* 记忆场星图画布：铺满整块舞台，内部按 1392×566 逻辑坐标绘制 */
+.v16-root .hf-stage > .hf-field { left: 0; top: 0; width: 100%; height: 100%; }
 
 /* 底部 8 面板 */
 .v16-root .hf-panels {
@@ -156,9 +154,11 @@
 
 .v16-root .hf-stage .hf-art { transition: opacity .2s ease; }
 .v16-root .hf-tile, .v16-root .hf-lbl { transition: opacity .2s ease, box-shadow .15s ease; }
-.v16-root .hf.is-memory .hf-art { opacity: .22; }
-.v16-root .hf.is-memory .hf-lbl { opacity: .35; }
-.v16-root .hf.is-memory .hf-tile { opacity: .55; }
+.v16-root .hf.is-memory .hf-art,
+.v16-root .hf.is-memory .hf-lbl,
+.v16-root .hf.is-memory .hf-tile,
+.v16-root .hf.is-memory .hf-core { opacity: 0; pointer-events: none; }
+.v16-root .hf.is-memory .hf-flow { opacity: 0; }
 .v16-root .hf.is-memory .hf-memrow,
 .v16-root .hf.is-memory .hf-memcard,
 .v16-root .hf.is-memory .hf-p[aria-label="记忆来源"] {
@@ -239,3 +239,12 @@
 .v16-root .hf-data-err { margin: 8px 0 6px; }
 .v16-root .hf-memrow[data-v16-empty="1"] .hf-memrow-t { color: var(--ink-3); font-weight: 600; }
 .v16-root .hf-ticks[aria-disabled="true"] { opacity: .5; cursor: default; }
+
+/* ---------- 活体光环控制条：窄窗收成图标，避免顶带拥挤 ---------- */
+@media (max-width: 1100px) {
+  .v16-root .hf-ctlbar { margin-left: 6px; gap: 4px; }
+  .v16-root .hf-sync { display: none; }
+  .v16-root .hf-ctl { padding: 0 8px; }
+  .v16-root .hf-ctl span { display: none; }
+  .v16-root .hf-field-legend { max-width: 300px; left: 12px; top: 60px; }
+}

@@ -37,8 +37,8 @@
   }
   function normFile() { return String(window.__v16File || '').toLowerCase() }
 
-  var KIND_CN = { goal: '目标', fact: '事实', difficulty: '困难点', pref: '偏好', change: '变更' }
-  var KIND_ORDER = ['goal', 'fact', 'difficulty', 'pref', 'change']
+  var KIND_CN = { goal: '目标', fact: '事实', difficulty: '困难点', pref: '偏好', change: '变更', insight: '洞察' }
+  var KIND_ORDER = ['goal', 'fact', 'difficulty', 'pref', 'change', 'insight']
   var LAYER_CN = { core: '常驻', recall: '近期', archival: '归档' }
   var TICKS = 12
 
@@ -54,10 +54,31 @@
     recent: [],
     base: null,
     lesson: null,
+    overview: null,
+    mastery: null,
+    linksItems: [],
     selIdx: 0,
     saving: false,
     kbdTimer: 0,
-    kbdLit: 0
+    kbdLit: 0,
+    /* 活体光环：动效 / 自动巡展 / 画布 */
+    animOn: true,
+    autoOn: true,
+    autoTimer: 0,
+    raf: 0,
+    t0: 0,
+    flowCv: null,
+    flowCtx: null,
+    fieldCv: null,
+    fieldCtx: null,
+    wires: null,
+    nodes: null,
+    dpr: 1,
+    holdUntil: 0,
+    hoverNode: -1,
+    syncTimer: 0,
+    lastSync: 0,
+    fieldPos: []
   }
 
   /* ---------- 工具 ---------- */
@@ -461,7 +482,8 @@
     if (!kinds.length) {
       kinds = KIND_ORDER.map(function (k) { return { k: k, cn: KIND_CN[k] || k, n: 0 } })
     }
-    kinds = kinds.slice(0, 5)
+    /* 面板 5 列：按数量取前 5 类（并列按原顺序），避免 0 计数的类挤掉有内容的类（如洞察） */
+    kinds = kinds.slice().sort(function (a, b) { return (Number(b.n) || 0) - (Number(a.n) || 0) }).slice(0, 5)
     var total = typeof stats.total === 'number' ? stats.total : state.memories.length
     setPm(panel, total + ' 条')
     var maxN = 1
@@ -560,21 +582,531 @@
     }
   }
 
+  function paintPlanPanel() {
+    var panel = panelByLabel('计划 vs 实际')
+    if (!panel) return
+    var pb = $('.hf-pb', panel)
+    if (!pb) return
+    var plan = state.overview && state.overview.plan ? state.overview.plan : null
+    var rows = plan && Array.isArray(plan.rows) ? plan.rows : []
+    panel.removeAttribute('data-v16-demo')
+    var minutes = plan && plan.minutes_per_day != null ? plan.minutes_per_day : (state.base && state.base.plan ? state.base.plan.minutes_per_day : null)
+    setPm(panel, (rows.length ? rows.length + ' 项' : '今日编排') + (minutes ? ' · ' + minutes + ' 分钟' : ''))
+    clear(pb)
+    if (!rows.length) {
+      pb.appendChild(mk('div', 'hf-nodata', '今日还没有编排任务'))
+      return
+    }
+    var list = mk('div', 'hf-planlist')
+    rows.slice(0, 4).forEach(function (r, i) {
+      var row = mk('div', 'hf-plan-row')
+      row.setAttribute('title', String(r.title || '') + ' · ' + String(r.meta || ''))
+      row.appendChild(mk('span', 'hf-seq', (i + 1 < 10 ? '0' : '') + (i + 1)))
+      row.appendChild(mk('span', 'hf-plan-t', String(r.title || '任务')))
+      row.appendChild(mk('span', 'hf-plan-a', String(r.action || '开始')))
+      list.appendChild(row)
+    })
+    pb.appendChild(list)
+  }
+
+  function paintSamplePanel() {
+    var panel = panelByLabel('样本缓冲')
+    if (!panel) return
+    var pb = $('.hf-pb', panel)
+    if (!pb) return
+    var m = state.mastery || {}
+    var samples = Number(m.samples)
+    var total = Number(m.total)
+    if (!isFinite(samples)) samples = 0
+    if (!isFinite(total)) total = 0
+    var tiers = m.tiers || {}
+    panel.removeAttribute('data-v16-demo')
+    setPm(panel, samples + ' 条样本')
+    clear(pb)
+    var box = mk('div', 'hf-samp')
+    function row(k, v) {
+      var r = mk('div', 'hf-srow')
+      r.appendChild(mk('span', '', k))
+      var b = mk('b', '', v)
+      r.appendChild(b)
+      return r
+    }
+    box.appendChild(row('训练样本', samples + ' 条'))
+    box.appendChild(row('覆盖考点', total + ' 个'))
+    var pro = Number(tiers.proficient) || 0, mas = Number(tiers.mastered) || 0
+    var shk = Number(tiers.shaky) || 0, unl = Number(tiers.unlearned) || 0
+    var all = Math.max(1, pro + mas + shk + unl)
+    var bar = mk('div', 'hf-sbar')
+    ;[['t-pro', pro], ['t-mas', mas], ['t-shk', shk], ['t-unl', unl]].forEach(function (x) {
+      var seg = mk('i', x[0])
+      seg.style.width = (x[1] / all * 100) + '%'
+      bar.appendChild(seg)
+    })
+    box.appendChild(bar)
+    var leg = mk('div', 'hf-sleg')
+    leg.innerHTML = '<em>熟练 ' + pro + '</em><em>掌握 ' + mas + '</em><em>生疏 ' + shk + '</em><em>未学 ' + unl + '</em>'
+    box.appendChild(leg)
+    pb.appendChild(box)
+  }
+
   function paintPanels() {
     paintCalls()
     paintMeth()
     var conv = panelByLabel('对流')
     if (conv) {
       conv.setAttribute('data-v16-demo', 'decor')
-      setPm(conv, '示意')
+      setPm(conv, '实时粒子')
       var fig = $('.hf-fig', conv)
       if (fig) fig.setAttribute('data-v16-demo', 'decor')
     }
-    paintNoData('计划 vs 实际')
-    paintNoData('样本缓冲')
+    paintPlanPanel()
+    paintSamplePanel()
     paintSources()
     paintAgents()
     paintLayers()
+  }
+
+  /* ====================================================================
+     活体光环：运行时粒子流 + 记忆场星图 + 实时控制
+     ==================================================================== */
+  var HF_COL = {
+    accent: '#F2572B', soft: '#FFD75E', ink: '#123D35', ink2: '#3A514B', ink3: '#4E5F59',
+    blue: '#1D4ED8', violet: '#5B21B6', ok: '#059669', paper: '#FFFDF6'
+  }
+  var KIND_COL = { goal: HF_COL.accent, fact: HF_COL.ink, difficulty: HF_COL.blue, pref: HF_COL.violet, change: '#B45309', insight: '#0F766E' }
+
+  function reducedNow() {
+    try {
+      if (document.documentElement.classList.contains('mv-reduce')) return true
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true
+    } catch (e) { /* ignore */ }
+    return false
+  }
+  function logicalSize() {
+    var stage = $('.hf-stage', layer)
+    var r = stage ? stage.getBoundingClientRect() : null
+    return { w: (r && r.width) || 1392, h: (r && r.height) || 566 }
+  }
+  function fitCanvas(cv, ctx, full) {
+    if (!cv || !ctx) return
+    var dpr = Math.min(2, window.devicePixelRatio || 1)
+    state.dpr = dpr
+    var cw, ch
+    if (full) {
+      /* 运行时画布与 SVG 艺术层同为 1392×566，由 CSS 统一做位移/缩放，保证粒子与网线严格重合 */
+      cw = Math.round(1392 * dpr); ch = Math.round(566 * dpr)
+    } else {
+      var sz = logicalSize()
+      cw = Math.max(1, Math.round(sz.w * dpr)); ch = Math.max(1, Math.round(sz.h * dpr))
+    }
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch }
+    var sx = cw / 1392, sy = ch / 566
+    ctx.setTransform(sx, 0, 0, sy, 0, 0)
+  }
+  function readSvgGeometry() {
+    var svg = $('.hf-art', layer)
+    if (!svg) return
+    var lines = $$('line', svg)
+    var wires = []
+    lines.forEach(function (ln) {
+      var x1 = Number(ln.getAttribute('x1')), y1 = Number(ln.getAttribute('y1'))
+      var x2 = Number(ln.getAttribute('x2')), y2 = Number(ln.getAttribute('y2'))
+      if (![x1, y1, x2, y2].every(isFinite)) return
+      if (Math.max(x1, x2) > 1400 || Math.max(y1, y2) > 580) return
+      var sw = parseFloat(ln.getAttribute('stroke-width') || '1')
+      if (sw > 5) return
+      var cls = ln.getAttribute('class') || ''
+      var color = HF_COL.ink, alpha = 0.34
+      if (cls.indexOf('ln-b') >= 0) { color = HF_COL.blue; alpha = 0.72 }
+      else if (cls.indexOf('ln-v') >= 0) { color = HF_COL.violet; alpha = 0.68 }
+      else if (cls.indexOf('ln-d') >= 0) { alpha = 0.28 }
+      wires.push({ x1: x1, y1: y1, x2: x2, y2: y2, color: color, alpha: alpha, phase: ((x1 * 13 + y1 * 7 + x2 * 3 + y2) % 100) / 100 })
+    })
+    state.wires = wires
+    var nodes = []
+    $$('.hf-art circle.nring', svg).forEach(function (c) {
+      var cx = Number(c.getAttribute('cx')), cy = Number(c.getAttribute('cy')), r = Number(c.getAttribute('r'))
+      if (![cx, cy, r].every(isFinite)) return
+      var cls = c.getAttribute('class') || ''
+      var col = cls.indexOf('nr-b') >= 0 ? HF_COL.blue : cls.indexOf('nr-v') >= 0 ? HF_COL.violet : cls.indexOf('nr-o') >= 0 ? HF_COL.accent : HF_COL.ink
+      nodes.push({ cx: cx, cy: cy, r: r, color: col })
+    })
+    state.nodes = nodes
+  }
+  function clockStr(ms) {
+    var d = new Date(ms)
+    function p(n) { return n < 10 ? '0' + n : '' + n }
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())
+  }
+  function paintSync() {
+    var el = $('.hf-sync-t', layer)
+    if (!el) return
+    el.textContent = state.lastSync ? '实时 ' + clockStr(state.lastSync) : '实时'
+  }
+  function isMemoryMode() {
+    var hf = $('.hf', layer)
+    return !!(hf && hf.classList.contains('is-memory'))
+  }
+  function paintFieldLegend() {
+    var box = $('.hf-field-legend', layer)
+    if (!box) return
+    var counts = {}
+    state.memories.forEach(function (m) { var k = String(m.kind || 'fact'); counts[k] = (counts[k] || 0) + 1 })
+    clear(box)
+    KIND_ORDER.forEach(function (k) {
+      var n = counts[k] || 0
+      if (!n) return
+      var s = mk('span')
+      var dot = mk('i')
+      dot.style.background = KIND_COL[k] || HF_COL.ink
+      s.appendChild(dot)
+      s.appendChild(document.createTextNode((KIND_CN[k] || k) + ' ' + n))
+      box.appendChild(s)
+    })
+  }
+  function fieldNodes(t) {
+    /* 记忆场：按 kind 分组环形排布的星图，权重决定大小；确定性布局 + 缓慢漂移 */
+    var list = state.memories || []
+    var n = list.length
+    var out = []
+    var cx = 590, cy = 282
+    var byKind = { goal: [], fact: [], difficulty: [], pref: [], change: [], insight: [] }
+    list.forEach(function (m, i) {
+      var k = String(m.kind || 'fact')
+      if (!byKind[k]) byKind[k] = []
+      byKind[k].push(i)
+    })
+    var order = ['goal', 'fact', 'difficulty', 'pref', 'change', 'insight']
+    var slot = 0
+    for (var oi = 0; oi < order.length; oi++) {
+      var arr = byKind[order[oi]] || []
+      for (var j = 0; j < arr.length; j++) {
+        var i = arr[j], m = list[i]
+        var ring = order.indexOf(String(m.kind || 'fact'))
+        var baseR = 116 + (slot % 4) * 34
+        var ang = -Math.PI * 0.72 + slot * 1.05 + (i % 3) * 0.24
+        var r = baseR + (isFinite(Number(m.weight)) ? (1 - Number(m.weight)) * 26 : 0)
+        var drift = Math.sin(t * 0.22 + i * 1.7) * 7
+        var x = cx + Math.cos(ang) * (r + drift)
+        var y = cy + Math.sin(ang) * (r * 0.62 + drift * 0.7)
+        var w = Number(m.weight)
+        if (!isFinite(w)) w = 0.6
+        out.push({ i: i, x: x, y: y, r: 6 + w * 9, color: KIND_COL[String(m.kind || 'fact')] || HF_COL.ink, m: m })
+        slot++
+      }
+    }
+    return out
+  }
+  function drawField(t) {
+    var cv = state.fieldCv, ctx = state.fieldCtx
+    if (!cv || !ctx) return
+    fitCanvas(cv, ctx)
+    ctx.clearRect(0, 0, 1392, 566)
+    var nodes = fieldNodes(t)
+    state.fieldPos = nodes
+    if (!nodes.length) return
+    var posByMem = {}
+    nodes.forEach(function (nd) { if (nd.m && nd.m.id) posByMem[String(nd.m.id)] = nd })
+    var sel = currentMemory()
+    var selId = sel && sel.id ? String(sel.id) : ''
+    var hover = state.hoverNode >= 0 ? nodes[state.hoverNode] : null
+
+    /* 背景柔光 */
+    var g = ctx.createRadialGradient(590, 282, 40, 590, 282, 300)
+    g.addColorStop(0, 'rgba(255,255,255,.72)')
+    g.addColorStop(0.62, 'rgba(236,241,255,.46)')
+    g.addColorStop(1, 'rgba(238,241,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 1392, 566)
+
+    /* 连线：关联边 + 同类型微弱弧线 */
+    var links = Array.isArray(state.linksItems) ? state.linksItems : []
+    for (var li = 0; li < links.length; li++) {
+      var a = posByMem[String(links[li].from_id || '')], b = posByMem[String(links[li].to_id || '')]
+      if (!a || !b) continue
+      var hot = (a.m.id === selId || b.m.id === selId) || (hover && (hover.m.id === a.m.id || hover.m.id === b.m.id))
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
+      var dx = b.x - a.x, dy = b.y - a.y
+      var nx = -dy * 0.16, ny = dx * 0.16
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.quadraticCurveTo(mx + nx, my + ny, b.x, b.y)
+      ctx.strokeStyle = hot ? 'rgba(242,87,43,.55)' : 'rgba(18,61,53,.20)'
+      ctx.lineWidth = hot ? 1.8 : 1.1
+      ctx.stroke()
+      if (!reducedNow()) {
+        var p = ((t * 0.28 + li * 0.37) % 1 + 1) % 1
+        var q = 1 - p
+        var bx = q * q * a.x + 2 * q * p * (mx + nx) + p * p * b.x
+        var by = q * q * a.y + 2 * q * p * (my + ny) + p * p * b.y
+        ctx.beginPath()
+        ctx.arc(bx, by, hot ? 2.6 : 1.8, 0, Math.PI * 2)
+        ctx.fillStyle = hot ? 'rgba(242,87,43,.95)' : 'rgba(18,61,53,.45)'
+        ctx.fill()
+      }
+    }
+
+    /* 节点：光晕 + 实心圆 + 外环 */
+    for (var i = 0; i < nodes.length; i++) {
+      var nd = nodes[i]
+      var active = (nd.m && nd.m.id === selId) || (hover && hover.i === i)
+      var pulse = 1 + (reducedNow() ? 0 : 0.08 * Math.sin(t * 1.6 + i))
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(nd.x, nd.y, nd.r * 2.1 * pulse, 0, Math.PI * 2)
+      ctx.fillStyle = hexA(nd.color, active ? 0.22 : 0.12)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(nd.x, nd.y, nd.r * pulse, 0, Math.PI * 2)
+      ctx.fillStyle = nd.color
+      ctx.fill()
+      ctx.lineWidth = active ? 2.6 : 1.4
+      ctx.strokeStyle = active ? HF_COL.ink : 'rgba(255,253,246,.92)'
+      ctx.stroke()
+      if (active) {
+        ctx.beginPath()
+        ctx.arc(nd.x, nd.y, nd.r + 7 + (reducedNow() ? 0 : 2.2 * Math.sin(t * 2.4)), 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(242,87,43,.72)'
+        ctx.lineWidth = 1.6
+        ctx.stroke()
+      }
+      ctx.restore()
+    }
+
+    /* 选中/悬停内容小标 */
+    var focus = hover || nodes.find(function (x) { return x.m && x.m.id === selId })
+    if (focus) {
+      var txt = String((focus.m && (focus.m.content || focus.m.text)) || '').slice(0, 22)
+      var label = (KIND_CN[String(focus.m.kind || 'fact')] || '记忆') + ' · ' + txt + (txt.length >= 22 ? '…' : '')
+      ctx.font = '700 12px "Microsoft YaHei", "Noto Sans SC", sans-serif'
+      var tw = Math.min(300, ctx.measureText(label).width + 18)
+      var lx = Math.max(20, Math.min(1392 - tw - 20, focus.x - tw / 2))
+      var ly = Math.max(64, focus.y - focus.r - 34)
+      ctx.fillStyle = 'rgba(255,253,246,.96)'
+      ctx.strokeStyle = 'rgba(18,61,53,.85)'
+      ctx.lineWidth = 1.4
+      roundRect(ctx, lx, ly, tw, 24, 7)
+      ctx.fill()
+      ctx.stroke()
+      ctx.fillStyle = HF_COL.ink
+      ctx.fillText(label, lx + 9, ly + 16)
+    }
+  }
+  function hexA(hex, a) {
+    var h = String(hex || '').replace('#', '')
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]
+    var n = parseInt(h, 16)
+    if (!isFinite(n)) return 'rgba(18,61,53,' + a + ')'
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath()
+    ctx.moveTo(x + r, y)
+    ctx.arcTo(x + w, y, x + w, y + h, r)
+    ctx.arcTo(x + w, y + h, x, y + h, r)
+    ctx.arcTo(x, y + h, x, y, r)
+    ctx.arcTo(x, y, x + w, y, r)
+    ctx.closePath()
+  }
+
+  function drawFlow(t) {
+    var cv = state.flowCv, ctx = state.flowCtx
+    if (!cv || !ctx) return
+    fitCanvas(cv, ctx, true)
+    ctx.clearRect(0, 0, 1392, 566)
+    var moving = state.animOn && !reducedNow()
+    var tt = moving ? t : 0
+    var intensity = 0.55 + Math.min(0.45, (state.memories.length + state.recent.length) / 40)
+
+    /* 大环光弧绕行 */
+    ctx.save()
+    ctx.translate(414, 310)
+    ctx.rotate(tt * 0.35)
+    ctx.beginPath()
+    ctx.arc(0, 0, 232, -0.7, 0.5)
+    ctx.strokeStyle = 'rgba(242,87,43,.42)'
+    ctx.lineWidth = 2.4
+    ctx.lineCap = 'round'
+    ctx.stroke()
+    ctx.rotate(-tt * 0.62)
+    ctx.beginPath()
+    ctx.arc(0, 0, 212, 1.4, 2.4)
+    ctx.strokeStyle = 'rgba(93,33,182,.30)'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.restore()
+
+    /* 环上运行粒子 */
+    var orbitN = 7
+    for (var oi = 0; oi < orbitN; oi++) {
+      var a = tt * 0.22 + oi * (Math.PI * 2 / orbitN)
+      var rr = oi % 2 ? 350 : 300
+      var ox = 414 + Math.cos(a) * rr, oy = 310 + Math.sin(a) * rr * 0.86
+      ctx.beginPath()
+      ctx.arc(ox, oy, oi % 2 ? 2.6 : 2.0, 0, Math.PI * 2)
+      ctx.fillStyle = oi % 2 ? 'rgba(255,215,94,.95)' : 'rgba(242,87,43,.85)'
+      ctx.fill()
+    }
+
+    /* 神经网线流光 */
+    var wires = state.wires || []
+    for (var wi = 0; wi < wires.length; wi++) {
+      var w = wires[wi]
+      var dots = (w.color === HF_COL.blue || w.color === HF_COL.violet) ? 2 : 1
+      for (var k = 0; k < dots; k++) {
+        var p = (w.phase + tt * (0.10 + (wi % 5) * 0.018) + k * 0.5) % 1
+        var env = Math.sin(Math.PI * p)
+        if (env < 0.05) continue
+        var x = w.x1 + (w.x2 - w.x1) * p
+        var y = w.y1 + (w.y2 - w.y1) * p
+        var rad = (w.color === HF_COL.ink ? 2.0 : 2.6) * (0.7 + env * 0.5)
+        ctx.beginPath()
+        ctx.arc(x, y, rad * 2.4, 0, Math.PI * 2)
+        ctx.fillStyle = hexA(w.color, 0.16 * env * intensity)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(x, y, rad, 0, Math.PI * 2)
+        ctx.fillStyle = hexA(w.color, (w.alpha + 0.25) * env * intensity)
+        ctx.fill()
+      }
+    }
+
+    /* 节点脉动涟漪 */
+    var nodes = state.nodes || []
+    for (var ni = 0; ni < nodes.length; ni++) {
+      var nd = nodes[ni]
+      var ph = ((tt * 0.42 + ni * 0.31) % 1 + 1) % 1
+      ctx.beginPath()
+      ctx.arc(nd.cx, nd.cy, nd.r + 2 + ph * 20, 0, Math.PI * 2)
+      ctx.strokeStyle = hexA(nd.color, (1 - ph) * 0.42)
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+    }
+    /* 枢纽涟漪 */
+    var hp = ((tt * 0.38) % 1 + 1) % 1
+    ctx.beginPath()
+    ctx.arc(1054, 290, 24 + hp * 58, 0, Math.PI * 2)
+    ctx.strokeStyle = 'rgba(242,87,43,' + ((1 - hp) * 0.42).toFixed(3) + ')'
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
+
+  function paintHint() {
+    var el = $('.hf-field-hint span', layer)
+    if (!el) return
+    var n = state.memories.length
+    if (!n) { el.textContent = '还没有记忆，聊聊你的目标与薄弱点'; return }
+    if (!state.animOn || !state.autoOn) { el.textContent = '已暂停 · 点星点查看记忆（' + (state.selIdx + 1) + '/' + n + '）'; return }
+    el.textContent = (isMemoryMode() ? '自动巡展中' : '点星点查看记忆') + ' · ' + (state.selIdx + 1) + '/' + n
+  }
+
+  function cycleNext() {
+    if (!state.memories.length) return
+    state.selIdx = (state.selIdx + 1) % state.memories.length
+    paintMemory()
+    paintHint()
+  }
+
+  function bootVisuals() {
+    var hf = $('.hf', layer)
+    if (!hf) return
+    var flow = $('.hf-flow', layer)
+    var field = $('.hf-field-cv', layer)
+    state.flowCv = flow
+    state.flowCtx = flow && flow.getContext ? flow.getContext('2d') : null
+    state.fieldCv = field
+    state.fieldCtx = field && field.getContext ? field.getContext('2d') : null
+    readSvgGeometry()
+    paintFieldLegend()
+    paintSync()
+    /* 数据块轻微浮动错峰 */
+    $$('.hf-tile', layer).forEach(function (t, i) { t.style.animationDelay = (-(i * 0.47) % 6.4).toFixed(2) + 's' })
+    /* 读屏/减少动效时不启动 rAF */
+    if (state.raf) { cancelAnimationFrame(state.raf); state.raf = 0 }
+    state.t0 = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now())
+    state.lastTick = state.t0
+    state.lastSync = Date.now()
+    paintSync()
+    var tick = function (now) {
+      if (state.disposed) return
+      var t = (now - state.t0) / 1000
+      try {
+        if (isMemoryMode()) drawField(t)
+        else drawFlow(t)
+        if (state.animOn && state.autoOn && !reducedNow() && state.memories.length > 1) {
+          if (now > state.holdUntil && now - state.lastTick > 4600) {
+            state.lastTick = now
+            cycleNext()
+          }
+        }
+        if (now - (state.lastSyncShown || 0) > 1000) {
+          state.lastSyncShown = now
+          paintSync()
+        }
+      } catch (e) { /* 忽略单帧绘制异常，避免打断循环 */ }
+      state.raf = requestAnimationFrame(tick)
+    }
+    if (!reducedNow()) state.raf = requestAnimationFrame(tick)
+    else { drawFlow(0); paintHint() }
+  }
+
+  function setAnim(on) {
+    state.animOn = !!on
+    var hf = $('.hf', layer)
+    if (hf) hf.classList.toggle('is-paused', !state.animOn)
+    var btn = $('.hf-ctl-play', layer)
+    if (btn) {
+      btn.classList.toggle('is-on', state.animOn)
+      btn.setAttribute('aria-pressed', state.animOn ? 'true' : 'false')
+      var span = btn.querySelector('span')
+      if (span) span.textContent = state.animOn ? '动效 开' : '动效 关'
+      var path = btn.querySelector('path')
+      if (path) path.setAttribute('d', state.animOn ? 'M8 5v14M16 5v14' : 'M7 5l12 7-12 7z')
+    }
+    paintHint()
+  }
+
+  function pickFieldNode(e) {
+    var cv = state.fieldCv
+    if (!cv) return null
+    var r = cv.getBoundingClientRect()
+    if (!r.width) return null
+    var x = (e.clientX - r.left) / r.width * 1392
+    var y = (e.clientY - r.top) / r.height * 566
+    var best = -1, bd = 1e9
+    ;(state.fieldPos || []).forEach(function (nd, i) {
+      var d = Math.hypot(nd.x - x, nd.y - y)
+      if (d < Math.max(22, nd.r + 12) && d < bd) { bd = d; best = i }
+    })
+    return best
+  }
+
+  function onFieldMove(e) {
+    if (!isMemoryMode()) return
+    var i = pickFieldNode(e)
+    state.hoverNode = i
+    var host = $('.hf-field', layer) || state.fieldCv
+    if (host) host.style.cursor = i >= 0 ? 'pointer' : 'default'
+    if (i >= 0) { state.holdUntil = Date.now() + 4200 }
+  }
+  function onFieldLeave() {
+    state.hoverNode = -1
+    var host = $('.hf-field', layer)
+    if (host) host.style.cursor = 'default'
+  }
+  function onFieldClick(e) {
+    if (!isMemoryMode()) return
+    var i = pickFieldNode(e)
+    if (i < 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    var nodes = state.fieldPos || []
+    if (!nodes[i]) return
+    state.selIdx = nodes[i].i
+    state.holdUntil = Date.now() + 6500
+    paintMemory()
+    paintHint()
+    toast('记忆 ' + (state.selIdx + 1) + '/' + state.memories.length + '：' + String((currentMemory() && currentMemory().content) || '').slice(0, 34))
   }
 
   /* ---------- 加载 ---------- */
@@ -593,22 +1125,29 @@
       V.api.get('/api/bubbles', { query: { only_current: 0 }, signal: sig, timeoutMs: 10000 }),
       V.api.get('/api/tools', { signal: sig, timeoutMs: 10000 }),
       V.api.tool('get_current_lesson', {}, { signal: sig, timeoutMs: 10000 }),
-      V.ready
+      V.ready,
+      V.api.get('/api/today/overview', { signal: sig, timeoutMs: 15000 }).catch(function () { return null }),
+      V.api.get('/api/mastery', { signal: sig, timeoutMs: 10000 }).catch(function () { return null })
     ]
     Promise.all(jobs).then(function (out) {
       if (state.disposed || my !== state.seq) return
       var memRes = out[0], bubRes = out[1], toolRes = out[2], lessonRes = out[3], base = out[4]
+      var ovRes = out[5], maRes = out[6]
       var errs = []
       state.base = base || null
+      state.overview = (ovRes && ovRes.ok && ovRes.data) ? ovRes.data : null
+      state.mastery = (maRes && maRes.ok && maRes.data) ? maRes.data : null
       if (V.baseError) errs.push('首屏快照：' + errText(V.baseError))
 
       if (memRes && memRes.ok && memRes.data) {
         state.memories = Array.isArray(memRes.data.items) ? memRes.data.items : []
         state.stats = memRes.data.stats || null
-        state.links = Array.isArray(memRes.data.links) ? memRes.data.links.length : 0
+        state.linksItems = Array.isArray(memRes.data.links) ? memRes.data.links : []
+        state.links = state.linksItems.length
       } else {
         state.memories = []
         state.stats = null
+        state.linksItems = []
         state.links = 0
         errs.push('记忆场：' + errText(memRes && memRes.error))
       }
@@ -630,6 +1169,11 @@
       try {
         paintSummary()
         paintPanels()
+        state.lastSync = Date.now()
+        state.lastSyncShown = 0
+        paintFieldLegend()
+        paintSync()
+        paintHint()
       } catch (e) {
         console.warn('[v16data] haloflux render', e)
       }
@@ -662,6 +1206,24 @@
     var t = e.target
     if (!t || !t.closest) return
 
+    var ctl = t.closest('.hf-ctl')
+    if (ctl) {
+      e.preventDefault(); e.stopPropagation()
+      var act = ctl.getAttribute('data-hf-ctl')
+      if (act === 'play') {
+        setAnim(!state.animOn)
+        toast(state.animOn ? '光环动效：已开启' : '光环动效：已暂停')
+      } else if (act === 'refresh') {
+        toast('正在刷新光环数据…')
+        loadAll()
+      }
+      return
+    }
+    if (t.closest('.hf-field')) {
+      onFieldClick(e)
+      return
+    }
+
     var tick = t.closest('.hf-ticks i')
     if (tick) {
       e.preventDefault(); e.stopPropagation()
@@ -687,7 +1249,11 @@
         m.setAttribute('aria-pressed', on ? 'true' : 'false')
       })
       if (hf) hf.classList.toggle('is-memory', mem)
-      toast('舞台模式：' + mode.textContent.trim())
+      state.hoverNode = -1
+      state.holdUntil = Date.now() + 1600
+      state.lastTick = Date.now()
+      paintHint()
+      toast('舞台模式：' + mode.textContent.trim() + (mem ? ' · 记忆星图' : ' · 运行时粒子'))
       return
     }
 
@@ -717,7 +1283,9 @@
       if (state.memories.length > 1) {
         state.selIdx = (state.selIdx + 1) % state.memories.length
         paintMemory()
+        paintHint()
       }
+      state.holdUntil = Date.now() + 5200
       var it = currentMemory()
       toast('记忆 ' + (state.selIdx + 1) + '/' + state.memories.length + '：' + String((it && it.content) || '').slice(0, 32))
       return
@@ -794,14 +1362,33 @@
   function cleanup() {
     state.disposed = true
     window.clearTimeout(state.kbdTimer)
+    if (state.raf) { try { cancelAnimationFrame(state.raf) } catch (e) { /* ignore */ } state.raf = 0 }
     if (state.ctrl) { try { state.ctrl.abort() } catch (e) { /* ignore */ } }
     if (state.writeCtl) { try { state.writeCtl.abort() } catch (e) { /* ignore */ } }
     layer.removeEventListener('click', onClick)
     layer.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('resize', onResize)
+    var f = $('.hf-field', layer)
+    if (f) {
+      f.removeEventListener('pointermove', onFieldMove)
+      f.removeEventListener('pointerleave', onFieldLeave)
+    }
+  }
+  function onResize() {
+    if (!state.disposed) {
+      if (state.flowCtx) fitCanvas(state.flowCv, state.flowCtx, true)
+      if (state.fieldCtx) fitCanvas(state.fieldCv, state.fieldCtx)
+    }
   }
   layer.addEventListener('click', onClick)
   layer.addEventListener('keydown', onKeydown)
   layer.addEventListener('v16:dispose', cleanup)
+  window.addEventListener('resize', onResize)
+  var hfField = $('.hf-field', layer)
+  if (hfField) {
+    hfField.addEventListener('pointermove', onFieldMove)
+    hfField.addEventListener('pointerleave', onFieldLeave)
+  }
 
   /* 绑定可访问性角色（静态节点） */
   $$('.hf-tile').forEach(function (t, i) {
@@ -824,6 +1411,9 @@
 
   $$('.hf-art, .hf-sky').forEach(function (n) { n.setAttribute('data-v16-demo', 'decor') })
   paintLoading()
+  bootVisuals()
+  var hfBoot = $('.hf', layer)
+  if (hfBoot) hfBoot.classList.toggle('is-paused', !state.animOn)
   function boot() {
     return V.ready.then(function () {
       if (state.disposed || normFile() !== F) return
