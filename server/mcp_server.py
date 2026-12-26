@@ -22,7 +22,7 @@
         "hengwen-dianmo": {
           "command": "python",
           "args": ["-m", "server.mcp_server"],
-          "cwd": "F:/path/to/衡文点墨harness"
+          "cwd": "/path/to/hengwen-dianmo-harness"
         }
       }
     }

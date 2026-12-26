@@ -34,8 +34,7 @@ def _candidates():
         ):
             yield os.path.join(root, rel)
     if sys.platform.startswith("win"):
-        # 老版本默认位置保留兼容；不再只认 F 盘
-        yield r"F:\ffmpeg\bin\ffmpeg.exe"
+        # 常见安装位置兼容
         yield r"C:\ffmpeg\bin\ffmpeg.exe"
         yield os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe")
         yield os.path.expandvars(r"%ProgramFiles%\ffmpeg\bin\ffmpeg.exe")

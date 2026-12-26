@@ -3,7 +3,7 @@
 > 生产环境**不保存任何密码或 Key 到仓库**。`deploy.sh` 只走 SSH 公钥；
 > 模型 Key、登录态只放在服务器本机 `server/config.local.json` 或环境变量。
 
-## 方式 A：systemd + Nginx（当前 study.lumwall.top 的方式）
+## 方式 A：systemd + Nginx
 
 1. 本机构建前端：`node scripts/build-v16-motion.mjs && npm --prefix app run build`
 2. 服务器目录（示例 `/www/wwwroot/studydeck`）包含：`server/`、`web/`、`start.py`、`data/`；
@@ -29,7 +29,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 
 数据目录挂载到宿主机 `data/`；`config.local.json` 只读挂载，不进镜像。
 
-## 空实例演示（评委从零体验）
+## 空实例演示（访客从零体验）
 
 用 `MDSA_CONFIG` 指向另一份配置，只换数据目录与端口即可跑隔离空实例：
 
@@ -43,7 +43,7 @@ docker compose -f deploy/docker-compose.yml up -d --build
 ## 一键脚本
 
 ```bash
-STUDYDECK_HOST=study.lumwall.top ./deploy/deploy.sh
+STUDYDECK_HOST=your-domain.example ./deploy/deploy.sh
 ```
 
 需要：本机 SSH 公钥已加入服务器 `root` 的 `authorized_keys`（或设置 `STUDYDECK_USER`）。

@@ -963,9 +963,7 @@ def bootstrap(include_lessons=False, workspace_id=None):
         "subjects": len(subjects),
         "lesson_total": lesson_total,
         "lesson_done": len(done),
-        # 词表总数是「本机真有这么多词」的意思。原来这里兜底写死 3790，
-        # 空库里侧栏就会显示「背单词 3790」—— 一个库里零条词、界面却有 3790 词，
-        # 评委一眼就看出这个数是编的。没有就是 0，不许兜底。
+        # 词表总数严格反映本机真实词量，不做写死兜底。
         # 词表总数：工作区没挂科目时必须是 0 —— 否则新工作区会显示
         # 「3790 词」，而那些词的归属根本不属于它。
         "vocab_total": (

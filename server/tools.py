@@ -2235,7 +2235,7 @@ def t_rate_explain(source=None, ref=None, style=None, up=False, down=False, **_)
     """学生自己判这一讲对不对。
 
     打回不是删掉，是记下来。以后统计页上的"讲错率"就是从这来的 ——
-    一个会承认自己讲错、并且能被数出来的系统，才敢让评委现场随便点一道题。
+    把纠错与反馈沉淀为可统计的数据，让讲解质量持续可追踪。
     """
     src = source or datahub.default_source()
     if ref is None:

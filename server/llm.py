@@ -102,9 +102,7 @@ def chat_stream(system, user, temperature=None, max_tokens=None, timeout=None,
                 images=None):
     """流式版 chat：逐个 yield {"d": 文本片段}，结束 yield {"done": True, "model": ...}。
 
-    为什么要补这一段：此前只有 WorkBuddy / Trae 两家有流式，自己的 Key（OpenAI 兼容）
-    走的是非流式，界面上直接报「这一家还没接流式」。评委拿到的包内置的就是自己的 Key，
-    这条不通等于「下载包打开后用不了」，所以必须补。
+    三条模型通道统一走流式：自有 OpenAI 兼容 Key、WorkBuddy、Trae 共享同一套 SSE 体验。
 
     OpenAI 兼容的 SSE 形状：`data: {"choices":[{"delta":{"content":"..."}}]}`，
     以 `data: [DONE]` 收尾。兼容层（DeepSeek / 通义 / Kimi / ollama）都是这个形状，

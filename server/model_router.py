@@ -204,9 +204,8 @@ def chat_stream(system, user, provider=None, model=None, temperature=None,
                 max_tokens=None, timeout=None, effort=None):
     """流式版 chat。逐个 yield {"d": 片段}，最后 yield {"done": True, "model": ...}。
 
-    三家都走流式：WorkBuddy / Trae 走 platform_ai 的流；自己的 Key（OpenAI 兼容）
-    走 llm.chat_stream。2026-11-13 之前「自己的 Key」这家没接流式，
-    而提交包内置的正是它，评委一说话就报错 —— 现已补齐。
+    三家都走流式：WorkBuddy / Trae 走 platform_ai 的流；自有 Key（OpenAI 兼容）
+    走 llm.chat_stream，统一驱动 Agent 与工作台。
     """
     provider = provider or current()
     model = model or model_of(provider)

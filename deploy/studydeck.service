@@ -1,5 +1,5 @@
 [Unit]
-Description=Hengwen Dianmo HARNESS (study.lumwall.top)
+Description=Hengwen Dianmo HARNESS (your-domain.example)
 After=network.target
 
 [Service]

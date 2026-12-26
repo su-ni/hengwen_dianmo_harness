@@ -1,7 +1,7 @@
-# 放到 /etc/nginx/conf.d/study.lumwall.top.conf，按需替换域名与证书路径
+# 放到 /etc/nginx/conf.d/your-domain.example.conf，按需替换域名与证书路径
 server {
     listen 80;
-    server_name study.lumwall.top;
+    server_name your-domain.example;
     # 生产环境请交给 certbot / 云厂商证书配置 443
     location / {
         proxy_pass http://127.0.0.1:8770;

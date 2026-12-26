@@ -192,7 +192,6 @@ def trae_decrypt(encoded):
 WB_EXE_CANDIDATES = [
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "WorkBuddy", "WorkBuddy.exe"),
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "WorkBuddy", "WorkBuddy.exe"),
-    "F:/workbuddy/WorkBuddy.exe",
 ]
 _WB_HELPER = ('try{process.stdout.write(String('
               'process._linkedBinding("electron_browser_workbuddy_storage").loggerGet()))}'

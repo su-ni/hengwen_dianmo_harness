@@ -21,7 +21,7 @@ server/config.*.json
 *.local.json
 .env
 .env.*
-# 模板要入库：赛题要求提交环境变量模板，真值只在 .env / config.local.json
+# 模板入库：环境变量模板供使用者参考，真值只在 .env / config.local.json
 !.env.example
 config.example.json.bak
 
@@ -95,8 +95,9 @@ tests/
 
 backup/
 
-# 参赛提交材料 / 本机设计稿与录片脚本：只在本机，不进公开仓库
+# 本机提交资料、设计稿与录片脚本：只在本机，不进公开仓库
 提交材料/
+/更新日志.md
 design/
 workbench/
 *.mp4

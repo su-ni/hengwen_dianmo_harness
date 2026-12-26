@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 通用部署脚本：只走 SSH 公钥，不保存任何密码/密钥。
-# 用法：STUDYDECK_HOST=study.lumwall.top ./deploy/deploy.sh
+# 用法：STUDYDECK_HOST=your-domain.example ./deploy/deploy.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
